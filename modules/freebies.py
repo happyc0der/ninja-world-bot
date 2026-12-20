@@ -609,8 +609,13 @@ def _egg_due(st):
     if time.time() >= st.get("egg_next_at", 0):
         return True
     chg = state.latest("SC_BaseActivity_ChangeStatusRet#59")
+    if not chg:
+        return False
+    login = state.latest("SC_Account_CharInfoNtf") or {}
+    if login.get("_t") and abs(chg.get("_t", 0) - login["_t"]) < 15:
+        return False  # ignore login-broadcast snapshot after Flash reloads
     last_seen = max(st.get("egg_last_smashed", 0), st.get("egg_last_chg", 0))
-    return bool(chg and chg.get("_t", 0) > last_seen)
+    return bool(chg.get("_t", 0) > last_seen)
 
 
 def ready(bot):

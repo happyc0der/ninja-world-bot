@@ -28,10 +28,9 @@ wheels = [
 
 [[package]]
 name = "ninja-world-bot"
-version = "0.1.0"
+version = "0.2.0"
 source = { virtual = "." }
 dependencies = [
-    { name = "dxcam" },
     { name = "numpy" },
     { name = "opencv-python-headless" },
     { name = "pillow" },
@@ -47,9 +46,14 @@ dependencies = [
     { name = "winrt-windows-storage-streams" },
 ]
 
+[package.optional-dependencies]
+experiments = [
+    { name = "dxcam" },
+]
+
 [package.metadata]
 requires-dist = [
-    { name = "dxcam", specifier = ">=0.3.0" },
+    { name = "dxcam", marker = "extra == 'experiments'", specifier = ">=0.3.0" },
     { name = "numpy", specifier = ">=2.5.4" },
     { name = "opencv-python-headless", specifier = ">=5.0.0.93" },
     { name = "pillow", specifier = ">=13.0.0" },
@@ -64,6 +68,7 @@ requires-dist = [
     { name = "winrt-windows-media-ocr", specifier = ">=3.2.1" },
     { name = "winrt-windows-storage-streams", specifier = ">=3.2.1" },
 ]
+provides-extras = ["experiments"]
 
 [[package]]
 name = "numpy"

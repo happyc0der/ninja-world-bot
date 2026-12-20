@@ -195,10 +195,10 @@ def move_plan():
 
 
 def ready(bot):
-    if os.path.exists(STOP):
+    if os.path.exists(STOP) or not statehook.live():
         return False
     s, m = sell_plan(), move_plan()
-    return s is None or bool(s) or (bool(m) and _free() > RESERVE)
+    return bool(s) or (bool(m) and _free() > RESERVE)
 
 
 def _free():

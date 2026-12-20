@@ -21,8 +21,10 @@ ENHANCE_STOP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__fi
 
 
 def ready(bot):
+    if not statehook.live():
+        return False
     p, e = swpnplan.plan(), swpnplan.enhance_plan()
-    return p is None or e is None or bool(p) or bool(e)
+    return bool(p) or bool(e)
 
 
 def _wallet():

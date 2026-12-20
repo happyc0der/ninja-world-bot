@@ -117,6 +117,19 @@ def _cost_dialog(bot, log):
     return True
 
 
+def ready(bot):
+    if not statehook.live():
+        return False
+    bal = balance()
+    if not bal:
+        return False
+    soul, awakened, star = bal
+    nxt, p = next_point(star)
+    if not nxt or not p:
+        return False
+    return (soul or 0) >= p.get("soul", 0) and (awakened or 0) >= p.get("awakened_soul", 0)
+
+
 def _run_direct(soul, awakened, nxt, p):
     """Light points through the client's own point click (statehook nwStarPoint: the empty
     CS_GeneralStar_PointReq; the server lights the next point in order), each confirmed by

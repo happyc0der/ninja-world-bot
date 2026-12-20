@@ -133,7 +133,8 @@ def _audit(img, gx, gy):
         d = ImageDraw.Draw(small)
         d.ellipse((gx - 9, gy - 9, gx + 9, gy + 9), outline=(255, 0, 255), width=3)
         small.resize((630, 325)).save(os.path.join(_AUDIT_DIR, name), quality=70)
-        with open(os.path.join(_AUDIT_DIR, "clicks.log"), "a", encoding="utf-8") as f:
+        clog = os.path.join(_AUDIT_DIR, "clicks.log")
+        with open(clog, "a", encoding="utf-8") as f:
             f.write(f"{stamp} ({int(gx)},{int(gy)}) {caller} -> {name}\n")
         _audit_count += 1
         if _audit_count >= 50:
@@ -141,6 +142,8 @@ def _audit(img, gx, gy):
             files = sorted(x for x in os.listdir(_AUDIT_DIR) if x.endswith(".jpg"))
             for x in files[:-3000]:
                 os.remove(os.path.join(_AUDIT_DIR, x))
+            if os.path.exists(clog) and os.path.getsize(clog) > 10 * 2**20:
+                os.replace(clog, clog + ".old")
     except Exception:
         pass
 

@@ -519,10 +519,12 @@ def ready(bot):
     """Only with work (11-24: 28 runs a day of ~26 s each found nothing): a jade box to open, a
     placement worth more than today's, or a Synth the bag itself can pay for. From server data."""
     import lv100
+    if not statehook.live():
+        return False
     have = bag_templates()
     st = state()
     if have is None or not st:
-        return True                               # no data: look, as before
+        return False
     names = statehook.items()
     # only boxes open_boxes would actually try: not refused today, a plain Use (11-28: a Lv.4 Jade
     # Pack refused at 01:36 kept this True all day and 37 runs of ~29 s opened nothing)

@@ -158,7 +158,19 @@ def _run_loop(bot, log, matches, last, since):
                 log.append(f"no opponent in {MATCH_WAIT // 60} min: left the queue, back at "
                            f"{time.strftime('%H:%M', time.localtime(_retry_at))}")
                 break
-            time.sleep(1)
+            import direct
+            idle_fps = False
+            try:
+                if direct.available("__nwSetFps"):
+                    direct.call("__nwSetFps", 10)
+                    idle_fps = True
+                time.sleep(2.0)
+            finally:
+                if idle_fps:
+                    try:
+                        direct.call("__nwSetFps", 30)
+                    except Exception:
+                        pass
         elif s == "battle":
             for name in ("crusade_skip", "skip"):
                 hit = vision.find(img, name, 0.85)
@@ -176,9 +188,14 @@ def _run_loop(bot, log, matches, last, since):
                 if outs and state(after) == "other":
                     trail(after, "skip-dialog")
                     bot.g.click(outs[0][0], outs[0][1])
-                    d = json.load(open(POLICY, encoding="utf-8")) if os.path.exists(POLICY) else {}
+                    try:
+                        with open(ui.SKIP_POLICY_LOCAL, encoding="utf-8-sig") as f:
+                            d = json.load(f)
+                    except (OSError, ValueError):
+                        d = {}
                     d["tournament"] = "costs"
-                    json.dump(d, open(POLICY, "w", encoding="utf-8"), indent=1)
+                    with open(ui.SKIP_POLICY_LOCAL, "w", encoding="utf-8") as f:
+                        json.dump(d, f, indent=1)
                     log.append("SKIP opened a dialog: no more skipping in Tournament")
             else:
                 time.sleep(POLL)

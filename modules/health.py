@@ -17,7 +17,7 @@ NAME = "health"
 EVERY = 600
 RELOAD_MB = int(config.get("resources.health_reload_mb", 900))  # 10-29: under the bot, Flash levels off near 600 MB and holds 30 fps to 834 MB
                        # (logs/flash_hold_ab.csv); 10-20 it was down to 6.8 fps at ~1 GB
-PEGGED_CPU = 135       # % of one core; Winter Town idles ~100-120% even fresh, so require >= FRESHEN_MB too
+PEGGED_CPU = 115       # % of one core calibrated for 15 FPS default (was 135 at 30 FPS); requires >= FRESHEN_MB too
 MAX_AGE_H = 4          # reload at least this often anyway
 BLANK_MEAN = 12        # mean brightness under this = the plugin stopped drawing (town ~120, dark popups ~17)
 DEAD_CPU = 1           # % of one core: the game renders at 40-100% even between fights, so ~0 = frozen
@@ -100,6 +100,8 @@ def run(bot):
     _pegged_checks = _pegged_checks + 1 if (s["cpu_pct"] >= PEGGED_CPU and s["private_mb"] >= FRESHEN_MB and not o.get("no_pegged")) else 0
     why = None
     if s["private_mb"] >= o.get("reload_mb", RELOAD_MB):
+        if _try_gc(o.get("reload_mb", RELOAD_MB)):
+            return f"GC freed Flash {s['private_mb']} MB -> below {o.get('reload_mb', RELOAD_MB)} MB (no reload)"
         why = f"memory {s['private_mb']} MB"
     elif _pegged_checks >= 3:    # 2 misfired on busy screens (10-29 02:49: 172% CPU right after the restart)
         why = f"CPU pegged ({s['cpu_pct']}%)"
@@ -149,6 +151,8 @@ def freshen(bot):
         return None
     if mb < FRESHEN_MB:
         return None
+    if _try_gc(FRESHEN_MB):
+        return f"freshened via GC (no reload): Flash {mb} MB -> below {FRESHEN_MB} MB"
     t = time.time()
     killed = kill_plugin()
     ok = reload_game(bot)
@@ -173,6 +177,21 @@ def kill_plugin():
         return False
 
 
+def _try_gc(limit_mb):
+    """Run __nwGC first; return True if Flash private memory dropped below `limit_mb`."""
+    import direct
+    if not direct.available("__nwGC"):
+        return False
+    try:
+        direct.call("__nwGC")
+        time.sleep(2.0)
+        p = perf.flash_process()
+        mb = round(p.memory_info().private / 2**20) if p else 0
+        return 0 < mb < limit_mb
+    except Exception:
+        return False
+
+
 def reload_game(bot, timeout=120):
     """Reload the game page and get back to town (clicks the PLAY splash if shown)."""
     _keep_state()
@@ -183,6 +202,8 @@ def reload_game(bot, timeout=120):
             import direct
             if direct.available("__nwHoldSet"):
                 direct.call("__nwHoldSet", 1)
+            if direct.available("__nwSetFps"):
+                direct.call("__nwSetFps", 15)
         except Exception:
             pass
     return ok
@@ -216,7 +237,7 @@ def wait_for_town(bot, timeout=120):
                         pass
                 bot.g = new_g
                 img = bot.shot()
-            if bot.find("town_bar", 0.8, screen=img):
+            if bot.find("town_bar", 0.8, region=(0, 560, 1259, 650), screen=img):
                 return True
             hit = bot.find("play_btn", 0.85, region=(400, 480, 1259, 645), screen=img)
             if not hit:

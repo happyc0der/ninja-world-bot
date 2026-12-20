@@ -121,6 +121,22 @@ def prune(days=7):
             os.replace(con, con + ".1")
         except OSError:
             pass
+    def prune_sql():
+        import sqlite3
+        db = os.path.join(HERE, "data", "state.db")
+        if not os.path.exists(db):
+            return
+        try:
+            con = sqlite3.connect(db, timeout=15)
+            cutoff_db = time.time() - 30 * 86400
+            con.execute("DELETE FROM ledger WHERE t < ?", (cutoff_db,))
+            con.execute("DELETE FROM loads WHERE first_seen < ?", (cutoff_db,))
+            con.commit()
+            con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            con.close()
+        except Exception as e:
+            say(f"state.db prune skipped: {e}")
+    prune_sql()
     say(f"pruned {removed} trail files older than {days} days")
 
 
@@ -146,7 +162,7 @@ def run():
             open(stamp, "w", encoding="utf-8").write(day)
         pruned_day = day
         console = open(os.path.join(LOGS, "bot-console.log"), "a", encoding="utf-8")
-        env = dict(os.environ, OPENBLAS_NUM_THREADS="1")   # see bot.py: 740 MB less for the bot
+        env = dict(os.environ, OPENBLAS_NUM_THREADS="1", NW_SUPERVISED="1")   # see bot.py: 740 MB less for the bot
         p = subprocess.Popen([VENV_PY, "bot.py"], cwd=HERE, stdout=console, stderr=subprocess.STDOUT, env=env,
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         started_at = time.time()

@@ -13,11 +13,11 @@ It drives the official Electron/Flash client through Chrome DevTools Protocol (`
   - Coupon spending is opt-in (`coupon_shop_enabled: false` by default) and capped for Daily Task Double Reward (`coupons_daily_double_reward: 6`).
   - Stale-gear selling is opt-in (`data/sell_policy.json` defaults to `{"enabled": false}`).
 - **Server-state driven (minimal stuck screens)**
-  - `statehook.py` injects a lightweight SWF packet tap + direct sender bridges (109 allowlisted callbacks verified by `direct.py`) and keeps messages across reloads in `data/state.db`.
+  - `statehook.py` injects a lightweight SWF packet tap + direct sender bridges (122 allowlisted callbacks verified by `direct.py`) and keeps messages across reloads in `data/state.db`.
   - `fpsboost.py` intercepts the SWF load in memory so no game binaries on disk are modified, drops idle FPS to conserve CPU, and forces a clean reload if Flash leaks memory or freezes.
-- **87 modular tasks** covering dailies, fights, trials, events, BP upgrades, bag cleanup, and recovery:
+- **88 modular tasks** covering dailies, fights, trials, events, BP upgrades, bag cleanup, and recovery:
   - *Progression & Combat:* `arena`, `crusade`, `elite`, `fights`, `fivekages`, `globalarena`, `globalarenareward`, `jbattle`, `jutsulab`, `kaguya`, `losttower`, `samsara`, `sixpaths`, `timed`, `topkages`, `tournament`, `trials`, `wings`, `worldwar`
-  - *Battle Points & Gear:* `accessories`, `awaken`, `badges`, `beastraise`, `beastwash`, `chakra`, `channeling`, `collections`, `eightgates`, `enchant`, `fortify`, `jades`, `makeequip`, `militaryrank`, `myoboku`, `namehall`, `ninjabond`, `ninjastars`, `ninjatraining`, `potency`, `reincarnate`, `sability`, `seektruth`, `swpn`, `transform`, `weaponguide`
+  - *Battle Points & Gear:* `accessories`, `awaken`, `badges`, `beastraise`, `beastwash`, `chakra`, `channeling`, `collections`, `eightgates`, `enchant`, `fortify`, `jades`, `makeequip`, `militaryrank`, `myoboku`, `namehall`, `ninjabond`, `ninjastars`, `ninjatalent`, `ninjatraining`, `potency`, `reincarnate`, `sability`, `seektruth`, `swpn`, `transform`, `weaponguide`
   - *Economy, Shops & Maintenance:* `arenashop`, `badgeshop`, `bag`, `bagclock`, `bagspace`, `claims`, `codes`, `couponshop`, `daily`, `dailytask`, `eventwatch`, `freebies`, `friends`, `gacha`, `gatherspirits`, `guildcamp`, `guildvault`, `health`, `hokage`, `janken`, `loginpoints`, `mail`, `masterslave`, `nwwshop`, `online`, `proofredeem`, `quests`, `quiz`, `ramen`, `realm`, `sellstale`, `slavecatch`, `thanksgiving`, `treasurehunt`, `treasuretree`, `tsunadedice`, `tsunadewish`, `useitems`, `warlordshop`, `wheeloffate`, `xmasmatch`, `yggdrasil` (run `bot.py --list` for the live schedule).
 - **Low footprint**
   - `OPENBLAS_NUM_THREADS=1` prevents NumPy/OpenBLAS thread bloat.
@@ -57,9 +57,9 @@ It drives the official Electron/Flash client through Chrome DevTools Protocol (`
    - `data/skip_policy.local.json` — auto-written when a battle SKIP prompt asks for a card or gold.
 
 4. **Launch the game client in bot mode:**
-   Create a shortcut (or launch `www.plaync100.net.exe`) with:
+   Create a shortcut (for example in `%APPDATA%\Microsoft\Windows\Start Menu\Programs\`) pointing to `www.plaync100.net.exe` with:
    ```text
-   --remote-debugging-port=9333 --mute-audio
+   --remote-debugging-port=9333 --mute-audio --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows
    ```
    Log into your server once, then start the bot.
 
@@ -68,6 +68,11 @@ It drives the official Electron/Flash client through Chrome DevTools Protocol (`
 ```powershell
 # Run continuously under the watchdog supervisor
 uv run python supervisor.py
+
+# Install / stop / uninstall the background Windows Scheduled Task
+uv run python supervisor.py --install
+uv run python supervisor.py --stop
+uv run python supervisor.py --uninstall
 
 # Check live status (read-only)
 uv run python supervisor.py --status

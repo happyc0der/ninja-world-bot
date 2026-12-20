@@ -16,7 +16,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "logs", "audit.md")
-TROUBLE = re.compile(r"\b(stuck|not found|failed|refused|unconfirmed|not confirmed|error|didn't open|timeout)\b", re.I)
+TROUBLE = re.compile(r"\b(stuck|not found|refused|unconfirmed|not confirmed|didn't open|timeout)\b|(?<!0 )\bfailed\b|\berror\b(?!['\"]?:\s*0\b)", re.I)
 NOT_AUTOMATED = [
     "Make Equip beyond data/makeequip_plan.json (your call, by Battle Points)",
     "Saint's Road shop (needs a reincarnation); the Jinchuriki Battle Mall (Points: your pick of items)",
@@ -84,9 +84,14 @@ def build():
     last = _ts(lines[-1]) if lines else None
     age = (dt.datetime.now() - last).total_seconds() / 60 if last else None
     w = _try(statehook.wallet) or {}
+    if not w:
+        import state
+        ci = _try(lambda: state.latest("SC_Account_CharInfoNtf")) or {}
+        if ci:
+            w = {"gold": ci.get("gold"), "coupons": ci.get("coupons"), "silver": ci.get("silver")}
     out += ["## Right now", "",
             f"- Bot: {'running (last log line ' + f'{age:.0f} min ago)' if age is not None and age < 20 else 'NOT RUNNING or stuck (last log line ' + (f'{age:.0f} min ago' if age is not None else 'none today') + ')'}",
-            f"- Gold {w.get('gold')} (never spent), coupons {w.get('coupons'):,}" if w else "- Wallet: no server data",
+            f"- Gold {w.get('gold')} (never spent), coupons " + (f"{w['coupons']:,}" if w.get('coupons') is not None else "?") if w else "- Wallet: no server data",
             f"- Silver {w.get('silver'):,}" if w.get("silver") is not None else None]
     out = [x for x in out if x is not None]
     held = _try(statehook.bag_held)

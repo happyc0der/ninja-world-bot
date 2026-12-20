@@ -100,7 +100,9 @@ class FpsBoost:
             self.patched += 1
             print(f"{time.strftime('%H:%M:%S')} {url.rsplit('/', 1)[-1]}: frame rate {old:g} -> {self.fps:g} ({url})", flush=True)
             if url.endswith("TApplication.swf"):
-                with open(os.path.join(os.environ.get("TEMP", "."), "nwswf", "TApplication.swf"), "wb") as f:
+                out_path = os.path.join(os.environ.get("TEMP", "."), "nwswf", "TApplication.swf")
+                os.makedirs(os.path.dirname(out_path), exist_ok=True)
+                with open(out_path, "wb") as f:
                     f.write(raw)  # keep a copy to inspect offline
         except Exception as e:  # never leave the request hanging
             print("patch failed:", e, flush=True)

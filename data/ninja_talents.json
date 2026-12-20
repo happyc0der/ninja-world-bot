@@ -1,0 +1,3344 @@
+{
+ "count": 76,
+ "talents": {
+  "11110047": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases a certain Dexterity by percent, naturally has 10% Damage rate\r\nand lower chance of Crit. Rate and Punch Rate.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.18
+     },
+     {
+      "tType": 28,
+      "tValue": 0.1
+     },
+     {
+      "tType": 26,
+      "tValue": 0.05
+     }
+    ]
+   },
+   "hero_talent_name": "秽土轮回",
+   "name": "Reanimated Madara",
+   "origion_id": 11110047,
+   "talent_id": 23200070
+  },
+  "11110048": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increases Agility and Force by percent and naturally has 50% speed, %n35% avoid-injury rate and 40% damage rate, ignoring %nenemies' defense by 30%. Increases all allies' speed by 35% and damage %nrate by 10% when this ninja is on the battlefield. %nEach 10% HP lost increases damage rate by 2%. %nIncreases the caster's speed by 15% for 1 round with %nan 80% chance to recover 50 Fury when being attacked. %nNaturally avoids Blinding and Silence. %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.5
+     },
+     {
+      "tType": 28,
+      "tValue": 0.4
+     },
+     {
+      "tType": 29,
+      "tValue": 0.35
+     },
+     {
+      "tType": 36,
+      "tValue": 0.3
+     },
+     {
+      "tType": 105,
+      "tValue": 4096.0
+     },
+     {
+      "tType": 109,
+      "tValue": 128.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120044
+     },
+     {
+      "tType": 201,
+      "tValue": 13120045
+     }
+    ]
+   },
+   "hero_talent_name": "五重罗生门",
+   "name": "Reanimated · Hashirama",
+   "origion_id": 11110048,
+   "talent_id": 23200208
+  },
+  "11110051": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increases Chakra and Agility by percent and naturally has 50% speed, %n35% avoid-injury rate and 35% damage rate. %nIncreases all allies' speed by 35% and attack by 10%, %nand the support's HP by 15% when this ninja is on the battlefield. %nEach 10% HP lost increases avoid-injury by 3%. %nNaturally avoids fury reduction and Blinding. %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.5
+     },
+     {
+      "tType": 28,
+      "tValue": 0.35
+     },
+     {
+      "tType": 29,
+      "tValue": 0.35
+     },
+     {
+      "tType": 105,
+      "tValue": 8.0
+     },
+     {
+      "tType": 109,
+      "tValue": 128.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120040
+     },
+     {
+      "tType": 201,
+      "tValue": 13120041
+     }
+    ]
+   },
+   "hero_talent_name": "伊邪那岐",
+   "name": "Susanoo · Madara",
+   "origion_id": 11110051,
+   "talent_id": 23200206
+  },
+  "11110052": {
+   "activate": [
+    14111492,
+    2
+   ],
+   "assess": "SR",
+   "desc": "Increases Agility and Force by percent and naturally has 60% speed, %n50% avoid-injury rate and 55% damage rate, %nignoring enemies' defense by 40%. Increases all allies' speed by 40% %nand damage rate by 20% when this ninja is on the battlefield. %nEach 10% HP lost increases damage rate by 5%. %nIncreases the caster's speed by 30% for 1 round with %nan 80% chance to recover 50 Fury when being attacked. %nNaturally avoids Blinding, Silence and Tsukuyomi. %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.6
+     },
+     {
+      "tType": 28,
+      "tValue": 0.55
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 36,
+      "tValue": 0.4
+     },
+     {
+      "tType": 105,
+      "tValue": 4096.0
+     },
+     {
+      "tType": 109,
+      "tValue": 640.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120046
+     },
+     {
+      "tType": 201,
+      "tValue": 13120047
+     }
+    ]
+   },
+   "hero_talent_name": "仙人之体",
+   "name": "Reanimated · Hashirama",
+   "origion_id": 11110048,
+   "talent_id": 23200209
+  },
+  "11110061": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases quite a few Agility by percent, naturally has 15% Speed bonus and 10% damage bonus%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.15
+     },
+     {
+      "tType": 11,
+      "tValue": 0.15
+     },
+     {
+      "tType": 28,
+      "tValue": 0.1
+     }
+    ]
+   },
+   "hero_talent_name": "九尾查克拉",
+   "name": "Reanimation·Silver",
+   "origion_id": 11110061,
+   "talent_id": 23200083
+  },
+  "11110063": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases a certain percentage of Agility and Defense. Naturally\r\nowns 10% of Avoid-Injury Rate and 5% of Punch Rate.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.15
+     },
+     {
+      "tType": 17,
+      "tValue": 0.15
+     },
+     {
+      "tType": 29,
+      "tValue": 0.15
+     },
+     {
+      "tType": 26,
+      "tValue": 0.08
+     }
+    ]
+   },
+   "hero_talent_name": "三尾人柱力",
+   "name": "Yagura",
+   "origion_id": 11110063,
+   "talent_id": 23200090
+  },
+  "11110069": {
+   "activate": [
+    14111492,
+    2
+   ],
+   "assess": "SR",
+   "desc": "Increases Chakra and Agility by percent and naturally has 60% speed, %n50% avoid-injury rate and 50% damage rate. %nIncreases all allies' speed by 40% and attack by 20%, %nand the support's HP by 30% when this ninja is on the battlefield. %nEach 10% HP lost increases avoid-injury by 5%. %nNaturally avoids fury reduction, Blinding and Silence. %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.6
+     },
+     {
+      "tType": 28,
+      "tValue": 0.5
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 105,
+      "tValue": 4104.0
+     },
+     {
+      "tType": 109,
+      "tValue": 128.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120042
+     },
+     {
+      "tType": 201,
+      "tValue": 13120043
+     }
+    ]
+   },
+   "hero_talent_name": "永恒万花筒写轮眼",
+   "name": "Susanoo · Madara",
+   "origion_id": 11110051,
+   "talent_id": 23200207
+  },
+  "11110070": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases quite a few Agility by percent, naturally avoids Fury Reduction and Stunning with 10% damage rate, Avoid-Injury Rate and Punch Rate.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.2
+     },
+     {
+      "tType": 28,
+      "tValue": 0.1
+     },
+     {
+      "tType": 29,
+      "tValue": 0.1
+     },
+     {
+      "tType": 105,
+      "tValue": 12.0
+     }
+    ]
+   },
+   "hero_talent_name": "十尾人柱力",
+   "name": "10-Tails Obito",
+   "origion_id": 11110070,
+   "talent_id": 23200084
+  },
+  "11110072": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases massive Agility and Force by percent, naturally has 15% Speed, 20% Block rate. Avoids stunning.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 1,
+      "tValue": 0.2
+     },
+     {
+      "tType": 11,
+      "tValue": 0.15
+     },
+     {
+      "tType": 25,
+      "tValue": 0.25
+     },
+     {
+      "tType": 105,
+      "tValue": 4.0
+     }
+    ]
+   },
+   "hero_talent_name": "天神",
+   "name": "Susanoo·Itachi",
+   "origion_id": 11110072,
+   "talent_id": 23200091
+  },
+  "11110076": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases Force and Agility by percent, \r\nnaturally has 15% Speed, 10% Damage Rate and 15% Punch Rate.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.2
+     },
+     {
+      "tType": 2,
+      "tValue": 0.2
+     },
+     {
+      "tType": 11,
+      "tValue": 0.2
+     },
+     {
+      "tType": 28,
+      "tValue": 0.1
+     },
+     {
+      "tType": 26,
+      "tValue": 0.2
+     }
+    ]
+   },
+   "hero_talent_name": "八门遁甲",
+   "name": "Eight Gates Gai",
+   "origion_id": 11110076,
+   "talent_id": 23200092
+  },
+  "11110077": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases Agility and Chakra by percent, naturally avoids Stunning with 10% Avoid-Injury Rate and 10% Damage Rate.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 3,
+      "tValue": 0.3
+     },
+     {
+      "tType": 105,
+      "tValue": 12.0
+     },
+     {
+      "tType": 29,
+      "tValue": 0.25
+     },
+     {
+      "tType": 28,
+      "tValue": 0.1
+     }
+    ]
+   },
+   "hero_talent_name": "仙人之力",
+   "name": "Six Paths Sage",
+   "origion_id": 11110077,
+   "talent_id": 23200093
+  },
+  "11110078": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Greatly increases Agility and Force,%n naturally has 15% Speed and 15% Damage Rate,%n and avoids stun. %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 1,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.25
+     },
+     {
+      "tType": 28,
+      "tValue": 0.15
+     },
+     {
+      "tType": 105,
+      "tValue": 4.0
+     }
+    ]
+   },
+   "hero_talent_name": "别天神",
+   "name": "Shisui the Teleporter",
+   "origion_id": 11110078,
+   "talent_id": 23200107
+  },
+  "11110079": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increase lots of Agility and Chakra by percent, naturally immune stun, has 10% Avoid-Injury Rate and 10% Punch Rate.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.2
+     },
+     {
+      "tType": 3,
+      "tValue": 0.2
+     },
+     {
+      "tType": 29,
+      "tValue": 0.2
+     },
+     {
+      "tType": 26,
+      "tValue": 0.1
+     },
+     {
+      "tType": 105,
+      "tValue": 12.0
+     }
+    ]
+   },
+   "hero_talent_name": "阴阳遁",
+   "name": "Six Paths Madara",
+   "origion_id": 11110079,
+   "talent_id": 23200108
+  },
+  "11110081": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases massive Agility and Force, naturally has 25% Speed,%n 20% Damage Rate and 15% Avoid-Injury Rate. %nWhen the ninja is on the battlefield,%n he can reduce all enemies' Speed and Defense by 10%.%n When he is attacked, there is a 80% chance to %n stun the enemy for 1 round. %n The ninja can be immune to Silence and Petrification.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.3
+     },
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.25
+     },
+     {
+      "tType": 28,
+      "tValue": 0.2
+     },
+     {
+      "tType": 29,
+      "tValue": 0.15
+     },
+     {
+      "tType": 105,
+      "tValue": 36864.0
+     },
+     {
+      "tType": 201,
+      "tValue": 13120008
+     },
+     {
+      "tType": 203,
+      "tValue": 23120007
+     }
+    ]
+   },
+   "hero_talent_name": "阿修罗之力",
+   "name": "Asura · Naruto",
+   "origion_id": 11110081,
+   "talent_id": 23200211
+  },
+  "11110082": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases massive Agility and Chakra by percent,%navoids to be Stun and fury-reduction.%nNaturally has 18% Speed and 20% Avoid-Injury Rate.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 3,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.18
+     },
+     {
+      "tType": 29,
+      "tValue": 0.2
+     },
+     {
+      "tType": 105,
+      "tValue": 4100.0
+     }
+    ]
+   },
+   "hero_talent_name": "轮回眼",
+   "name": "Three Eyed Madara",
+   "origion_id": 11110082,
+   "talent_id": 23200202
+  },
+  "11110083": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases Force and Crit Rate by percent.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.15
+     },
+     {
+      "tType": 24,
+      "tValue": 0.15
+     }
+    ]
+   },
+   "hero_talent_name": "百豪之印",
+   "name": "White Strength Sakura",
+   "origion_id": 11110083,
+   "talent_id": 23200200
+  },
+  "11110084": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increases Agility and Chakra,%n naturally has 22% Speed,%n 10% Damage Rate and 15% Avoid Injury Rate.%n When this ninja is in battle,%n reduce all enemies' Attack by 15%.%n This ninja naturally avoids Fury Reduction and Silence.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 3,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.22
+     },
+     {
+      "tType": 28,
+      "tValue": 0.1
+     },
+     {
+      "tType": 29,
+      "tValue": 0.15
+     },
+     {
+      "tType": 105,
+      "tValue": 4104.0
+     },
+     {
+      "tType": 203,
+      "tValue": 13120004
+     }
+    ]
+   },
+   "hero_talent_name": "因陀罗之力",
+   "name": "Indra·Sasuke",
+   "origion_id": 11110084,
+   "talent_id": 23200210
+  },
+  "11110086": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increase lots of Agility and Power with procent, talent with 20% speed and 15% damage rate. Avoids stunning.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 1,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.25
+     },
+     {
+      "tType": 28,
+      "tValue": 0.15
+     },
+     {
+      "tType": 105,
+      "tValue": 12.0
+     }
+    ]
+   },
+   "hero_talent_name": "须佐能乎",
+   "name": "Susanoo Kakashi",
+   "origion_id": 11110086,
+   "talent_id": 23200201
+  },
+  "11110087": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases Agility and Chakra by huge percent, %navoids Anger Reduction and stunning, %nnaturally has %n15% Speed and 20% Damage.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 3,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.18
+     },
+     {
+      "tType": 28,
+      "tValue": 0.2
+     },
+     {
+      "tType": 105,
+      "tValue": 262156.0
+     }
+    ]
+   },
+   "hero_talent_name": "六道之力",
+   "name": "Reanimated Nagato",
+   "origion_id": 11110087,
+   "talent_id": 23200203
+  },
+  "11110090": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases massive Force and Agility,%n and increases HP by percentage.%n This ninja naturally has 25% Speed and 20% Damage rate %nand can be immune to stun and silence.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.3
+     },
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 101,
+      "tValue": 0.1
+     },
+     {
+      "tType": 11,
+      "tValue": 0.25
+     },
+     {
+      "tType": 28,
+      "tValue": 0.2
+     },
+     {
+      "tType": 105,
+      "tValue": 4100.0
+     }
+    ]
+   },
+   "hero_talent_name": "不死之身",
+   "name": "Ohtsutsuki Kaguya",
+   "origion_id": 11110090,
+   "talent_id": 23200204
+  },
+  "11110092": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increase greatly in AGI and Chakra. %nNaturally born with 25% speed, %n15% avoid injury rate, 15% punch rate, %nand 15% damage rate. %nWhen this ninja is on the field, %nincrease support's health by 30%, %nstrat attack by 20%. Immune to silence and chaos.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 3,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.25
+     },
+     {
+      "tType": 26,
+      "tValue": 0.15
+     },
+     {
+      "tType": 28,
+      "tValue": 0.15
+     },
+     {
+      "tType": 29,
+      "tValue": 0.15
+     },
+     {
+      "tType": 105,
+      "tValue": 135168.0
+     },
+     {
+      "tType": 203,
+      "tValue": 13120009
+     }
+    ]
+   },
+   "hero_talent_name": "转生眼",
+   "name": "Otsutsuki Toneri",
+   "origion_id": 11110092,
+   "talent_id": 23200212
+  },
+  "11110093": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases Agility and Force, naturally has 30% Speed,%n 30% Damage Rate, 15% Avoid Injury Rate and 50% Punch Rate.%n While being attacked, if the ninja has more HP than the attacker,%n then the ninja's MDEF and PDEF will increase by 20%. %nWhen this ninja is in battle,increase all ally support's%n Defense by 30% and all ally assaulters' HP by 30%.%n Add an extra 30% HP for the dojutsu user.%n This ninja naturally avoids Fury Reduction and Stun.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.3
+     },
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.3
+     },
+     {
+      "tType": 29,
+      "tValue": 0.15
+     },
+     {
+      "tType": 28,
+      "tValue": 0.3
+     },
+     {
+      "tType": 26,
+      "tValue": 0.5
+     },
+     {
+      "tType": 105,
+      "tValue": 12.0
+     },
+     {
+      "tType": 203,
+      "tValue": 13120011
+     },
+     {
+      "tType": 201,
+      "tValue": 13120012
+     }
+    ]
+   },
+   "hero_talent_name": "白眼",
+   "name": "Otsutsuki Hamura",
+   "origion_id": 11110093,
+   "talent_id": 23200213
+  },
+  "11110095": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases massive Agility and Chakra by percent,%n naturally has 30% SPD, 20% damage rate and 20% %nAvoid-Injury. Reduces all enemies' Avoid-Injury %nby 15% and increases all allies' damage by 15% when this ninja%n is in battle with a 50% chance to recover 30 Fury.%n Naturally avoid petrification and silence after being attacked%n.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 3,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.3
+     },
+     {
+      "tType": 28,
+      "tValue": 0.2
+     },
+     {
+      "tType": 29,
+      "tValue": 0.2
+     },
+     {
+      "tType": 105,
+      "tValue": 36864.0
+     },
+     {
+      "tType": 201,
+      "tValue": 13120016
+     },
+     {
+      "tType": 203,
+      "tValue": 13120015
+     }
+    ]
+   },
+   "hero_talent_name": "强化白眼",
+   "name": "Hinata Uzumaki",
+   "origion_id": 11110095,
+   "talent_id": 23200215
+  },
+  "11110096": {
+   "activate": [
+    14111492,
+    2
+   ],
+   "assess": "SR",
+   "desc": "Increase tons of Agility and Force by percent,%n naturally have 30% SPD, 30% damage rate and 20% Avoid-Injury.%n Reduce enemies' ATK by 30% and increase ally assaulters'%n SDEF by 40% and PDEF by 20% when this ninja is in battle.%n Each 10% HP lost increases Avoid-Injury by 3%,%n naturally avoiding stun, Super Dodge and Acupoint Attack. %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.3
+     },
+     {
+      "tType": 28,
+      "tValue": 0.3
+     },
+     {
+      "tType": 29,
+      "tValue": 0.2
+     },
+     {
+      "tType": 105,
+      "tValue": 1310724.0
+     },
+     {
+      "tType": 201,
+      "tValue": 13120018
+     },
+     {
+      "tType": 203,
+      "tValue": 13120017
+     }
+    ]
+   },
+   "hero_talent_name": "神树化身",
+   "name": "The Rabbit Goddess",
+   "origion_id": 11110096,
+   "talent_id": 23200216
+  },
+  "11110097": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases Agility and Chakra by percent, %nnaturally has 40% Speed, %n20% Avoid Injury Rate, %nand 25% Damage Rate. Each 10% HP reduced increases damage by 10%. %nWhen this ninja is in battle, %nincrease all allies' Speed by 12% and reduce all enemies' Defense by 20%. %nNaturally avoid fury reduction and acupoint attack.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 3,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.4
+     },
+     {
+      "tType": 28,
+      "tValue": 0.25
+     },
+     {
+      "tType": 29,
+      "tValue": 0.2
+     },
+     {
+      "tType": 105,
+      "tValue": 1048584.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120019
+     },
+     {
+      "tType": 201,
+      "tValue": 13120020
+     }
+    ]
+   },
+   "hero_talent_name": "克隆技术",
+   "name": "Shin Uchiha",
+   "origion_id": 11110097,
+   "talent_id": 23200217
+  },
+  "11110098": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases massive Agility and Force by percent, naturally has 35% Speed, 25% Damage Rate and  %n Avoid-Injury. Reduces all enemies' Speed by 15% when this ninja is in battle.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.35
+     },
+     {
+      "tType": 28,
+      "tValue": 0.25
+     },
+     {
+      "tType": 29,
+      "tValue": 0.25
+     },
+     {
+      "tType": 105,
+      "tValue": 1081344.0
+     }
+    ]
+   },
+   "hero_talent_name": "砂之力",
+   "name": "Sand Burial·Gaara",
+   "origion_id": 11110098,
+   "talent_id": 23200218
+  },
+  "11110099": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases massive Agility and Chakra by percent,naturally has 40% SPD,%n20% Avoid-Injury and 25% damage rate.Reduces all enemies'%ndamage rate by 15% and increases all allies' SPD by 15%%nwhen this ninja is in battle. Naturally avoid fury reduction and Stun.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 3,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.4
+     },
+     {
+      "tType": 28,
+      "tValue": 0.25
+     },
+     {
+      "tType": 29,
+      "tValue": 0.2
+     },
+     {
+      "tType": 105,
+      "tValue": 12.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120023
+     }
+    ]
+   },
+   "hero_talent_name": "须佐之体",
+   "name": "Yasaka Itachi",
+   "origion_id": 11110099,
+   "talent_id": 23200220
+  },
+  "11110101": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases Agility and Chakra by percent, %nnaturally has 40% Speed, 25% Avoid Injury Rate and 30% Damage Rate. %nWhen this ninja is on the battlefield, %nhe can increase all allies' Speed by 25% and HP by 30%, %nand naturally avoids Silence and Fury Reduction.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.3
+     },
+     {
+      "tType": 3,
+      "tValue": 0.3
+     },
+     {
+      "tType": 11,
+      "tValue": 0.4
+     },
+     {
+      "tType": 28,
+      "tValue": 0.3
+     },
+     {
+      "tType": 29,
+      "tValue": 0.25
+     },
+     {
+      "tType": 105,
+      "tValue": 4104.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120026
+     }
+    ]
+   },
+   "hero_talent_name": "忍者教授",
+   "name": "Reanimated Hiruzen",
+   "origion_id": 11110101,
+   "talent_id": 23200222
+  },
+  "11110102": {
+   "activate": [
+    14111492,
+    2
+   ],
+   "assess": "SR",
+   "desc": "Increases Agility and Force by percent, naturally has 40% Speed, %n30% Damage Rate and 25% Avoid-Injury Rate. %nWhen this ninja is on the battlefield, he can decrease all %nenemies' Speed by 20% and PATK & MATK by 30%. %nEach 15% HP reduced increases 6% Avoid Injury. %nNaturally avoids Stun, Petrification and Shock.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.4
+     },
+     {
+      "tType": 28,
+      "tValue": 0.3
+     },
+     {
+      "tType": 29,
+      "tValue": 0.25
+     },
+     {
+      "tType": 105,
+      "tValue": 4227076.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120027
+     },
+     {
+      "tType": 201,
+      "tValue": 13120028
+     }
+    ]
+   },
+   "hero_talent_name": "火之意志",
+   "name": "Naruto & Hinata",
+   "origion_id": 11110102,
+   "talent_id": 23200223
+  },
+  "11110103": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases massive Agility and Chakra by percentage, %nand naturally has 45% Speed, 25% avoid injury rate and 35% damage rate. %nWhen this ninja is on the battlefield, it can increase %nall allies' Speed by 25% and reduce the enemy support's Strategy %nDefense by 30%, and naturally avoids Silence, stun and Frighten.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.45
+     },
+     {
+      "tType": 28,
+      "tValue": 0.35
+     },
+     {
+      "tType": 29,
+      "tValue": 0.25
+     },
+     {
+      "tType": 105,
+      "tValue": 4198404.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120029
+     }
+    ]
+   },
+   "hero_talent_name": "双神",
+   "name": "Sasuke & Itachi",
+   "origion_id": 11110103,
+   "talent_id": 23200224
+  },
+  "11110104": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increases massive Agility and Force by percent, %nnaturally has 45% Speed, 30% Damage Rate and 35% Avoid-Injury. %nReduces all enemies' Speed and Avoid-Injury by 25% and 20%, %nrespectively, and reduces Damage Rate by 30% for %nenemies in the back when this ninja is in battle. %nWhen the caster receives attack, there is a 100% chance to stun enemies for 1 round. %nNaturally avoids paralysis, fury reduction and shock.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.45
+     },
+     {
+      "tType": 28,
+      "tValue": 0.3
+     },
+     {
+      "tType": 29,
+      "tValue": 0.35
+     },
+     {
+      "tType": 105,
+      "tValue": 8.0
+     },
+     {
+      "tType": 109,
+      "tValue": 40.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120030
+     },
+     {
+      "tType": 201,
+      "tValue": 13120031
+     }
+    ]
+   },
+   "hero_talent_name": "忍体合一",
+   "name": "Kakashi & Gai",
+   "origion_id": 11110104,
+   "talent_id": 23200225
+  },
+  "11110105": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases massive Agility and Chakra by percentage, %nand naturally has 48% Speed, 30% avoid injury and 30% damage rate. %nWhen this ninja is on the battlefield, it can increase %nall allies' Speed by 35% and the allied support's damage %nrate by 15%, and naturally avoids Paralysis and stun.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.48
+     },
+     {
+      "tType": 28,
+      "tValue": 0.3
+     },
+     {
+      "tType": 29,
+      "tValue": 0.3
+     },
+     {
+      "tType": 105,
+      "tValue": 4.0
+     },
+     {
+      "tType": 109,
+      "tValue": 32.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120032
+     }
+    ]
+   },
+   "hero_talent_name": "晓の神使",
+   "name": "Pain & Konan",
+   "origion_id": 11110105,
+   "talent_id": 23200226
+  },
+  "11110109": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increases Chakra and Agility by percent and naturally has 50% speed, %n35% avoid-injury rate and 40% damage rate. %nIncreases speed by 35%, damage rate by 15% and avoid-injury rate %nby 10% for all allies when this ninja is on the battlefield. %nThe enemy will be cursed for 1 round and this ninja will %nadd 100 Fury points for himself whenever he is %nattacked with 80% damage. Naturally avoids Blind and Chaos.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.5
+     },
+     {
+      "tType": 28,
+      "tValue": 0.4
+     },
+     {
+      "tType": 29,
+      "tValue": 0.35
+     },
+     {
+      "tType": 105,
+      "tValue": 131072.0
+     },
+     {
+      "tType": 109,
+      "tValue": 128.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120048
+     },
+     {
+      "tType": 201,
+      "tValue": 13120049
+     }
+    ]
+   },
+   "hero_talent_name": "第七班的羁绊",
+   "name": "Sasuke & Sakura",
+   "origion_id": 11110109,
+   "talent_id": 23200230
+  },
+  "11110110": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increases Agility and Force by percent and naturally has 50% speed, %n35% damage rate and 40% avoid-injury rate. When this ninja %nis on the battlefield, he can decrease all the enemies' speed by 30%, %nenemy support's SDEF by 20%, increase ally assaulters %nand supports' HP by 30% and clear 70% debuffs for himself after being attacked. %nHe naturally avoids Blinding and Fury Reduction.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.5
+     },
+     {
+      "tType": 28,
+      "tValue": 0.35
+     },
+     {
+      "tType": 29,
+      "tValue": 0.4
+     },
+     {
+      "tType": 105,
+      "tValue": 8.0
+     },
+     {
+      "tType": 109,
+      "tValue": 128.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120051
+     },
+     {
+      "tType": 201,
+      "tValue": 13120052
+     }
+    ]
+   },
+   "hero_talent_name": "橙色的光辉",
+   "name": "Minato & Kushina",
+   "origion_id": 11110110,
+   "talent_id": 23200231
+  },
+  "11110111": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increases massive Agility and Chakra by percentage, and %nnaturally has 55% speed, 40% avoid injury rate and damage rate. %nWhen this ninja is on the battlefield, it can increase all %nallies' Speed by 40%, all allies' HP by 30%, ally support's Attack %nby 15% and ally assaulter's avoid injury rate by 30%. %nRaise damage rate by 3% for every 10% HP lost. %nNaturally avoids Curse and Acupoint Attacks.   %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.55
+     },
+     {
+      "tType": 28,
+      "tValue": 0.4
+     },
+     {
+      "tType": 29,
+      "tValue": 0.4
+     },
+     {
+      "tType": 105,
+      "tValue": 1048576.0
+     },
+     {
+      "tType": 109,
+      "tValue": 2048.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120053
+     },
+     {
+      "tType": 201,
+      "tValue": 13120054
+     }
+    ]
+   },
+   "hero_talent_name": "轮回之力",
+   "name": "Naruto & Sasuke",
+   "origion_id": 11110111,
+   "talent_id": 23200232
+  },
+  "11110114": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increases massive Agility and Chakra by percentage, %nand naturally has 55% speed, 45% damage rate and 40% %navoid injury rate. When this ninja goes to battle, %nincreases all allies' speed by 45%, reduces SDEF of the enemy %nassaulter and support by 25%, and all enemies' aid by 40%. %nWhen they die, increases all allies' speed by 45% and ATK by 25%, %nand naturally avoids being cursed and stunned. %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.55
+     },
+     {
+      "tType": 28,
+      "tValue": 0.45
+     },
+     {
+      "tType": 29,
+      "tValue": 0.4
+     },
+     {
+      "tType": 105,
+      "tValue": 4.0
+     },
+     {
+      "tType": 109,
+      "tValue": 2048.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120057
+     },
+     {
+      "tType": 202,
+      "tValue": 13120058
+     }
+    ]
+   },
+   "hero_talent_name": "五代目之威",
+   "name": "Tsunade & Terumi Mei",
+   "origion_id": 11110114,
+   "talent_id": 23200234
+  },
+  "11110115": {
+   "activate": [
+    14111492,
+    2
+   ],
+   "assess": "SR",
+   "desc": "Increases massive Agility and Force by percentage, and naturally %nhas 55% Speed, 45% damage and avoid injury rate. When this ninja %nis on the battlefield, it can reduce all enemies' Attack by 25%, increase %nall allies' Speed by 50% and ally assaulter and support's HP by 40%. %nNaturally has 30% chance to avoid control. Releases Air Blow. %nNaturally avoids Blind and Super Dodge.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.55
+     },
+     {
+      "tType": 28,
+      "tValue": 0.45
+     },
+     {
+      "tType": 29,
+      "tValue": 0.45
+     },
+     {
+      "tType": 92,
+      "tValue": 0.3
+     },
+     {
+      "tType": 105,
+      "tValue": 262144.0
+     },
+     {
+      "tType": 109,
+      "tValue": 128.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120061
+     }
+    ]
+   },
+   "hero_talent_name": "忍の本质",
+   "name": "The Seventh Hokage",
+   "origion_id": 11110115,
+   "talent_id": 23200235
+  },
+  "11110116": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increase massive Agility and Chakra, and raise Speed by 60%, %ndamage rate and Avoid injury rate by 45%. When this %nninja is in battle, increase all allies' Speed by 50% and %nthe support's HP by 50%, reduce all enemies' damage rate by 20% %nand increase the caster's Speed by 10% after being attacked, %nnaturally avoiding Blinding and Imprison. %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.6
+     },
+     {
+      "tType": 28,
+      "tValue": 0.45
+     },
+     {
+      "tType": 29,
+      "tValue": 0.4
+     },
+     {
+      "tType": 109,
+      "tValue": 8320.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23120062
+     },
+     {
+      "tType": 201,
+      "tValue": 13120063
+     }
+    ]
+   },
+   "hero_talent_name": "传承之花",
+   "name": "Shisui & Itachi",
+   "origion_id": 11110116,
+   "talent_id": 23200236
+  },
+  "11110117": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increases massive Agility and Force by percentage, %nnaturally has 60% Speed, 45% damage rate and avoid injury rate, %nand ignores all enemies' physical and magical defense by 40%. %nWhen this ninja is on the battlefield, it can reduce all %nenemies' Speed by 38% and damage rate by 30% with a 70% chance %nto clear debuffs from herself after being attacked, %nnaturally avoiding imprisonment and blinding when dying. %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.6
+     },
+     {
+      "tType": 28,
+      "tValue": 0.45
+     },
+     {
+      "tType": 29,
+      "tValue": 0.45
+     },
+     {
+      "tType": 36,
+      "tValue": 0.4
+     },
+     {
+      "tType": 109,
+      "tValue": 8320.0
+     },
+     {
+      "tType": 201,
+      "tValue": 13120064
+     },
+     {
+      "tType": 203,
+      "tValue": 23120066
+     }
+    ]
+   },
+   "hero_talent_name": "操具",
+   "name": "Cheongsam Tenten",
+   "origion_id": 11110117,
+   "talent_id": 23200237
+  },
+  "11110118": {
+   "activate": [
+    14111496,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increases massive Agility and Chakra by percentage, %nand naturally has 65% Speed, 45% Damage Rate %nand Avoid Injury Rate. When this ninja is on the battlefield, %nadd 55% Speed, 20% Attack and 30% HP for all allies. %nAfter being attacked, there is an 80% chance to Blind the %nenemy for 1 round. Naturally avoids Seed of Death and Imprison.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.65
+     },
+     {
+      "tType": 28,
+      "tValue": 0.45
+     },
+     {
+      "tType": 29,
+      "tValue": 0.45
+     },
+     {
+      "tType": 105,
+      "tValue": 8388608.0
+     },
+     {
+      "tType": 109,
+      "tValue": 8192.0
+     },
+     {
+      "tType": 201,
+      "tValue": 13120067
+     },
+     {
+      "tType": 203,
+      "tValue": 23120068
+     }
+    ]
+   },
+   "hero_talent_name": "巨人之力",
+   "name": "Sakura Uchiha",
+   "origion_id": 11110118,
+   "talent_id": 23200238
+  },
+  "11110120": {
+   "activate": [
+    14111492,
+    2
+   ],
+   "assess": "SR",
+   "desc": "Increases massive Spirit and Agility by percentage, naturally %nhas 65% Speed, 50% damage rate and 45% avoid injury rate, %nWhen this ninja is on the battlefield, increase all %nallies' speed by 68% and damage rate by 30%, reduce all %nenemies' avoid injury rate by 25%. Increase avoid injury rate %nand damage rate  by 8% for every 10% reduction of  HP, %nnaturally be immune to silence, vertigo and death seed. %n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.65
+     },
+     {
+      "tType": 28,
+      "tValue": 0.5
+     },
+     {
+      "tType": 29,
+      "tValue": 0.45
+     },
+     {
+      "tType": 105,
+      "tValue": 8392708.0
+     },
+     {
+      "tType": 201,
+      "tValue": 13120073
+     },
+     {
+      "tType": 203,
+      "tValue": 23120072
+     }
+    ]
+   },
+   "hero_talent_name": "传承之眼",
+   "name": "Neji & Hinata",
+   "origion_id": 11110120,
+   "talent_id": 23200240
+  },
+  "11110121": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increase a certain amount of Agility and Brawn by percentage, %nborn with 65% SPD, 50% DMG Rate and 50% Damage Immune Rate, %nwhen the ninja is in batte, decrease all enemies' SPD %nby 42%, increase all allies DMG Rate by 30% and HP by 30%. %nWhen receiving attack, clear own debuffs by 60%. Born with %nImmune to Frozen and Stun, ignore Super Dodge.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.65
+     },
+     {
+      "tType": 28,
+      "tValue": 0.5
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 105,
+      "tValue": 262148
+     },
+     {
+      "tType": 109,
+      "tValue": 262144
+     },
+     {
+      "tType": 201,
+      "tValue": 13120078
+     },
+     {
+      "tType": 203,
+      "tValue": 23120077
+     }
+    ]
+   },
+   "hero_talent_name": "宿命",
+   "name": "Haku & Zabuza",
+   "origion_id": 11110121,
+   "talent_id": 23200241
+  },
+  "11110124": {
+   "activate": [
+    14111491,
+    2
+   ],
+   "assess": "S",
+   "desc": "Increase a certain amount of Agility and SPI by percentage. %nBorn with 72% SPD, 50% DMG Rate and 50% DMG Immune Rate. %nWhen the ninja is in battle, increase all allies' 75% SPD %nand 30% DMG Rate, decrease the enemy's 20% Phy.&Strategy DEF. %nWhen receiving an attack, small chance (20%) to clear their own debuffs. %nBorn with Immune to Imprison and Stone.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.72
+     },
+     {
+      "tType": 28,
+      "tValue": 0.5
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 109,
+      "tValue": 8320
+     },
+     {
+      "tType": 201,
+      "tValue": 13120085
+     },
+     {
+      "tType": 203,
+      "tValue": 23120084
+     }
+    ]
+   },
+   "hero_talent_name": "辉夜之力",
+   "name": "Hagoromo&Hamura",
+   "origion_id": 11110124,
+   "talent_id": 23200244
+  },
+  "11110126": {
+   "activate": [
+    14111497,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increase a certain amount of SPI and AGI by percentage, born with 72% SPD, %n50% DMG Rate and 45% Damage Immune Rate. When the ninja is %nin battle, increase all allies 80% SPD and 20% DMG Immune Rate, %ndecrease all enemies' 20% ATK. Born with ignoring 120% DMG Reflect, %nincreasing 30% self-Phy. & Strategy DEF. Born with Immune to Chaos and Blinding.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.72
+     },
+     {
+      "tType": 28,
+      "tValue": 0.5
+     },
+     {
+      "tType": 29,
+      "tValue": 0.45
+     },
+     {
+      "tType": 305,
+      "tValue": 1.2
+     },
+     {
+      "tType": 213,
+      "tValue": 0.3
+     },
+     {
+      "tType": 214,
+      "tValue": 0.3
+     },
+     {
+      "tType": 105,
+      "tValue": 131072
+     },
+     {
+      "tType": 109,
+      "tValue": 128
+     },
+     {
+      "tType": 203,
+      "tValue": 23120090
+     }
+    ]
+   },
+   "hero_talent_name": "风车",
+   "name": "Hyuuga Hanabi",
+   "origion_id": 11110126,
+   "talent_id": 23200246
+  },
+  "11110129": {
+   "activate": [
+    14111493,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increase a certain large amount of Agility and Brawn by percentage, %nborn with 75% SPD, 50% DMG Rate and 55% DMG Immune Rate. %nWhen the ninja is in battle, decrease the enemy's SPD by 46%, %nincrease Assaulter and Vanguard's HP by 40% and Support's %nDMG Rate by 30%, ignore all enemy's 40% control skill, %nborn with Immune to Fury Decrease and Death Seed.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.75
+     },
+     {
+      "tType": 28,
+      "tValue": 0.5
+     },
+     {
+      "tType": 29,
+      "tValue": 0.55
+     },
+     {
+      "tType": 92,
+      "tValue": 0.4
+     },
+     {
+      "tType": 203,
+      "tValue": 23120099
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "血龙眼",
+   "name": "Chino",
+   "origion_id": 11110129,
+   "talent_id": 23200249
+  },
+  "11110130": {
+   "activate": [
+    14111492,
+    2
+   ],
+   "assess": "SR",
+   "desc": "Increase a certain large amount of Agility and SPI by percentage, increase 75% SPD, %n50% DMG Rate and 50% DMG Immune Rate. When the ninja is in battle, %nincrease all allies' SPD by 85% and DMG Rate by 30%, decrease all enemy's DMG %nImmune Rate by 20%. After receiving an attack, small chance (50%) %nto clear self-debuffs, clear all allies' debuffs after death. Born with %nImmune to Blinding, Stunning and Death Seed.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.75
+     },
+     {
+      "tType": 28,
+      "tValue": 0.5
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 105,
+      "tValue": 8388612
+     },
+     {
+      "tType": 109,
+      "tValue": 128
+     },
+     {
+      "tType": 203,
+      "tValue": 23120101
+     },
+     {
+      "tType": 201,
+      "tValue": 13120102
+     },
+     {
+      "tType": 202,
+      "tValue": 13120103
+     }
+    ]
+   },
+   "hero_talent_name": "乱身冲",
+   "name": "Tsunade",
+   "origion_id": 11110130,
+   "talent_id": 23200250
+  },
+  "11110132": {
+   "activate": [
+    14111498,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increase a certain amount of SPI and AGI by percentage, increase 76% SPD, %n50% DMG Rate and 50% Damage Immune Rate. When the ninja is in battle, %ndecrease all enemies' 47% SPD and 20% Phy. & Strategy DEF, increase all %nallies' 23% ATK. Born with ignoring 110% DMG Reflect. %nAfter receiving attack, 60% chance to clear own debuffs. Born with Immune %nto Chaos and Blinding.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.76
+     },
+     {
+      "tType": 28,
+      "tValue": 0.5
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 305,
+      "tValue": 1.2
+     },
+     {
+      "tType": 105,
+      "tValue": 131072
+     },
+     {
+      "tType": 109,
+      "tValue": 128
+     },
+     {
+      "tType": 203,
+      "tValue": 23120108
+     },
+     {
+      "tType": 201,
+      "tValue": 13120109
+     }
+    ]
+   },
+   "hero_talent_name": "封印铁壁",
+   "name": "Chiriku",
+   "origion_id": 11110132,
+   "talent_id": 23200252
+  },
+  "11110133": {
+   "activate": [
+    14111494,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increase a certain amount of Agility and Brawn by percentage, born with 77% SPD, %n55% DMG Rate and 50% Avoid Injury Rate. When the ninja is in batte, %nincrease SPD by 90% for allies, HP by 30% for Assaulter & Support and Avoid %nInjury Rate by 30% for all allies. Ignore Super Dodge. When receiving %nattack, clear own debuffs by 50%. Born with immunity to Blind and Death Seed.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.77
+     },
+     {
+      "tType": 28,
+      "tValue": 0.55
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 92,
+      "tValue": 0.4
+     },
+     {
+      "tType": 203,
+      "tValue": 23120112
+     },
+     {
+      "tType": 201,
+      "tValue": 13120113
+     },
+     {
+      "tType": 105,
+      "tValue": 8650752
+     },
+     {
+      "tType": 109,
+      "tValue": 128
+     }
+    ]
+   },
+   "hero_talent_name": "绝牛雷犁热刀",
+   "name": "A-B Combo",
+   "origion_id": 11110133,
+   "talent_id": 23200253
+  },
+  "11110134": {
+   "activate": [
+    14111499,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increase a certain amount of SPI and AGI by percentage, increase 77% SPD, %n50% DMG Rate and 50% Damage Immune Rate. When the ninja is in battle, %nincrease all allies' 92% SPD and 20% ATK, decrease enemy's DMG Rate by 20%. %nIgnore Super Dodge. Freeze enemy for a round after self receive 80% attack. %nBorn with Immune to Chaos, Frozen.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.77
+     },
+     {
+      "tType": 28,
+      "tValue": 0.5
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 92,
+      "tValue": 0.4
+     },
+     {
+      "tType": 203,
+      "tValue": 23120114
+     },
+     {
+      "tType": 201,
+      "tValue": 13120115
+     },
+     {
+      "tType": 105,
+      "tValue": 393216
+     },
+     {
+      "tType": 109,
+      "tValue": 262144
+     }
+    ]
+   },
+   "hero_talent_name": "高皇产灵尊",
+   "name": "Momoshiki (Awaken)",
+   "origion_id": 11110134,
+   "talent_id": 23200254
+  },
+  "11110135": {
+   "activate": [
+    14111495,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increase a certain amount of Agility and Brawn by percentage, 77% SPD, 55% DMG Rate %nand 55% Damage Immune Rate. When the ninja is in batte, decrease all %nenemies' SPD by 48% and Support's Strategy attack by 25%.Increase allies' %nAssaulter and Support HP by 30%. Ignore enemy's 40% control skill. %nBorn with Immune to Fury and Frozen.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.78
+     },
+     {
+      "tType": 28,
+      "tValue": 0.55
+     },
+     {
+      "tType": 29,
+      "tValue": 0.55
+     },
+     {
+      "tType": 92,
+      "tValue": 0.4
+     },
+     {
+      "tType": 203,
+      "tValue": 23120117
+     },
+     {
+      "tType": 105,
+      "tValue": 2048
+     },
+     {
+      "tType": 109,
+      "tValue": 262144
+     }
+    ]
+   },
+   "hero_talent_name": "八门",
+   "name": "Might Guy",
+   "origion_id": 11110135,
+   "talent_id": 23200255
+  },
+  "11110140": {
+   "activate": [
+    14111503,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increase a massive Agility and Force by percentage. Increase 79% SPD, 60% DMG Rate, %nand 50% DMG Immune Rate by percentage. When the ninja is in battle, decrease enemies' 49% SPD, %nincrease allies' 30% ATK and 30% HP, ignore enemies' 50% Control Rate to self. %nBorn with Immune to enemies' 5% Ignore Attack attribute, after receiving attack, %n80% chance to Stun enemy for 1 round. Immune to DMG Reflect, Blind, and Death Seed.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.79
+     },
+     {
+      "tType": 28,
+      "tValue": 0.6
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 305,
+      "tValue": 100
+     },
+     {
+      "tType": 57,
+      "tValue": 0.05
+     },
+     {
+      "tType": 92,
+      "tValue": 0.5
+     },
+     {
+      "tType": 203,
+      "tValue": 23120129
+     },
+     {
+      "tType": 201,
+      "tValue": 13120130
+     },
+     {
+      "tType": 105,
+      "tValue": 8388608
+     },
+     {
+      "tType": 109,
+      "tValue": 128
+     }
+    ]
+   },
+   "hero_talent_name": "天手力",
+   "name": "Konoha's Shadow Sasuke",
+   "origion_id": 11110140,
+   "talent_id": 23200260
+  },
+  "11110141": {
+   "activate": [
+    14111506,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increase a large amount of AGI and SPI by percentage, increase 80% SPD, 60% DMG Rate %nand 55% DMG Immune Rate. When the ninja is in battle, increase all allies' SPD %nby 97% and DMG Immune Rate by 30%, decrease all enemy's DMG Rate by 30%. %nAfter receiving an attack, 70% chance to clear self debuffs. Immune to DMG Reflect and Fury Decrease.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 3,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.8
+     },
+     {
+      "tType": 28,
+      "tValue": 0.6
+     },
+     {
+      "tType": 29,
+      "tValue": 0.55
+     },
+     {
+      "tType": 305,
+      "tValue": 100
+     },
+     {
+      "tType": 203,
+      "tValue": 23120132
+     },
+     {
+      "tType": 201,
+      "tValue": 13120133
+     },
+     {
+      "tType": 105,
+      "tValue": 8
+     }
+    ]
+   },
+   "hero_talent_name": "命运の术",
+   "name": "Uchiha Naori",
+   "origion_id": 11110141,
+   "talent_id": 23200261
+  },
+  "11110142": {
+   "activate": [
+    14111504,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increase a certain amount of AGI and Brawn by percentage, increase 80% SPD, 60% DMG Rate %nand 55% DMG Immune Rate by percentage. when the ninja is in battle, increase all %nallies' SPD by 98% and HP by 30%, decrease enemies' DMG Immune Rate by 35%, %neach 10% HP reduction will increase 10% DMG Rate to all allies, self ignore enemies' 50% %nControl Rate. Born with Immune to Fury Decrease, Frozen, and Death Seed.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.8
+     },
+     {
+      "tType": 28,
+      "tValue": 0.6
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 92,
+      "tValue": 0.5
+     },
+     {
+      "tType": 203,
+      "tValue": 23120135
+     },
+     {
+      "tType": 201,
+      "tValue": 13120136
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     },
+     {
+      "tType": 109,
+      "tValue": 262144
+     }
+    ]
+   },
+   "hero_talent_name": "地之咒印",
+   "name": "Cursed Kimimaro",
+   "origion_id": 11110142,
+   "talent_id": 23200262
+  },
+  "11110503": {
+   "activate": [
+    14111505,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increase a massive Agility and Force by percentage, increase 78% SPD, 50% DMG %nRate and 50% DMG Immune Rate,When the ninja is in battle,%nreduce all Enemies' SPD by %44 and PATK & MATK by 30% , increase %nAllies' 30% HP. each 10% HP reduction will increase 6% DMG Immune %nRate, Naturally avoids stun, petrification and shock.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.78
+     },
+     {
+      "tType": 28,
+      "tValue": 0.5
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 105,
+      "tValue": 4227076.0
+     },
+     {
+      "tType": 203,
+      "tValue": 23101535
+     },
+     {
+      "tType": 201,
+      "tValue": 13101536
+     }
+    ]
+   },
+   "hero_talent_name": "血雾之刃",
+   "name": "Alien Fuguki",
+   "origion_id": 11110503,
+   "talent_id": 23200503
+  },
+  "11110504": {
+   "activate": [
+    14111492,
+    2
+   ],
+   "assess": "SR",
+   "desc": "Increase a massive Agility and Force by percentage, increase 80% SPD, 52% DMG Rate and 50% %nDMG Immune Rate,When the ninja is in battle, reduce all Enemies' SPD by %48, ignoring %nenemies' defense by 40%，increase all Allies'20% DMG Rate, each 10% HP reduction will %nincrease 5% DMG Rate. When the caster receives attack, increase 30% SPD 1 round,  and %nthere is an 80% chance to get back Fury by 50. Naturally avoids Blind, silence and Tsukuyomi.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.8
+     },
+     {
+      "tType": 28,
+      "tValue": 0.52
+     },
+     {
+      "tType": 29,
+      "tValue": 0.5
+     },
+     {
+      "tType": 36,
+      "tValue": 0.4
+     },
+     {
+      "tType": 105,
+      "tValue": 4096
+     },
+     {
+      "tType": 109,
+      "tValue": 640
+     },
+     {
+      "tType": 203,
+      "tValue": 23101537
+     },
+     {
+      "tType": 201,
+      "tValue": 13101538
+     }
+    ]
+   },
+   "hero_talent_name": "一闪",
+   "name": "Alien Mifune",
+   "origion_id": 11110504,
+   "talent_id": 23200504
+  },
+  "11210014": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases a certain Agility by percent.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.15
+     }
+    ]
+   },
+   "hero_talent_name": "迅捷天赋",
+   "name": "Cool Hinata",
+   "origion_id": 11210014,
+   "talent_id": 23200002
+  },
+  "11210301": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases a certain Force by percent.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.15
+     }
+    ]
+   },
+   "hero_talent_name": "腕力天赋",
+   "name": "Variable Sakura",
+   "origion_id": 11210301,
+   "talent_id": 23200001
+  },
+  "11210302": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases Agility by percentage,  possesses 4% Punch Rate by nature.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.15
+     },
+     {
+      "tType": 25,
+      "tValue": 0.04
+     }
+    ]
+   },
+   "hero_talent_name": "时空",
+   "name": "Uchiha Obito",
+   "origion_id": 11210302,
+   "talent_id": 23200071
+  },
+  "11210303": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases a certain Dexterity by%npercent, naturally has  lower chance%nof Crit. Rate and Punch Rate%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.15
+     },
+     {
+      "tType": 24,
+      "tValue": 0.06
+     },
+     {
+      "tType": 26,
+      "tValue": 0.05
+     }
+    ]
+   },
+   "hero_talent_name": "血祭",
+   "name": "Uchiha Madara",
+   "origion_id": 11210303,
+   "talent_id": 23200068
+  },
+  "11210305": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases a certain Dexterity by percent, naturally has 15% Speed Bonus.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.15
+     },
+     {
+      "tType": 11,
+      "tValue": 0.15
+     }
+    ]
+   },
+   "hero_talent_name": "仙人模式",
+   "name": "Toad Sage",
+   "origion_id": 11210305,
+   "talent_id": 23200069
+  },
+  "11210307": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases Agility by a large percentage, possesses Avoid Fury Reduction and 10% Punch Rate by nature.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 2,
+      "tValue": 0.2
+     },
+     {
+      "tType": 105,
+      "tValue": 8.0
+     }
+    ]
+   },
+   "hero_talent_name": "外道之力",
+   "name": "Outer Path·Obito",
+   "origion_id": 11210307,
+   "talent_id": 23200072
+  },
+  "11210310": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Naturally has 95% damage rate.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 28,
+      "tValue": 0.95
+     }
+    ]
+   },
+   "hero_talent_name": "刹那樱华",
+   "name": "Star Sakura",
+   "origion_id": 11210310,
+   "talent_id": 23200077
+  },
+  "11210312": {
+   "activate": [
+    14111490,
+    2
+   ],
+   "assess": "A",
+   "desc": "Increases Chakra and Agility by percent.%n（The speed holo in your talent doesnt work）",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 3,
+      "tValue": 0.15
+     },
+     {
+      "tType": 2,
+      "tValue": 0.15
+     }
+    ]
+   },
+   "hero_talent_name": "神之使者",
+   "name": "10-Tails Obito",
+   "origion_id": 11210312,
+   "talent_id": 23200079
+  },
+  "23200601": {
+   "activate": [
+    14111539,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 83% Speed, %n65% Damage Rate, and 60% Avoid Injury Rate.%nIncreases all allies Control Rate by 5%, Attack by 20%, and HP by 20%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.83
+     },
+     {
+      "tType": 28,
+      "tValue": 0.65
+     },
+     {
+      "tType": 29,
+      "tValue": 0.6
+     },
+     {
+      "tType": 203,
+      "tValue": 23200601
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Tsukuyomi",
+   "name": "Tsukuyomi",
+   "origion_id": 23200601,
+   "talent_id": 23200601
+  },
+  "23200602": {
+   "activate": [
+    14111540,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 83% Speed, %n65% Damage Rate, and 60% Avoid Injury Rate.%nIncreases all allies Attack by 20%, Damage Rate by 15%, %nand Final DMG by 15%.Immune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.83
+     },
+     {
+      "tType": 28,
+      "tValue": 0.65
+     },
+     {
+      "tType": 29,
+      "tValue": 0.6
+     },
+     {
+      "tType": 203,
+      "tValue": 23200602
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Six Paths Power",
+   "name": "Six Paths Power",
+   "origion_id": 23200602,
+   "talent_id": 23200602
+  },
+  "23200603": {
+   "activate": [
+    14111541,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 83% Speed, %n65% Damage Rate, and 60% Avoid Injury Rate.%nIncreases all allies Attack by 20%, Damage Rate by 15%.%nDecreases all enemies Defense by 15%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.83
+     },
+     {
+      "tType": 28,
+      "tValue": 0.65
+     },
+     {
+      "tType": 29,
+      "tValue": 0.6
+     },
+     {
+      "tType": 203,
+      "tValue": 23200603
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Heavenfall",
+   "name": "Heavenfall",
+   "origion_id": 23200603,
+   "talent_id": 23200603
+  },
+  "23200604": {
+   "activate": [
+    14111542,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 83% Speed, %n60% Damage Rate, and 65% Avoid Injury Rate.%nIncreases all allies HP by 20% and Final DMG Reduction by 15%.%nDecreases all enemies Attack by 20%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.83
+     },
+     {
+      "tType": 28,
+      "tValue": 0.6
+     },
+     {
+      "tType": 29,
+      "tValue": 0.65
+     },
+     {
+      "tType": 203,
+      "tValue": 23200604
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Susanoo",
+   "name": "Susanoo",
+   "origion_id": 23200604,
+   "talent_id": 23200604
+  },
+  "23200605": {
+   "activate": [
+    14111543,
+    2
+   ],
+   "assess": "SSR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 83% Speed, %n60% Damage Rate, and 65% Avoid Injury Rate.%nIncreases all allies Avoid Injury Rate by 20% and Defense by 20%.%nDecreases all enemies Attack by 20%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.83
+     },
+     {
+      "tType": 28,
+      "tValue": 0.6
+     },
+     {
+      "tType": 29,
+      "tValue": 0.65
+     },
+     {
+      "tType": 203,
+      "tValue": 23200605
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Mangekyo",
+   "name": "Mangekyo",
+   "origion_id": 23200605,
+   "talent_id": 23200605
+  },
+  "23200606": {
+   "activate": [
+    14111544,
+    2
+   ],
+   "assess": "UR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 85% Speed, %n60% Damage Rate, and 70% Avoid Injury Rate.%nIncreases all allies Avoid Injury Rate by 25% and Defense by 20%.%nDecreases all enemies Attack by 25%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.85
+     },
+     {
+      "tType": 28,
+      "tValue": 0.6
+     },
+     {
+      "tType": 29,
+      "tValue": 0.7
+     },
+     {
+      "tType": 203,
+      "tValue": 23200606
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Dragon Flame",
+   "name": "Dragon Flame",
+   "origion_id": 23200606,
+   "talent_id": 23200606
+  },
+  "23200607": {
+   "activate": [
+    14111545,
+    2
+   ],
+   "assess": "UR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 85% Speed, %n60% Damage Rate, and 70% Avoid Injury Rate.%nIncreases all allies Final DMG Reduction by 20% and Avoid Injury Rate by 25%.%nDecreases all enemies Attack by 27%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.85
+     },
+     {
+      "tType": 28,
+      "tValue": 0.6
+     },
+     {
+      "tType": 29,
+      "tValue": 0.7
+     },
+     {
+      "tType": 203,
+      "tValue": 23200607
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Sun Breathing",
+   "name": "Sun Breathing",
+   "origion_id": 23200607,
+   "talent_id": 23200607
+  },
+  "23200608": {
+   "activate": [
+    14111546,
+    2
+   ],
+   "assess": "UR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 85% Speed, %n60% Damage Rate, and 70% Avoid Injury Rate.%nIncreases all allies  Final DMG Reduction by 20% and Defense by 25%.%nDecreases all enemies  Attack by 30%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.85
+     },
+     {
+      "tType": 28,
+      "tValue": 0.6
+     },
+     {
+      "tType": 29,
+      "tValue": 0.7
+     },
+     {
+      "tType": 203,
+      "tValue": 23200608
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Trigram Palm",
+   "name": "Trigram Palm",
+   "origion_id": 23200608,
+   "talent_id": 23200608
+  },
+  "23200609": {
+   "activate": [
+    14111547,
+    2
+   ],
+   "assess": "UR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 85% Speed, %n60% Damage Rate, 70% Avoid Injury Rate,and Immune to Control Rate by 60%. %nIncreases all allies HP by 30% and Avoid Injury Rate by 25%.%nDecreases all enemies Attack by 20%.%nAttacks ignore enemies 7% Attack Reduction. %nImmune to Super Dodge, Super S Dodge, Fury Reduction, and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.85
+     },
+     {
+      "tType": 28,
+      "tValue": 0.6
+     },
+     {
+      "tType": 29,
+      "tValue": 0.7
+     },
+     {
+      "tType": 92,
+      "tValue": 0.6
+     },
+     {
+      "tType": 57,
+      "tValue": 0.07
+     },
+     {
+      "tType": 203,
+      "tValue": 23200609
+     },
+     {
+      "tType": 105,
+      "tValue": 8650760
+     },
+     {
+      "tType": 109,
+      "tValue": 1048576
+     }
+    ]
+   },
+   "hero_talent_name": "Twin Lion Strike",
+   "name": "Twin Lion Strike",
+   "origion_id": 23200609,
+   "talent_id": 23200609
+  },
+  "23200610": {
+   "activate": [
+    14111548,
+    2
+   ],
+   "assess": "UR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 85% Speed, %n65% Damage Rate, and 65% Avoid Injury Rate.%nIncreases all allies  HP by 20% and Attack by 19%.%nDecreases all enemies  Attack by 19%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.85
+     },
+     {
+      "tType": 28,
+      "tValue": 0.65
+     },
+     {
+      "tType": 29,
+      "tValue": 0.65
+     },
+     {
+      "tType": 203,
+      "tValue": 23200610
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Limbo Suppression",
+   "name": "Limbo Suppression",
+   "origion_id": 23200610,
+   "talent_id": 23200610
+  },
+  "23200611": {
+   "activate": [
+    14111549,
+    2
+   ],
+   "assess": "UR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 85% Speed, %n70% Damage Rate, and 60% Avoid Injury Rate.%nIncreases all allies Attack by 23%, Damage Rate by 25%, %nand Final DMG by 20%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.85
+     },
+     {
+      "tType": 28,
+      "tValue": 0.7
+     },
+     {
+      "tType": 29,
+      "tValue": 0.6
+     },
+     {
+      "tType": 203,
+      "tValue": 23200611
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Shinra Tensei",
+   "name": "Shinra Tensei",
+   "origion_id": 23200611,
+   "talent_id": 23200611
+  },
+  "23200612": {
+   "activate": [
+    14111550,
+    2
+   ],
+   "assess": "UR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 85% Speed, %n70% Damage Rate, and 60% Avoid Injury Rate.%nIncreases all allies Attack by 26% and Damage Rate by 25%.%nDecreases all enemies Defense by 20%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.85
+     },
+     {
+      "tType": 28,
+      "tValue": 0.7
+     },
+     {
+      "tType": 29,
+      "tValue": 0.6
+     },
+     {
+      "tType": 203,
+      "tValue": 23200612
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Snake Lightning",
+   "name": "Snake Lightning",
+   "origion_id": 23200612,
+   "talent_id": 23200612
+  },
+  "23200613": {
+   "activate": [
+    14111551,
+    2
+   ],
+   "assess": "UR",
+   "desc": "Increases Self Agility and Force by percentage.Born with 85% Speed, %n70% Damage Rate, and 60% Avoid Injury Rate.%nIncreases all allies  Attack by 30% and Final DMG by 20%.%nDecreases all enemies  Defense by 20%.%nImmune to Fury Reduction and Death Seed.",
+   "effect": {
+    "talentEffect": [
+     {
+      "tType": 1,
+      "tValue": 0.4
+     },
+     {
+      "tType": 2,
+      "tValue": 0.4
+     },
+     {
+      "tType": 11,
+      "tValue": 0.85
+     },
+     {
+      "tType": 28,
+      "tValue": 0.7
+     },
+     {
+      "tType": 29,
+      "tValue": 0.6
+     },
+     {
+      "tType": 203,
+      "tValue": 23200613
+     },
+     {
+      "tType": 105,
+      "tValue": 8388616
+     }
+    ]
+   },
+   "hero_talent_name": "Uzumaki Clan",
+   "name": "Uzumaki Clan",
+   "origion_id": 23200613,
+   "talent_id": 23200613
+  }
+ },
+ "tiers": {
+  "A": 31,
+  "S": 13,
+  "SR": 8,
+  "SSR": 16,
+  "UR": 8
+ }
+}

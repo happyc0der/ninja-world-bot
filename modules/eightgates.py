@@ -34,7 +34,8 @@ GENTLE_COST = [100_000, 200_000, 200_000, 300_000, 300_000, 400_000, 400_000, 50
                600_000, 700_000, 800_000, 900_000, 1_000_000, 1_500_000, 2_000_000, 2_500_000,
                3_000_000, 4_000_000, 5_000_000]
 # Keshav 11-04 (docs/bp-plan.md): 14 of the 20 presses cost 7.2M of the 24.9M; the silver saved goes to chakra
-MAX_GUIDE_COST = 5_000_000                # all 20 presses again (Keshav 11-15 pointed Eight Gates out: automate it fully)
+import config
+MAX_GUIDE_COST = int(config.get("resources.eightgates_max_guide_cost", 5_000_000))
 MAP_BOX = (495, 130, 1150, 530)
 TRAIL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs", "eightgates")
 

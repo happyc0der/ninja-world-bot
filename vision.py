@@ -61,11 +61,16 @@ def _base_dprs():
     return _base_dpr_cache
 
 
-def has_exact(name, dpr):
-    """True when tpl/<name>.png (or tpl/dpr<dpr>/<name>.png) was cut at this scale."""
+@functools.lru_cache(maxsize=512)
+def _has_exact_cached(name, dpr):
     if os.path.exists(os.path.join(TPL_DIR, f"dpr{dpr}", f"{name}.png")):
         return True
     return _base_dprs().get(name, BASE_DPR) == dpr
+
+
+def has_exact(name, dpr):
+    """True when tpl/<name>.png (or tpl/dpr<dpr>/<name>.png) was cut at this scale."""
+    return _has_exact_cached(name, dpr)
 
 
 def save_template(screen, box, name):
@@ -90,6 +95,8 @@ def save_template(screen, box, name):
     global _base_dpr_cache
     _base_dpr_cache = m
     _load.cache_clear()
+    _has_exact_cached.cache_clear()
+    _half_gray_template.cache_clear()
 
 
 def dpr_of(screen):
@@ -131,6 +138,8 @@ def _learn(name, dpr, img, x, y, t):
     if crop.shape[:2] == t.shape[:2]:
         cv2.imwrite(os.path.join(d, f"{name}.png"), crop)
         _load.cache_clear()
+        _has_exact_cached.cache_clear()
+        _half_gray_template.cache_clear()
 
 
 def find(screen, name, threshold=0.85, region=None):
@@ -188,37 +197,41 @@ def find_all(screen, name, threshold=0.85, region=None, min_dist=10):
 _HALF = {}
 
 
-def _half(screen):
+def _half_gray(screen):
     key = id(screen)
     hit = _HALF.get(key)
     if hit is not None and hit[0] is screen:
         return hit[1]
     a = to_cv(screen)
     small = cv2.resize(a, (a.shape[1] // 2, a.shape[0] // 2), interpolation=cv2.INTER_AREA)
+    gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
+    blur = _blur(gray)
     if len(_HALF) >= 2:
         _HALF.clear()
-    _HALF[key] = (screen, small)
-    return small
+    _HALF[key] = (screen, (gray, blur))
+    return gray, blur
 
 
 @functools.lru_cache(maxsize=256)
-def _half_template(name, dpr):
+def _half_gray_template(name, dpr):
     t = template(name, dpr)
-    return cv2.resize(t, (max(1, t.shape[1] // 2), max(1, t.shape[0] // 2)), interpolation=cv2.INTER_AREA)
+    ts = cv2.resize(t, (max(1, t.shape[1] // 2), max(1, t.shape[0] // 2)), interpolation=cv2.INTER_AREA)
+    g = cv2.cvtColor(ts, cv2.COLOR_BGR2GRAY)
+    return g, _blur(g)
 
 
-COARSE_SLACK = 0.15   # the half-size score may fall this far below the threshold and still be checked
+COARSE_SLACK = 0.18   # half-size grayscale score may fall this far below threshold and still be checked
 
 
 def find_all_fast(screen, name, threshold=0.85, min_dist=10):
-    """find_all over the whole screen, through a half-size pass: same results, a fraction of the cost."""
+    """find_all over the whole screen, through a half-size grayscale pre-pass confirmed at full BGR."""
     dpr = dpr_of(screen)
     t = template(name, dpr)
-    small, ts = _half(screen), _half_template(name, dpr)
-    if small.shape[0] < ts.shape[0] or small.shape[1] < ts.shape[1] or ts.shape[0] < 4 or ts.shape[1] < 4:
+    (sg, sb), (tg, tb) = _half_gray(screen), _half_gray_template(name, dpr)
+    if sg.shape[0] < tg.shape[0] or sg.shape[1] < tg.shape[1] or tg.shape[0] < 4 or tg.shape[1] < 4:
         return find_all(screen, name, threshold, min_dist=min_dist)
     exact = has_exact(name, dpr)
-    res = cv2.matchTemplate(small if exact else _blur(small), ts if exact else _blur(ts), cv2.TM_CCOEFF_NORMED)
+    res = cv2.matchTemplate(sg if exact else sb, tg if exact else tb, cv2.TM_CCOEFF_NORMED)
     ys, xs = np.where(res >= threshold - COARSE_SLACK)
     if not len(xs):
         return []

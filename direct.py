@@ -43,14 +43,19 @@ ALLOWED = {
     "__nwPetTrainSoul": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 50,),
     # Spiritual Beast refresh, deploy, claim, & silver-only stat wash (mode=0 hardcoded in AS3)
     "__nwBeastLoad": (),
-    "__nwBeastPut": (_u32, _u32, lambda p: p in (1, 2)),
+    "__nwBeastPut": (_u32, _u32, lambda p: isinstance(p, int) and not isinstance(p, bool) and p in (1, 2, 3, 4)),
     "__nwBeastTake": (_u32, _u32),
     "__nwBeastClaim": (_u32, _u32),
     "__nwBeastWash": (_u32, _u32),
     "__nwBeastWashConfirm": (_u32, _u32, lambda s: isinstance(s, int) and not isinstance(s, bool) and s in (0, 1)),
+    # Wave K: Spiritual Beast silver-only devour (mode=0 hardcoded in AS3)
+    "__nwBeastDevour": (_u32, _u32, _u32, _u32),
     # Wave I: Tavern F2P Bond recruits (0-gold soul-only warrior IDs allowlisted in AS3 too)
     "__nwTavernRecruit": (lambda wid: isinstance(wid, int) and not isinstance(wid, bool) and wid in (
         30150006, 30150028, 30150046, 30150004, 30150007, 30150002, 30150005, 30150010),),
+    # Wave K: Tavern Mora direct silver-only start (mode=0) & free normal throw (0)
+    "__nwTavernMoraStart": (lambda g: isinstance(g, int) and not isinstance(g, bool) and g in (30130002, 30130003, 30130004),),
+    "__nwTavernMoraThrow": (),
     # Wave I: Ninja Bond (1<=soulType<=4 ONLY, NEVER 5=GoldCoin; batches = 10-soul units)
     "__nwOpenNinjaBond": (lambda x: x is None, lambda x: x is None),
     "__nwCloseNinjaBond": (lambda x: x is None,),
@@ -60,8 +65,21 @@ ALLOWED = {
         lambda st: isinstance(st, int) and not isinstance(st, bool) and st in (1, 2, 3, 4),
         lambda n: isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= 9999,
     ),
+    # Wave K: Ninja Talent (op=1 checks bag 14111425 >= 1 in AS3)
+    "__nwOpenNinjaTalent": (lambda x: x is None, lambda x: x is None),
+    "__nwTalentInfo": (),
+    "__nwTalentRefresh": (_i32, lambda p: isinstance(p, int) and not isinstance(p, bool) and p in (1, 2, 3, 4),
+                          lambda op: isinstance(op, int) and not isinstance(op, bool) and op in (1, 2, 3)),
+    "__nwTalentSet": (_i32, lambda p: isinstance(p, int) and not isinstance(p, bool) and p in (0, 1, 2, 3, 4)),
     # Wave I: Reincarnation (main starters 11100001..11100024 only; never Sophistication_Req)
     "__nwReincarnate": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11100001 <= h <= 11100024,),
+    # Wave K: Potency direct pill feed (allowlisted pill templates 14107017..14107022 only)
+    "__nwPotencyAddExp": (
+        lambda h: isinstance(h, int) and not isinstance(h, bool) and 11100000 <= h < 11700000,
+        _u32, _u32,
+        lambda q: isinstance(q, int) and not isinstance(q, bool) and 1 <= q <= 999,
+        lambda t: isinstance(t, int) and not isinstance(t, bool) and 14107017 <= t <= 14107022,
+    ),
     # Wave I: Badge / Medal enchant & refine (FIsResourcesLoadCompleted + null-guard patched)
     "__nwMedalUpgrade": (_u32, _u32),
     "__nwMedalRefine": (
@@ -86,10 +104,18 @@ ALLOWED = {
     "__nwCollLoad": (),
     "__nwCollUpgrade": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 999,),
     "__nwCollExchange": (_u32, _u32),
-    # Awaken dust -> Exploration Card (0 gold)
+    # Awaken dust -> Exploration Card (0 gold) + Wave K direct info & 16 zero-gold explores
     "__nwAwakenExchange": (lambda t: t in (1, 2, 3),),
-    # Guild Mystic Fruit #5 pick (no currency)
+    "__nwAwakenIdolumInfo": (),
+    "__nwAwakenExplore": (lambda tid: isinstance(tid, int) and not isinstance(tid, bool) and tid in (
+        11100001, 11100002, 11100003, 11100004, 11100005,
+        11100006, 11100007, 11100008, 11100009, 11100010,
+        11300000, 11400000, 12300000, 12400000, 13300000, 13400000),),
+    # Guild Mystic Fruit #5 pick + Wave K Treasure Tree direct show/pick (0..3)/inject
     "__nwGuildFruitPick": (),
+    "__nwOrgTreeShow": (),
+    "__nwOrgPickFruit": (lambda i: isinstance(i, int) and not isinstance(i, bool) and i in (0, 1, 2, 3),),
+    "__nwOrgInjectChakra": (),
     "__nwFortify": (_u32, _u32),  # nwFortify(uid hi, uid lo): the free press only (empty options)
     "__nwPunchHole": (_u32, _u32),  # Socket Jade + silver drill (SmithyWindowPunch: zero gold)
     # nwEnterStage(city, story stage): CS_Enter_Hurdle as a card click sends it; fights.py only
@@ -254,6 +280,8 @@ def _pair_ok(name, args):
         if op == 1:
             return item_id in _awaken_q2_ids()
         return False
+    if name == "__nwBeastDevour":
+        return (args[0], args[1]) != (args[2], args[3])
     return True
 
 

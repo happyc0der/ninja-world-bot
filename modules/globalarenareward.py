@@ -53,6 +53,14 @@ def period():
     return f"{now:%Y-%m}-{'a' if now.day < 20 else 'b'}"
 
 
+def ready(bot):
+    p = period()
+    if p is None:
+        return False
+    st = _state()
+    return not (st.get("period") == p and (st.get("done") or st.get("day") == server_day()))
+
+
 def claim(bot, log):
     """Open the scene and press the chest. Returns the server's error code (0 = received),
     or None when the scene or the chest wasn't found / no reply came."""

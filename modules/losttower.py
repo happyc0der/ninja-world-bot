@@ -101,13 +101,16 @@ def _open_tower(bot, tower):
     return tower[1].split()[0].lower() in ocr.read(bot.shot(), TITLE_BOX).lower()
 
 
-def _out_of_battle(img, tower=None):
+def _out_of_battle(img, tower=None, s=None):
     """The tower window (its Challenge button) or the town is back: the stage is over. Used only as
     positive evidence, so a slow-loading battle can't be cut short."""
-    if fights.state(img) == "town" or ui.find_text(img, (500, 540, 610, 572), "Challenge", exact=False):
+    if (s if s is not None else fights.state(img)) == "town":
         return True
-    if tower and _challenge_active(img):
-        return tower[1].split()[0].lower() in ocr.read(img, TITLE_BOX).lower()
+    if _challenge_active(img):
+        if ui.find_text(img, (500, 540, 610, 572), "Challenge", exact=False):
+            return True
+        if tower:
+            return tower[1].split()[0].lower() in ocr.read(img, TITLE_BOX).lower()
     return False
 
 
@@ -149,7 +152,11 @@ def run(bot):
     tower = next((t for t in TOWERS if cleared.get(t[1])), None) or _tower(level, log)
     if not tower:
         return f"no tower for Lv{level}"
+    t_run = time.time()
     for n in range(STAGES_PER_RUN):
+        if n > 0 and time.time() - t_run > 240:
+            log.append("time budget reached (240s): yielding game lock")
+            break
         here = tower[1].split()[0].lower() in ocr.read(bot.shot(), TITLE_BOX).lower()   # reopened after a battle
         if not here and not _open_tower(bot, tower):
             ui.to_town(bot)
@@ -201,7 +208,7 @@ def run(bot):
             s = fights.state(img)
             if s in ("battle", "victory", "failure"):
                 fought, quiet = True, None
-            elif time.time() - t > 12 and _out_of_battle(img, tower):
+            elif time.time() - t > 12 and _out_of_battle(img, tower, s=s):
                 # Only positive evidence ends the stage early: the tower window or town is back.
                 # fights.state doesn't know the tower's battle screen (it matched SKIP twice in
                 # 57 stages), so the old test needed a server reply and every stage sat out the
@@ -211,17 +218,18 @@ def run(bot):
                     break
             if s == "battle":
                 ui.battle_step(bot, "lost_tower", img)
-            c = arena.result_confirm(img)
-            if c:
-                bot.g.click(*c)
-                time.sleep(1.5)
+            else:
+                c = arena.result_confirm(img)
+                if c:
+                    bot.g.click(*c)
+                    time.sleep(1.5)
             if s == "victory":
                 h = fights.find(img, "victory_confirm") or ui.find_text(img, (440, 220, 820, 400), "Confirm")
                 if h:
                     bot.g.click(h[0], h[1])
             if fought and s == "town":
                 break
-            time.sleep(1)
+            time.sleep(1.5 if s == "battle" else 1.0)
         if tower[1].split()[0].lower() not in ocr.read(bot.shot(), TITLE_BOX).lower() and not _open_tower(bot, tower):
             break
         after = reply["hp"] if reply and "hp" in reply else _hp(bot.shot())

@@ -127,7 +127,7 @@ def _arena_wins():
 def _mark_empty():
     import json
     from bot import server_day
-    json.dump({"empty_day": server_day(), "looked_day": server_day(), "wins": _arena_wins() or 0},
+    json.dump({"empty_day": server_day(), "looked_day": server_day(), "empty_ts": time.time(), "wins": _arena_wins() or 0},
               open(STATE, "w", encoding="utf-8"))
 
 
@@ -139,6 +139,7 @@ def _mark_looked():
     except (FileNotFoundError, ValueError):
         st = {}
     st["looked_day"] = server_day()
+    st["looked_ts"] = time.time()
     json.dump(st, open(STATE, "w", encoding="utf-8"))
 
 
@@ -172,13 +173,19 @@ def ready(bot):
         st = json.load(open(STATE, encoding="utf-8"))
     except (FileNotFoundError, ValueError):
         st = {}
-    if server_day() in (st.get("looked_day"), st.get("empty_day")):
-        return False                                  # once a day
     srv = _server()
     if srv:
         identity, left, held = srv
         if identity == 2 or left == 0 or held >= 3:
             return False                              # a Slave / no catches left / slots full
+        # Re-check mid-day when a slave expired and slots opened (respect 2h cooldown on empty list/last check)
+        if time.time() - max(st.get("looked_ts", 0), st.get("empty_ts", 0)) < 2 * 3600:
+            return False
+        if st.get("empty_day") == server_day() and (_arena_wins() or 0) <= (st.get("wins") or 0):
+            return False
+        return _arena_done() or dt.datetime.now(SERVER_TZ).hour >= 12
+    if server_day() in (st.get("looked_day"), st.get("empty_day")):
+        return False                                  # once a day without server state
     return _arena_done() or dt.datetime.now(SERVER_TZ).hour >= 12
 
 

@@ -424,10 +424,95 @@ def strip(bot, hero, log):
     return not any(slots.get(hero, (0, 0)))
 
 
+def _run_direct(bot, st, log, done):
+    """Run free, Exploration Card, and Seal Gedo silver explores via direct packet sender.
+    Returns True if direct path handled the run (False to fall back to UI click flow)."""
+    import direct
+    if not (direct.available("__nwAwakenIdolumInfo") and direct.available("__nwAwakenExplore")):
+        return False
+    opened = False
+    try:
+        t0 = time.time()
+        rc = direct.call("__nwAwakenIdolumInfo")
+        if rc == 4:
+            if not _open(bot):
+                return False
+            opened = True
+            t0 = time.time()
+            rc = direct.call("__nwAwakenIdolumInfo")
+        if rc != 0:
+            return False
+        st["opened"] = True
+        statues = (statehook.wait_for("S2C_Awaken_Get_Idolum_Info", t0, timeout=6) or {}).get("statues") or _statues()
+        if not statues:
+            log.append("no statue data from the server: nothing pressed")
+            return True
+        for t in sorted(statues):
+            for _ in range(12):
+                s = statues[t]
+                now = time.time()
+                if s["next_free"] <= now:
+                    kind, tid, silver = "free", t * 10_000_000 + 300_000, 0
+                elif s.get("redeemed", 0) > s.get("redeem_used", 0):
+                    kind, tid, silver = "card", t * 10_000_000 + 400_000, 0
+                elif t == 1 and s["singles"] < SILVER_ROUNDS and s["singles"] < 10 and not st.get("silver_off"):
+                    kind, tid, silver = "silver", 11100001 + s["singles"], 100_000 * (s["singles"] + 2)
+                else:
+                    break
+                before = lv100.money()
+                if kind == "silver" and (before[2] or 0) < silver * 3:
+                    log.append("silver too low for a silver round")
+                    break
+                tp = time.time()
+                rc = direct.call("__nwAwakenExplore", tid)
+                if rc == 4 and not opened:
+                    if not _open(bot):
+                        return False
+                    opened = True
+                    tp = time.time()
+                    rc = direct.call("__nwAwakenExplore", tid)
+                r = statehook.wait_for("S2C_Awaken_Search_Idolum_Info", tp, timeout=6) if rc == 0 else None
+                problem = lv100.guard(NAME, before, f"a direct {kind} explore", silver_max=silver)
+                if problem:
+                    log.append("STOP: " + problem)
+                    return True
+                if rc != 0 or not r or r.get("error"):
+                    log.append(f"{NAMES[t]}: direct {kind} explore refused ({rc}, {(r or {}).get('error_text') or r})")
+                    if kind == "silver":
+                        st["silver_off"] = True
+                    break
+                done.append(f"{NAMES[t]} {kind} ({len(r.get('found') or [])} found, direct)")
+                fresh = (statehook.wait_for("S2C_Awaken_Get_Idolum_Info", tp, timeout=4) or {}).get("statues")
+                if fresh:
+                    statues = fresh
+                else:
+                    statues[t] = dict(s, singles=s["singles"] + (kind == "silver"),
+                                      redeem_used=s.get("redeem_used", 0) + (kind == "card"),
+                                      next_free=time.time() + 3600 if kind == "free" else s["next_free"])
+                time.sleep(0.25)
+        if not opened and (_has_upgrade() or _has_dust_redeem()):
+            if _open(bot):
+                opened = True
+        _synthesize(log, done)
+        _equip(log, done)
+        _decompose_and_redeem(log, done)
+        nf = [s["next_free"] for s in (statues or {}).values() if s["next_free"] > time.time()]
+        st["next"] = (min([*nf, time.time() + 3600]) if _wants(statues, time.time()) else min(nf)) if nf else time.time() + 3600
+        json.dump(st, open(STATE, "w", encoding="utf-8"))
+        return True
+    finally:
+        if opened:
+            ui.to_town(bot)
+
+
 def run(bot):
     if lv100.stopped(NAME):
         return "stopped (data/awaken_stopped; delete it to resume)"
     st = _state()
+    log, done = [], []
+    if _run_direct(bot, st, log, done):
+        return (f"{len(done)} explores: " + ", ".join(done) if done else "nothing to explore") + \
+            ("; " + "; ".join(log) if log else "")
     t0 = time.time()
     if not _open(bot):
         ui.to_town(bot)
@@ -455,7 +540,9 @@ def run(bot):
                 kind, silver = "free", 0
             elif "explorecard" in label:
                 kind, silver = "card", 0
-            elif t == 1 and label == "explore" and s["singles"] < SILVER_ROUNDS and s["singles"] < 10                     and not st.get("silver_off"):
+            elif (t == 1 and label.endswith("explore") and "free" not in label and "card" not in label
+                  and "bulk" not in label and "gold" not in label and s["singles"] < SILVER_ROUNDS
+                  and s["singles"] < 10 and not st.get("silver_off")):
                 kind, silver = "silver", 100_000 * (s["singles"] + 2)
             else:
                 if s["next_free"] <= time.time():
@@ -463,6 +550,11 @@ def run(bot):
                     # "Free Explore" (10-26 04:44: statues 2 and 3 skipped): keep the evidence
                     img.save(os.path.join(lv100.HERE, "logs", f"{time.strftime('%m%d-%H%M%S')}-awaken-label{t}.png"))
                     log.append(f"{NAMES[t]}: free by the server, button reads {label!r} (screen saved)")
+                elif t == 1 and s["singles"] < SILVER_ROUNDS and not st.get("silver_off"):
+                    if st.get("silver_label_day") != st.get("day"):
+                        img.save(os.path.join(lv100.HERE, "logs", f"{time.strftime('%m%d-%H%M%S')}-awaken-silver1.png"))
+                        st["silver_label_day"] = st.get("day")
+                    log.append(f"{NAMES[t]}: silver round skipped, button reads {label!r}")
                 break
             before = lv100.money()
             if kind == "silver" and (before[2] or 0) < silver * 3:
@@ -504,9 +596,12 @@ def run(bot):
     _synthesize(log, done)
     _equip(log, done)
     _decompose_and_redeem(log, done)
-    # come back when the earliest timer runs out (or in an hour)
+    # come back when the earliest timer runs out (always respect min(nf), capped at 1h when _wants)
     nf = [s["next_free"] for s in (statues or {}).values() if s["next_free"] > time.time()]
-    st["next"] = min(nf) if nf and not _wants(statues, time.time()) else time.time() + 3600
+    if nf:
+        st["next"] = min([*nf, time.time() + 3600]) if _wants(statues, time.time()) else min(nf)
+    else:
+        st["next"] = time.time() + 3600
     json.dump(st, open(STATE, "w", encoding="utf-8"))
     ui.to_town(bot)
     return (f"{len(done)} explores: " + ", ".join(done) if done else "nothing to explore") + \

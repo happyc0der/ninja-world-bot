@@ -211,8 +211,81 @@ def _play(bot, button, games, w, f):
     return played, wins, why
 
 
+GRADE_OF = {"blue_soul": 30130002, "purple_soul": 30130003, "gold_soul": 30130004}
+
+
+def _run_direct(bot, games=None):
+    """Direct Soul Janken (silver-only mode=0, normal throw=0; RPS is cosmetic client-side)."""
+    import direct, lv100, statehook
+    if lv100.stopped(NAME) or not (direct.available("__nwTavernMoraStart") and direct.available("__nwTavernMoraThrow")):
+        return None
+    log, opened = [], False
+    try:
+        for soul in _souls_today():
+            gid = GRADE_OF.get(soul)
+            if not gid:
+                continue
+            target = games or GAMES[soul]
+            before_soul = (statehook.wallet() or {}).get(soul)
+            played = wins = 0
+            why = ""
+            for _ in range(target):
+                if ((statehook.wallet() or {}).get("silver") or 0) < 400_000:
+                    why = "silver below 400K"
+                    break
+                before = lv100.money()
+                t = time.time()
+                rc = direct.call("__nwTavernMoraStart", gid)
+                if rc == 4 and not opened:
+                    if not open_bar(bot):
+                        return "bar not found"
+                    opened = True
+                    t = time.time()
+                    rc = direct.call("__nwTavernMoraStart", gid)
+                r = statehook.wait_for("SC_TavernMoraRet", t, timeout=5) if rc == 0 else None
+                statehook.wait_for("SC_Account_CharBaseInfoUpdate", t, timeout=0.6)
+                prob = lv100.guard(NAME, before, f"janken {soul} start", silver_max=400_000)
+                if prob:
+                    return f"STOP: {prob}"
+                if rc != 0 or not r or r.get("error"):
+                    why = f"start refused ({rc}, {(r or {}).get('error_text') or r})"
+                    break
+                played += 1
+                heroes = r.get("heroes") or []
+                for _i in range(len(heroes)):
+                    before_t = lv100.money()
+                    tt = time.time()
+                    rc2 = direct.call("__nwTavernMoraThrow")
+                    r2 = statehook.wait_for("SC_TavernNormalMoraRet", tt, timeout=5) if rc2 == 0 else None
+                    prob2 = lv100.guard(NAME, before_t, "janken throw", silver_max=0)
+                    if prob2:
+                        return f"STOP: {prob2}"
+                    if rc2 != 0 or not r2 or r2.get("error"):
+                        why = f"throw refused ({rc2}, {(r2 or {}).get('error_text') or r2})"
+                        break
+                    if r2.get("win"):
+                        wins += 1
+                    else:
+                        break
+                if why:
+                    break
+                time.sleep(0.15)
+            after_soul = (statehook.wallet() or {}).get(soul)
+            gained = f"{soul.replace('_soul', '')} {before_soul} -> {after_soul}" if before_soul is not None and after_soul is not None else ""
+            log.append(f"grade {gid} (direct): {played} games, {wins} round wins; {gained}" + (f" ({why})" if why else ""))
+        return "; ".join(log)
+    finally:
+        if opened:
+            ui.to_town(bot)
+
+
 def run(bot, games=None):
-    import statehook
+    import lv100, statehook
+    if lv100.stopped(NAME):
+        return f"stopped (data/{NAME}_stopped; delete it to resume)"
+    dres = _run_direct(bot, games=games)
+    if dres is not None:
+        return dres
     if not open_bar(bot):
         ui.to_town(bot)
         return "bar not found"

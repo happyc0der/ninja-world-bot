@@ -66,6 +66,8 @@ def ready(bot):
     """When __nwSellItem is live, proactively clean stale gear/duplicate accessories anytime
     (costs no UI hovers). Otherwise wait until NEAR_FULL."""
     import direct, lv100
+    if not statehook.live():
+        return False
     level = statehook.level() or _known_level()
     if level and enabled() and not lv100.stopped(NAME) and statehook.bag() is not None:
         # Fast check via server bag before calling CDP direct.available
@@ -81,13 +83,13 @@ def ready(bot):
             for it in statehook.bag().values()
         ):
             if direct.available("__nwSellItem"):
-                res = _direct_sell(tier, False)
+                res = _direct_sell(None, tier, False)
                 if res is not None:
                     return bool(res[0])
     w = statehook.wallet() or {}
     cap, held = w.get("bag_capacity"), statehook.bag_held()
     if not cap or held is None:
-        return True                                # no server numbers: behave as before
+        return False
     if cap - held >= NEAR_FULL:
         return False
     return bool(_spares())
@@ -233,7 +235,7 @@ def _planned_templates():
     return out
 
 
-def _direct_sell(tier, sell):
+def _direct_sell(bot, tier, sell):
     """Server-driven stale-loot sell (no bag hovers/OCR); returns (found, log) or None if unavailable."""
     import direct
     import lv100
@@ -272,6 +274,7 @@ def _direct_sell(tier, sell):
                 and not (it.get("gems") or []) and (it.get("enchant") or 0) == 0
                 and (m.get("quality") or 0) < 5):
             to_sell.append(("equipment", it, f"Lv{req_lv} < {tier}", req_lv))
+    bag_opened = False
     for tab, it, why, disp_lv in to_sell:
         name = (it.get("name") or str(it["template"])).strip()
         found.append({"tab": tab, "slot": -1, "name": name, "level": disp_lv, "why": why})
@@ -281,13 +284,20 @@ def _direct_sell(tier, sell):
         before = lv100.money()
         t0 = time.time()
         rc = direct.call("__nwSellItem", it["uid"][0], it["uid"][1], q)
-        r = statehook.wait_for("SC_Backpack_SellItem", t0, timeout=6) if rc is not None else None
+        if rc == 4 and bot is not None and not bag_opened:
+            bag_opened = True
+            if ui.open_icon(bot, "bag"):
+                time.sleep(2)
+            ui.to_town(bot)
+            t0 = time.time()
+            rc = direct.call("__nwSellItem", it["uid"][0], it["uid"][1], q)
+        r = statehook.wait_for("SC_Backpack_SellItem", t0, timeout=6) if rc == 0 else None
         time.sleep(0.4)
         if lv100.guard(NAME, before, f"selling {name}"):
             log.append(f"STOP: gold/coupons moved selling {name}")
             break
-        if not r or r.get("error"):
-            log.append(f"{name} ({why}): refused ({r})")
+        if rc != 0 or not r or r.get("error"):
+            log.append(f"{name} ({why}): refused (rc={rc}, {r})")
             continue
         log.append(f"{name} ({why}): sold (direct)")
     return found, log
@@ -298,7 +308,7 @@ def run(bot):
     if level:
         tier = min(level, 120) // 10 * 10
         sell = enabled()
-        res = _direct_sell(tier, sell)
+        res = _direct_sell(bot, tier, sell)
         if res is not None:
             found, log = res
             with open(REPORT, "w", encoding="utf-8") as _rf:

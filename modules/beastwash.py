@@ -105,6 +105,14 @@ def _daily_cap(silver):
     return BURST_WASHES_DAILY if silver > BURST_SILVER else MAX_WASHES_DAILY
 
 
+def _has_pending_wash(b):
+    """True only when washing attrs actually differ from current wash attrs (server leaves washing==wash after confirm=0)."""
+    w = b.get("washing")
+    if not w:
+        return False
+    return dict(w) != dict(b.get("wash") or [])
+
+
 def ready(bot):
     import direct
     if lv100.stopped(NAME) or not direct.available("__nwBeastWash") or not direct.available("__nwBeastWashConfirm"):
@@ -112,10 +120,10 @@ def ready(bot):
     b = _main_beast()
     if not b:
         return False
-    if b.get("washing"):
-        return True
     if b.get("raise_slot"):
         return False
+    if _has_pending_wash(b):
+        return True
     caps = silver_caps(b.get("level") or 1, _rarity(b.get("template")))
     if _near_cap(b.get("wash"), caps):
         return False
@@ -187,7 +195,7 @@ def run(bot):
     log = []
     did_save = did_discard = spent = 0
     try:
-        if b.get("washing"):
+        if _has_pending_wash(b):
             sc, d_spd, save = score_delta(cur, b["washing"], caps[11])
             if _confirm(bot, uid, save, log):
                 if save:
@@ -198,15 +206,15 @@ def run(bot):
                 else:
                     did_discard += 1
                     st["discards"] = st.get("discards", 0) + 1
-                    st["consec_discards"] = st.get("consec_discards", 0) + 1
                 log.append(f"pending wash {'saved' if save else 'discarded'} (score={sc:+.1f}, dSpd={d_spd:+d})")
             else:
                 return "; ".join(log)
         if b.get("raise_slot"):
             rem = (b.get("raise_until") or 0) - time.time()
-            if rem > 0:
-                return f"{_beast_info(b.get('template')).get('name') or 'Main beast'} is raising ({max(1, int(rem / 60))} min left)"
-            return f"{_beast_info(b.get('template')).get('name') or 'Main beast'} raise finished (unclaimed in slot {b.get('raise_slot')})"
+            msg = (f"{_beast_info(b.get('template')).get('name') or 'Main beast'} is raising ({max(1, int(rem / 60))} min left)"
+                   if rem > 0 else
+                   f"{_beast_info(b.get('template')).get('name') or 'Main beast'} raise finished (unclaimed in slot {b.get('raise_slot')})")
+            return "; ".join([msg, *log]) if log else msg
 
         while not lv100.stopped(NAME):
             if _near_cap(cur, caps):
@@ -257,6 +265,7 @@ def run(bot):
         t_end = time.time()
         if direct.available("__nwBeastLoad"):
             direct.call("__nwBeastLoad")
+            statehook.wait_for("SC_TongLingAnimal_Back", t_end, timeout=3.0)
         bp1 = (statehook.wait_for("SC_Account_UserFightVauleRet", t_end, timeout=2.0)
                or statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
         if bp0 and bp1 and bp1 != bp0:

@@ -367,8 +367,9 @@ def map_to_latest_stage(bot, log, stage=None):
             if newer and newer[0] > known[0] + 9:  # areas step by ~10; a split "(Lv.110" of a trial is not one
                 known = None
     if known and _LOCKED.get(known[1], 0) > time.time():
-        prev = [a for a in AREAS if a[0] <= level and a[1] != known[1]]
-        known = prev[-1] if prev else known      # its stages still locked (tried < 3 h ago)
+        if not _area_unlocked_by_server(known[1], level):
+            prev = [a for a in AREAS if a[0] <= level and a[1] != known[1]]
+            known = prev[-1] if prev else known      # its stages still locked (tried < 3 h ago)
     if known:
         area = known[2]                          # e.g. Lv93 -> Top of the World (Lv91-100)
     else:
@@ -376,14 +377,18 @@ def map_to_latest_stage(bot, log, stage=None):
     if not area:
         snapshot(bot, bot.shot(), "no-latest-area", log)
         return None
+    srv_ok = _area_unlocked_by_server(known[1], level) if known else False
     bot.g.click(*area)
-    s, _ = wait_state(bot, ("choose", "quest_dialog"), 60 if s_prev_ok(known) else 20)
+    s, _ = wait_state(bot, ("choose", "quest_dialog"), 60 if (s_prev_ok(known) or srv_ok) else 20)
+    if s is None and srv_ok:
+        bot.g.click(*area)
+        s, _ = wait_state(bot, ("choose", "quest_dialog"), 30)
     log.append(f"{known[1] if known else 'latest area'} via Maps")
     if s is None and level:
         # a new area whose stages a main quest still locks (10-26 Lv.101: Kage Summit opened no
         # stage picker for 2 h, every fights run "stuck"): replay in the area before it
         prev = [a for a in AREAS if a[0] <= level and a[2] != area]
-        if known:
+        if known and not srv_ok:
             _LOCKED[known[1]] = time.time() + 3 * 3600
         if prev:
             ui.to_town(bot)
@@ -395,6 +400,45 @@ def map_to_latest_stage(bot, log, stage=None):
 
 
 _LOCKED = {}          # area name -> until when its stages are known to be locked (no picker)
+
+
+def _area_unlocked_by_server(area_name, level):
+    """True when SC_Enter_WorldMap already holds cleared stars for a stage in `area_name`'s level band."""
+    import json, statehook
+    d = statehook.latest("SC_Enter_WorldMap") or {}
+    stars = d.get("stage_stars") or {}
+    if not stars or not level:
+        return False
+    area_row = next((a for a in AREAS if a[1] == area_name), None)
+    if not area_row or level < area_row[0]:
+        return False
+    lo, hi = area_row[0], min(area_row[0] + 9, level)
+    try:
+        with open(os.path.join(HERE, "data", "level_unlocks.json"), encoding="utf-8") as f:
+            unlocks = json.load(f)
+    except (OSError, ValueError):
+        return False
+    return any(stars.get(st, 0) > 0 for lv, es in unlocks.items()
+               if lv.isdigit() and lo <= int(lv) <= hi
+               for e in es if e.get("kind") == "story_stages" for st in e.get("stages", []))
+
+
+def _highest_cleared_stage(level):
+    """Highest cleared unlocked story stage ID up to `level` from SC_Enter_WorldMap + level_unlocks.json."""
+    import json, statehook
+    d = statehook.latest("SC_Enter_WorldMap") or {}
+    stars = d.get("stage_stars") or {}
+    if not stars or not level:
+        return None
+    try:
+        with open(os.path.join(HERE, "data", "level_unlocks.json"), encoding="utf-8") as f:
+            unlocks = json.load(f)
+    except (OSError, ValueError):
+        return None
+    cleared = [st for lv, es in unlocks.items() if lv.isdigit() and int(lv) <= level
+               for e in es if e.get("kind") == "story_stages" for st in e.get("stages", [])
+               if stars.get(st, 0) > 0]
+    return max(cleared) if cleared else None
 
 
 def s_prev_ok(known):
@@ -572,7 +616,8 @@ def _enter_stage(bot, log):
     quest = quests.stage_wanted() if replays_allowed() else None
     # a replay of a cleared stage goes straight in when its city is known (direct sends)
     if passed is not None and replays_allowed():
-        target = quest["stage"] if quest and (passed or not new_ok) else (one_army_stage(level) if passed else None)
+        target = quest["stage"] if quest and (passed or not new_ok) else (
+            (one_army_stage(level) or _highest_cleared_stage(level)) if passed else None)
         if target:
             got = _enter_direct(bot, target, log)
             if got is not None:
@@ -724,7 +769,7 @@ def fight_once(bot, log, skip_context=None, card_skip_after=None):
                 break
             if s == "battle":
                 ui.battle_step(bot, skip_context, img)
-            time.sleep(POLL)
+            time.sleep(1.2 if s == "battle" else POLL)
     else:
         # wait for the end; a skill animation (full-screen flash) reads as "unknown" for a few
         # seconds, so only an unknown screen lasting 8 s counts as the end (2026-10-21)
@@ -746,7 +791,7 @@ def fight_once(bot, log, skip_context=None, card_skip_after=None):
                     break
             else:
                 unknown_since = None
-            time.sleep(POLL)
+            time.sleep(1.2 if s == "battle" else POLL)
     if s == "failure":
         snapshot(bot, img, "lost", log)
         close_result(bot, img)
@@ -799,7 +844,7 @@ def ultimate_completion(bot, img, log=None):
             time.sleep(2.5)
     bot.g.click(640, 610)                        # "Click anywhere to Return to the City"
     end = time.time() + 3
-    while time.time() < end and not vision.find(bot.shot(), "town_bar", 0.8):
+    while time.time() < end and not vision.find(bot.shot(), "town_bar", 0.8, region=(0, 560, 1259, 650)):
         time.sleep(0.3)
     return True
 
@@ -832,7 +877,7 @@ def post_stage(bot, log):
             bot.g.click(640, 610)
             time.sleep(3)
             continue
-        if vision.find(img, "town_bar", 0.8):     # town under a toast (10-22: "Now you have enough
+        if vision.find(img, "town_bar", 0.8, region=(0, 560, 1259, 650)):     # town under a toast (10-22: "Now you have enough
             ui.to_town(bot)                        # S. Abilities to light S. Points" with an X)
             return True
         time.sleep(1.5)

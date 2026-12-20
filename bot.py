@@ -33,10 +33,10 @@ import config
 SERVER_TZ = ZoneInfo(config.get("server.timezone") or "America/New_York")
 
 os.makedirs(os.path.join(HERE, "logs"), exist_ok=True)
-logging.basicConfig(
-    level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
-    handlers=[logging.FileHandler(os.path.join(HERE, "logs", "bot.log"), encoding="utf-8"),
-              logging.StreamHandler()])
+_handlers = [logging.FileHandler(os.path.join(HERE, "logs", "bot.log"), encoding="utf-8")]
+if os.environ.get("NW_SUPERVISED") != "1":
+    _handlers.append(logging.StreamHandler())
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s", handlers=_handlers)
 log = logging.getLogger("bot")
 
 
@@ -120,7 +120,8 @@ COMBAT_MODULES = {"fights", "trials", "timed", "losttower", "samsara", "sixpaths
                   "arena", "elite", "worldwar", "globalarena", "myoboku", "ninjatraining", "topkages",
                   "realm", "eightgates", "slavecatch", "jbattle", "fivekages"}
 HIGH_FPS_MODULES = COMBAT_MODULES | {"treasurehunt"}
-HEAVY_GC_MODULES = {"trials", "crusade", "samsara", "sixpaths", "myoboku", "losttower", "realm"}
+HEAVY_GC_MODULES = {"trials", "crusade", "samsara", "sixpaths", "myoboku", "losttower", "realm", "timed", "tournament"}
+_fights_gc_count = [0]
 
 
 def _reconnect(bot):
@@ -172,17 +173,17 @@ def _run_module(bot, mod, st):
     log.info("== %s", mod.NAME)
     import state
     state.SOURCE = mod.NAME                  # the item ledger credits what changes to this module
-    slow_fps = False
+    boost_fps = False
     recovered_here = False
     t_start = time.time()
     is_instant_noop = False
     try:
-        if mod is not _IDLE and mod.NAME not in HIGH_FPS_MODULES:
+        if mod is not _IDLE and mod.NAME in HIGH_FPS_MODULES:
             import direct
             if direct.available("__nwSetFps"):
                 try:
-                    direct.call("__nwSetFps", 15)
-                    slow_fps = True
+                    direct.call("__nwSetFps", 30)
+                    boost_fps = True
                 except Exception:
                     pass
         result = mod.run(bot)
@@ -277,10 +278,10 @@ def _run_module(bot, mod, st):
             except Exception:
                 pass
     finally:
-        if slow_fps:
+        if boost_fps:
             try:
                 import direct
-                direct.call("__nwSetFps", 30)
+                direct.call("__nwSetFps", 15)
             except Exception:
                 pass
         if not is_instant_noop:
@@ -290,7 +291,19 @@ def _run_module(bot, mod, st):
                 state.ledger_sync()
             except Exception:
                 pass
-        if mod is not _IDLE and mod.NAME in HEAVY_GC_MODULES:
+        do_gc = mod is not _IDLE and mod.NAME in HEAVY_GC_MODULES
+        if mod.NAME == "fights":
+            _fights_gc_count[0] += 1
+            if _fights_gc_count[0] >= 5:
+                _fights_gc_count[0] = 0
+                import perf
+                fp = perf.flash_process()
+                try:
+                    if fp and fp.memory_info().private >= 500 * 2**20:
+                        do_gc = True
+                except Exception:
+                    pass
+        if do_gc:
             try:
                 import direct
                 if direct.available("__nwGC"):
@@ -425,6 +438,8 @@ def main():
         import direct
         if direct.available("__nwHoldSet"):
             direct.call("__nwHoldSet", 1)
+        if direct.available("__nwSetFps"):
+            direct.call("__nwSetFps", 15)
     except Exception:
         pass
     DirectWorker().start()
@@ -590,7 +605,7 @@ def main():
                 if idle_fps:
                     try:
                         import direct
-                        direct.call("__nwSetFps", 30)
+                        direct.call("__nwSetFps", 15)
                     except Exception:
                         pass
             errors = 0
@@ -752,6 +767,9 @@ _audit_at = [0.0]
 
 def _audit_watch():
     """logs/audit.md (audit.py: work done today, what is left) rewritten every 30 min."""
+    import statehook
+    if _audit_at[0] == 0.0 and not statehook.live():
+        return
     if time.time() - _audit_at[0] < 1800:
         return
     _audit_at[0] = time.time()

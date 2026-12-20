@@ -47,9 +47,18 @@ def ready(bot):
     if run_set is not None and freebies.EVENT_IDS["wheel_of_fate"] not in run_set:
         return False                          # not announced open at login (SC_BaseActivity_OpenActivityRet)
     import state
+    import statehook
     d = state.latest("SC_FateRoulette_LoadInfoRet")
     if d and 1.6e9 < (d.get("end") or 0) < time.time() and not d.get("error"):
         return False                          # the server's own end time has passed
+    if d and d.get("_t", 0) >= statehook.day_start() and not d.get("error"):
+        chances = d.get("chances")
+        stars = d.get("lucky_stars")
+        score = d.get("score") or 0
+        quests = d.get("quests") or []
+        claimable_q = any(isinstance(q, dict) and q.get("status") == 1 for q in quests)
+        if chances == 0 and (stars or 0) == 0 and score < 50 and not claimable_q:
+            return False
     off = _off_since()
     return off is None or bool(d and d["_t"] > off)
 

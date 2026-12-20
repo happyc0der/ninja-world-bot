@@ -6,7 +6,6 @@ readme = "README.md"
 license = { file = "LICENSE" }
 requires-python = ">=3.12"
 dependencies = [
-    "dxcam>=0.3.0",
     "numpy>=2.5.4",
     "opencv-python-headless>=5.0.0.93",
     "pillow>=13.0.0",
@@ -20,4 +19,9 @@ dependencies = [
     "winrt-windows-graphics-imaging>=3.2.1",
     "winrt-windows-media-ocr>=3.2.1",
     "winrt-windows-storage-streams>=3.2.1",
+]
+
+[project.optional-dependencies]
+experiments = [
+    "dxcam>=0.3.0",
 ]

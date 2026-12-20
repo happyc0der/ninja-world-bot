@@ -24,14 +24,31 @@ LEAN_FLAGS = ("--mute-audio", "--disable-audio-output", "--num-raster-threads=1"
               "--disable-spell-checking", "--disable-extensions", "--js-flags=--max-old-space-size=256")
 
 
+_remembered_url = [None]
+
+
+def _target_url():
+    """Configured game URL, else last observed /game/ninjaworld/play/... URL when server_id is null."""
+    if config.server_id():
+        return GAME_URL
+    return _remembered_url[0] or GAME_URL
+
+
+def _active_flags():
+    if config.get("client.mute_audio", True):
+        return LEAN_FLAGS
+    return tuple(f for f in LEAN_FLAGS if f not in ("--mute-audio", "--disable-audio-output"))
+
+
 def ensure_muted_shortcut(log=print):
-    """Ensure --mute-audio and lean CPU/RAM flags are on the bot-mode shortcut (used by relaunches
-    and Start menu). Must run in the bot's own process (MSIX AppData redirection)."""
+    """Ensure lean CPU/RAM (and optional mute) flags are on an existing bot-mode shortcut.
+    Must run in the bot's own process (MSIX AppData redirection)."""
     checks = " ".join(
         f"if ($l.Arguments -notmatch '{f.split('=')[0]}') {{ $l.Arguments = ($l.Arguments + ' {f}').Trim(); $changed = $true }}"
-        for f in LEAN_FLAGS
+        for f in _active_flags()
     )
-    ps = (f"$l = (New-Object -ComObject WScript.Shell).CreateShortcut($env:NW_LNK); $changed = $false; "
+    ps = (f"if (-not (Test-Path $env:NW_LNK)) {{ 'missing'; exit 0 }}; "
+          f"$l = (New-Object -ComObject WScript.Shell).CreateShortcut($env:NW_LNK); $changed = $false; "
           f"{checks}; if ($changed) {{ $l.Save(); 'added' }} else {{ 'present' }}")
     try:
         r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", ps],
@@ -56,7 +73,10 @@ def _live_url(page):
     try:
         s = cdp.Session(page)
         try:
-            return s.eval("location.href") or ""
+            u = s.eval("location.href") or ""
+            if "/game/ninjaworld/play/" in u:
+                _remembered_url[0] = u
+            return u
         finally:
             s.close()
     except Exception:
@@ -135,7 +155,7 @@ def auto_login(log=print):
         res = (resp.get("result") or {}).get("value") or {}
         if res.get("error_code") == 0:
             log(f"auto-login succeeded: opening {config.server_label()}")
-            s.send("Page.navigate", url=GAME_URL)
+            s.send("Page.navigate", url=_target_url())
             s.close()
             s = None
             time.sleep(15)
@@ -239,7 +259,7 @@ def ensure_running(log=print):
         log(f"client page is not the game ({live[:70] or 'no reply'}): opening {config.server_label()}")
         try:
             s = cdp.Session(page)
-            s.send("Page.navigate", url=GAME_URL)
+            s.send("Page.navigate", url=_target_url())
             s.close()
         except Exception as e:
             log(f"navigate failed: {e}")
@@ -285,7 +305,7 @@ def reopen_game(log=print):
         try:
             pages = [t for t in cdp.targets() if t["type"] == "page"]
             s = cdp.Session(next((t for t in pages if "/game/ninjaworld/play/" in t["url"]), pages[0]))
-            s.send("Page.navigate", url=GAME_URL)
+            s.send("Page.navigate", url=_target_url())
             s.close()
         except Exception as e2:
             log(f"navigate failed again: {e2}")

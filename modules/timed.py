@@ -171,7 +171,7 @@ def record_scene(bot, name, minutes):
             continue
         did = ui.battle_step(bot, f"event_{name}", img)
         skips += did == "skip"
-        time.sleep(0.5 if did else 1)
+        time.sleep(0.5 if did else (2.0 if (ticked and not ui.skip_free(f"event_{name}")) else 1))
     return skips
 
 

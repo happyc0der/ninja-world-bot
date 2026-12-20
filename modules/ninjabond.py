@@ -119,9 +119,10 @@ def _recruit_candidates(w, owned_ever):
 
 def _open_bond_info(bot):
     import direct
+    t = time.time()
     rc = direct.call("__nwNinjaBondInfo")
     if rc == 0:
-        r = statehook.wait_for("SC_NinjaRelation_Get_Hero_Ret", time.time() - 0.1, timeout=6)
+        r = statehook.wait_for("SC_NinjaRelation_Get_Hero_Ret", t, timeout=6)
         if r:
             return r, False
     if rc == 4 and direct.available("__nwOpenNinjaBond"):

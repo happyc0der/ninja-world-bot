@@ -2,6 +2,7 @@
 __pycache__/
 # Screenshots can show the account email in the page header; keep them local.
 shots/
+tpl/dpr*/
 rec/
 rec_learn/
 logs/

@@ -359,7 +359,7 @@ def run(bot, budget_min=40):
                 time.sleep(2)
                 break
             if room_start_t and time.time() - room_start_t < 15:
-                time.sleep(POLL)        # pressed Start; battle loading (or auto battle will start it)
+                time.sleep(0.8)        # pressed Start; battle loading (or auto battle will start it)
                 continue
             if room_start_t:            # Start did nothing for 15 s: no battles left today
                 log.append("no battles left")
@@ -382,7 +382,7 @@ def run(bot, budget_min=40):
         elif s == "room_auto":
             room_start_t = None
             auto_pending = True
-            time.sleep(POLL)
+            time.sleep(0.8)
         elif s == "prep":
             if room_start_t or auto_pending:
                 battles_started += 1
@@ -414,7 +414,7 @@ def run(bot, budget_min=40):
                     mark_skip_costs(f"dialog after SKIP, see {os.path.basename(path)}")
                     log.append("SKIP opened a dialog: stopped skipping in Crusade")
             else:
-                time.sleep(POLL)
+                time.sleep(0.8)
         elif s == "victory":
             press(bot, "crusade_confirm", (580, 500, 680, 545))
             if res is None:

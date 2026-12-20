@@ -1,12 +1,10 @@
 """Keep the Ninja World client light (per process; nothing system-wide). Since 11-24 it yields to
 everything else (Below Normal); before, it took priority over background work.
 
-For every www.plaync100.net.exe process:
-- CPU priority: Flash (ppapi) High, GPU + renderer + browser Above Normal.
-- Windows power throttling (EcoQoS) off, so a window in the background (bot mode
-  while you're away) still gets P-cores and full clocks.
-- GPU scheduling priority High for the client's GPU process, so a GPU job
-  (ComfyUI etc.) doesn't starve the game's compositing.
+For every www.plaync100.net.exe process (and bot.py itself):
+- CPU priority: Below Normal (so interactive work always comes first).
+- Power throttling: keep timer resolution active while allowing EcoQoS for efficiency.
+- GPU scheduling priority High is disabled (GPU_HIGH = False).
 All of it resets when the client restarts. Run: uv run python perfboost.py
 """
 import ctypes
@@ -73,6 +71,10 @@ def gpu_priority_high(pid):
 
 def apply():
     out = []
+    try:
+        psutil.Process().nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
+    except psutil.Error:
+        pass
     for p, kind in client_processes():
         r = [kind, p.pid]
         if kind in PRIORITY:

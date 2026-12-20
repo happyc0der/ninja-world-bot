@@ -9,8 +9,8 @@ SC_Backpack_SendThings with the Epic Recruit Proof). What to buy (ninjagoals.hol
 2. Primary until Gossip Neji is covered (300).
 3. Epic until Six Paths Pain (648, General counted), then Advanced for Itachi (320, then 672).
 Naruto's Mid comes from Treasure Hunt. Every buy is checked: SC_Mall_Buy error 0 and the
-delivered item's template; anything else stops the run. Never: Feather Crystals / the locked
-Lv.100 cells / anything but these five Exchange buttons.
+delivered item's template; anything else stops the run. Pre-RI1 (<50 Feather Crystals), buys
+Feather Crystals first (5 pts each); otherwise proofs. Never: locked Lv.100 cells or other tabs.
 """
 import re
 import time
@@ -25,15 +25,24 @@ EVERY = 30 * 60          # ready() reads the points from the server, so this is 
 
 REDEEM_TAB = (388, 120)
 POINTS_BOX = (300, 530, 440, 556)        # "Login Point 15/300"
-EXCHANGE = {"general": (564, 302), "primary": (678, 302), "mid": (792, 302), "advanced": (906, 302),
-            "epic": (336, 432)}           # page 1 (10-22, hovered names: experiments/redeem_look.py)
+FEATHER_CRYSTAL = 14107121
+EXCHANGE = {"feather": (336, 302), "general": (564, 302), "primary": (678, 302), "mid": (792, 302),
+            "advanced": (906, 302), "epic": (336, 432)}  # page 1 (TMall 11101002 FC=5 pts; proofs=1 pt)
+COST = {"feather": 5}
 MAX_BUYS = 60
 
 
 def _target(have):
-    """(proof kind, how many more) for the first unmet step of the plan, or None."""
+    """(item kind, how many more) for the first unmet step: Feather Crystals for RI1 (<50, pre-RI1),
+    then recruit proofs for the F2P ninja plan, or None."""
     if not statehook.roster():
         return None
+    lv = statehook.level() or 0
+    if 0 < lv < 1000:
+        import lv100
+        fc = lv100.count(FEATHER_CRYSTAL)
+        if fc < 50:
+            return ("feather", 50 - fc)
     for _g, parts, _ready in ninjagoals.status(have) or []:
         for kind, (n, need) in parts.items():
             if kind in EXCHANGE and n < need:
@@ -61,22 +70,28 @@ def ready(bot):
     pts = w.get("integral")
     if pts is None:
         sl = state.latest("SC_Sign_Load")
-        pts = sl["points"] if sl and "points" in sl else 1
+        pts = sl["points"] if sl and "points" in sl else None
     have = ninjagoals.holdings()
-    return have is not None and _target(have) is not None and pts > 0
+    if have is None:
+        return False
+    goal = _target(have)
+    if not goal:
+        return False
+    return True if pts is None else pts >= COST.get(goal[0], 1)
 
 
 def _bought(t, kind):
-    """True when the buy sent after `t` was accepted and delivered a `kind` proof."""
+    """True when the buy sent after `t` was accepted and delivered the expected item."""
     r = statehook.wait_for("SC_Mall_Buy", t, timeout=4)
     raw = (r or {}).get("_raw") or b""
     if len(raw) < 4 or int.from_bytes(raw[:4], "big") != 0:
         return False
+    want_tpl = FEATHER_CRYSTAL if kind == "feather" else ninjagoals.PROOFS[kind]
     for _ in range(20):
         # a new stack comes in SendThings; a top-up of an existing one in InventoryNtf with the
         # new total (live 10-22 23:12: Epic 1 -> 2)
         for _t, _n, d, _p in statehook.messages(t, {"SC_Backpack_SendThings", "SC_Backpack_InventoryNtf"}) or []:
-            if any(it["template"] == ninjagoals.PROOFS[kind] for it in (d or {}).get("items", [])):
+            if any(it["template"] == want_tpl for it in (d or {}).get("items", [])):
                 return True
         time.sleep(0.1)
     return False
@@ -89,24 +104,25 @@ def run(bot):
     goal = _target(have)
     if not goal:
         return "every proof goal is covered"
+    kind, need = goal
+    unit_cost = COST.get(kind, 1)
     if not ui.open_icon(bot, "checkin"):
         return "check-in not found"
     time.sleep(2)
     bot.g.click(*REDEEM_TAB)
     time.sleep(2)
     points = _points(bot)
-    if not points:
+    if not points or points < unit_cost:
         ui.to_town(bot)
-        return f"no Login Points to spend ({points})"
-    kind, need = goal
+        return f"not enough Login Points for {kind} ({points}/{unit_cost})"
     bought = 0
-    for _ in range(min(points, need, MAX_BUYS)):
+    for _ in range(min(points // unit_cost, need, MAX_BUYS)):
         t = time.time()
         bot.g.click(*EXCHANGE[kind])
         if not _bought(t, kind):
             ui.to_town(bot)
-            return f"{bought} {kind} proofs bought; the next buy wasn't confirmed as a {kind} proof: stopped"
+            return f"{bought} {kind} bought; the next buy wasn't confirmed: stopped"
         bought += 1
         time.sleep(0.3)
     ui.to_town(bot)
-    return f"{bought} {kind} recruit proofs for {points} Login Points (plan: {kind} short {need})"
+    return f"{bought} {kind} bought for {bought * unit_cost} Login Points (need {need})"

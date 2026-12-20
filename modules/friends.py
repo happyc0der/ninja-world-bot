@@ -124,6 +124,10 @@ def _want_adds(st):
     return n is not None and n < MAX_FRIENDS and st.get("added", 0) < ADDS_PER_DAY and not st.get("adds_done")
 
 
+def ready(bot):
+    return _should_open(_state())
+
+
 def _should_open(st):
     if _want_adds(st):
         return True

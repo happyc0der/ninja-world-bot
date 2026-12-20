@@ -45,7 +45,8 @@ if __name__ == "__main__":
     img = b.shot()
     hit = ui.find_text(img, (850, 150, 1080, 230), "claim", exact=False)
     if not hit:
-        print("no Claim button (already claimed today?)")    else:
+        print("no Claim button (already claimed today?)")
+    else:
         t = time.time()
         b.g.click(*hit)
         r = S.wait_for("SC_Dark_Bright_Get_Reward", t, timeout=6)

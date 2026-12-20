@@ -24,6 +24,8 @@ def _get_engine():
     global _engine
     if _engine is None:
         _engine = OcrEngine.try_create_from_language(Language("en-US")) or OcrEngine.try_create_from_user_profile_languages()
+        if _engine is None:
+            raise RuntimeError("Windows OCR engine unavailable; install English OCR capability (Language.OCR~~~en-US~0.0.1.0)")
     return _engine
 
 

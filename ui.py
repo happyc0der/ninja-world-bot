@@ -41,7 +41,7 @@ def _ways_out(img):
     if cancels:
         return cancels
     hits = [h for t in CLOSE_TPLS for h in vision.find_all_fast(img, t, 0.85)]
-    online = vision.find(img, "title_online_reward", 0.8)
+    online = vision.find(img, "title_online_reward", 0.8, region=(400, 40, 860, 180))
     if online and not any(abs(h[0] - online[0] - 281) < 25 and abs(h[1] - online[1] + 91) < 25 for h in hits):
         hits.append((online[0] + 281, online[1] - 91, 0.9))   # the Online Pack's round X
     hits += vision.find_all_fast(img, "return_btn", 0.86) + vision.find_all_fast(img, "map_exit", 0.85)
@@ -49,7 +49,7 @@ def _ways_out(img):
 
 
 def in_town(img):
-    return bool(vision.find(img, "town_bar", 0.8)) and not ways_out(img)
+    return bool(vision.find(img, "town_bar", 0.8, region=(0, 560, 1259, 650))) and not ways_out(img)
 
 
 def _flash_splash(img):
@@ -109,7 +109,7 @@ def to_town(bot, tries=8):
     for _ in range(tries):
         img = bot.shot()
         play = vision.find(img, "play_btn", 0.85, region=(400, 480, 1259, 645))
-        if not play and _flash_splash(img):
+        if not play and not vision.find(img, "town_bar", 0.8, region=(0, 560, 1259, 650)) and _flash_splash(img):
             play = vision.find(img, "play_btn", 0.7) or (630, 575)
         if play:  # page was reloaded: the "PLAY" splash
             bot.g.click(play[0], play[1])
@@ -415,6 +415,14 @@ def battle_step(bot, context, img=None):
     """
     import safety
     img = img or bot.shot()
+    if not skip_free(context):
+        for name in ("victory_confirm", "crusade_confirm", "confirm_text"):
+            hit = vision.find(img, name, 0.85)
+            if hit and (vision.find(img, "victory", 0.85) or vision.find(img, "crusade_victory", 0.85)
+                        or name != "confirm_text"):
+                bot.g.click(hit[0], hit[1])
+                return "confirm"
+        return None
     q = vision.find(img, "arena_skip_dialog", 0.85)  # "Whether to skip battles and display results directly?"
     if q and skip_free(context):                      # (Arena, Realms; free per Keshav)
         box = np.asarray(img.crop((int(q[0]) - 40, int(q[1]) + 64, int(q[0]) - 24, int(q[1]) + 80)).convert("L")).astype(int)

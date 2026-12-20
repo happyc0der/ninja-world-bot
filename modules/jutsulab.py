@@ -106,7 +106,11 @@ def _materials(bot, customs, log):
 def _fights(bot, st, customs, log):
     cur = (customs or {}).get("cur_custom") or 0
     ui_fail = False
+    t_run = time.time()
     for name, tile, first in LINES:
+        if time.time() - t_run > 300:
+            log.append("time budget reached (300s): yielding game lock")
+            return
         if cur and cur >= first + 14:
             continue                                          # this line is passed
         if cur < first - 1 and first != LINES[0][2]:
@@ -165,10 +169,16 @@ def _fights(bot, st, customs, log):
                 raise RuntimeError("money moved in a Lab fight")
             win = r.get("win") == 1 or (r.get("win") is None and res == "win")
             stage = r.get("cur_custom") or 0
+            if win and stage:
+                cur = max(cur, stage)
             progression.record(NAME, f"{name} {stage}", "win" if win else "loss")
             log.append(f"{name} stage {stage}: {'won' if win else 'lost'}")
             if not win:
                 st["fights_done"] = True
+                return
+            if time.time() - t_run > 300:
+                log.append("time budget reached (300s): yielding game lock")
+                st["next"] = time.time() + 60
                 return
             if stage >= first + 14:
                 break

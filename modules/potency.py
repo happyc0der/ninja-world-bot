@@ -107,13 +107,64 @@ def _page(bot, want):
     return ocr.read(bot.shot(), PAGE_BOX).replace(" ", "").startswith(f"{want + 1}/")
 
 
+def _run_direct():
+    """Feed pill stacks directly via __nwPotencyAddExp (hard AS3 allowlist 14107017..14107022)."""
+    import direct, lv100
+    if lv100.stopped(NAME) or not direct.available("__nwPotencyAddExp"):
+        return None
+    log, uses = [], 0
+    while uses < MAX_USES:
+        plan = _plan()
+        if not plan or not plan[0]:
+            break
+        hero, room = plan[0][0]
+        cells = [c for c in plan[1] if c.get("template") in range(14107017, 14107023)
+                 and c["exp"] * c["quantity"] <= room]
+        if not cells:
+            break
+        c = cells[0]
+        bag = statehook.bag() or {}
+        item = next((it for it in bag.values() if not it.get("temporary")
+                     and it.get("template") == c["template"] and it.get("quantity") == c["quantity"]), None)
+        if not item:
+            item = next((it for it in bag.values() if not it.get("temporary")
+                         and it.get("template") == c["template"] and (it.get("quantity") or 0) > 0), None)
+        if not item:
+            break
+        qty = min(int(item["quantity"]), int(c["quantity"]), 999)
+        if c["exp"] * qty > room or qty < 1:
+            break
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwPotencyAddExp", int(hero["hero"]), int(item["uid"][0]), int(item["uid"][1]),
+                         qty, int(c["template"]))
+        r = statehook.wait_for("SC_NinJaPractice_ExpRet_Ret", t, timeout=5) if rc == 0 else None
+        time.sleep(0.3)
+        prob = lv100.guard(NAME, before, f"potency pill {c['template']}", silver_max=0)
+        if prob:
+            log.append("STOP: " + prob)
+            break
+        if rc != 0 or not r or r.get("error") or r.get("hero") not in (hero["hero"], None):
+            log.append(f"{hero['name']}: direct Use refused ({rc}, {r})")
+            break
+        uses += 1
+        log.append(f"{hero['name']}: {qty} {c['name']} used directly (potency {r.get('potency')}, {r.get('exp')} EXP)")
+    return "; ".join(log) or "nothing used"
+
+
 def run(bot):
+    import lv100
+    if lv100.stopped(NAME):
+        return f"stopped (data/{NAME}_stopped; delete it to resume)"
     plan = _plan()
     if plan is None:
         return "no server data (state tap): nothing used"
     targets, pills = plan
     if not targets or not pills:
         return "no pills, or the formation is at its potency caps"
+    res = _run_direct()
+    if res is not None:
+        return res
     if not ui.to_town(bot):
         return "town not found"
     bot.g.click(*ICON)

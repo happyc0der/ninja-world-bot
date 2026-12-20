@@ -32,7 +32,7 @@ import statehook
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DB = os.path.join(HERE, "data", "state.db")
-POLL = 6.0
+POLL = 10.0
 NEVER = ("SC_Chat", "SC_Rank", "SC_Friend_LoadRecommend", "SC_TopTeam_Hall", "SocketBase", "KeepAlive")
 
 _lock = threading.RLock()
@@ -46,6 +46,7 @@ def _db():
     if _conn is None:
         os.makedirs(os.path.dirname(DB), exist_ok=True)
         _conn = sqlite3.connect(DB, timeout=30, check_same_thread=False)
+        _conn.execute("PRAGMA busy_timeout=30000")
         _conn.execute("PRAGMA journal_mode=WAL")
         _conn.execute("CREATE TABLE IF NOT EXISTS latest (name TEXT PRIMARY KEY, t REAL, seq INTEGER, "
                       "load REAL, payload BLOB)")
@@ -221,9 +222,13 @@ def ledger_sync():
         if old and not rows:
             return 0
         db.executemany("INSERT INTO ledger VALUES (?, ?, ?, ?, ?, ?)", rows)
-        db.execute("DELETE FROM holdings")
-        db.executemany("INSERT INTO holdings VALUES (?, ?, ?, ?)",
-                       [(k, n, q, t) for k, (n, q) in now.items() if q])
+        new_h = {k: (n, q) for k, (n, q) in now.items() if q}
+        to_del = [(k,) for k in old if k not in new_h]
+        to_up = [(k, n, q, t) for k, (n, q) in new_h.items() if old.get(k) != (n, q)]
+        if to_del:
+            db.executemany("DELETE FROM holdings WHERE key=?", to_del)
+        if to_up:
+            db.executemany("INSERT OR REPLACE INTO holdings VALUES (?, ?, ?, ?)", to_up)
         db.commit()
         return len(rows)
 
@@ -296,12 +301,13 @@ class Recorder(threading.Thread):
     def run(self):
         while True:
             try:
-                sync()
-                ledger_sync()
+                copied = sync()
+                if copied or _ledger_key is None:
+                    ledger_sync()
             except Exception as e:                       # a bad moment (reload mid-read): next poll
                 if self.log:
                     self.log.debug("state sync: %s", e)
-            time.sleep(15.0 if SOURCE == "yggdrasil_idle" else POLL)
+            time.sleep(30.0 if SOURCE == "yggdrasil_idle" else POLL)
 
 
 if __name__ == "__main__":

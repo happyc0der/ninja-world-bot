@@ -55,7 +55,7 @@ def _tree():
     if not t or "picks_left" not in t:
         return None
     picks, injects, cd = t["picks_left"], t["injects_left"], t["inject_cd"]
-    mature = {i + 1: f["mature"] for i, f in enumerate(t["fruits"])}
+    mature = {i: f["mature"] for i, f in enumerate(t["fruits"])}  # 0-based (TBasicTreasureTree)
     for _t, name, d, _p in S.messages(t["_t"], {"SC_Organization_PickUserFruitRet", "SC_Organization_AddExpRet"}) or []:
         if not d or d.get("error"):
             continue                                   # refused: nothing changed
@@ -124,6 +124,46 @@ def run(bot):
         st = _tree()
         if st and not ((st[0] > 0 and any(m <= time.time() for m in st[3].values())) or (st[1] > 0 and st[2] <= time.time())):
             return "; ".join(log)
+    if direct.available("__nwOrgTreeShow") and direct.available("__nwOrgPickFruit") and direct.available("__nwOrgInjectChakra"):
+        import statehook as S
+        ts = time.time()
+        rc_show = direct.call("__nwOrgTreeShow")
+        if rc_show is True or (type(rc_show) is int and rc_show == 0):
+            S.wait_for("SC_Organization_ShowRet", ts, timeout=4)
+        st = _tree()
+        if st:
+            picks, injects, cd, mature = st[:4]
+            now = time.time()
+            picked_d = 0
+            for idx in sorted(mature):
+                if picks <= 0:
+                    break
+                if mature[idx] <= now:
+                    before = lv100.money()
+                    tp = time.time()
+                    rc = direct.call("__nwOrgPickFruit", idx)
+                    r = S.wait_for("SC_Organization_PickUserFruitRet", tp, timeout=5) if rc == 0 else None
+                    if lv100.guard(NAME, before, f"picking fruit {idx}", silver_max=0):
+                        return "STOP: gold/coupons changed picking fruit"
+                    if r and not r.get("error"):
+                        picked_d += 1
+                        picks -= 1
+            injected_d = False
+            if injects > 0 and cd <= time.time():
+                before = lv100.money()
+                ti = time.time()
+                rc = direct.call("__nwOrgInjectChakra")
+                r = S.wait_for("SC_Organization_AddExpRet", ti, timeout=5) if rc == 0 else None
+                if lv100.guard(NAME, before, "injecting tree chakra", silver_max=0):
+                    return "STOP: gold/coupons changed injecting tree chakra"
+                injected_d = bool(r and not r.get("error"))
+            if picked_d:
+                log.append(f"picked {picked_d} fruit (direct)")
+            if injected_d:
+                log.append("injected chakra (direct)")
+            if not log:
+                _EMPTY[0] = repr(_tree())
+            return "; ".join(log) or "nothing picked or injected (direct)"
     if not _open(bot):
         ui.to_town(bot)
         return "; ".join(log + ["Treasure Tree not found"])

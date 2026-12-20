@@ -101,16 +101,12 @@ def _all_beasts():
     return list(d.get("beasts") or []), int(d.get("open_slots") or 0)
 
 
-def _best_scrolls(beasts, open_slots):
-    """[(bag_item, template_id, rarity)] for main-bag beast scrolls (minor=107) strictly higher
-    rarity than our weakest owned beast, only when a FREE slot exists (NEVER expands slots)."""
+def _usable_scrolls(min_rarity=0):
+    """[(bag_item, template_id, rarity)] for usable main-bag beast scrolls (minor=107)."""
     import statehook
-    if beasts is None or len(beasts) >= open_slots:
-        return []
     db = _beast_db()
     by_name = {v.get("name", "").strip().lower(): (int(k), int(v.get("rarity") or 0))
                for k, v in db.items() if v.get("name")}
-    min_rarity = min((int((db.get(str(b.get("template"))) or {}).get("rarity") or 0) for b in beasts), default=0)
     main_lv = (statehook.wallet() or {}).get("level") or 0
     items_meta = statehook.items()
     out = []
@@ -127,16 +123,60 @@ def _best_scrolls(beasts, open_slots):
     return sorted(out, key=lambda x: (-x[2], x[1]))
 
 
+def _best_scrolls(beasts, open_slots):
+    """[(bag_item, template_id, rarity)] for main-bag beast scrolls strictly higher rarity than
+    our weakest owned beast, only when a FREE slot exists (NEVER expands slots)."""
+    if beasts is None or len(beasts) >= open_slots:
+        return []
+    db = _beast_db()
+    min_rarity = min((int((db.get(str(b.get("template"))) or {}).get("rarity") or 0) for b in beasts), default=0)
+    return _usable_scrolls(min_rarity)
+
+
+_DEPLOY_REFUSED = {}      # tuple(uid) -> expiry_ts (avoid retrying refused duplicate/pos deploys)
+_DEVOUR_RETRY_AT = [0.0]
+
+
+def _devour_pair(beasts, open_slots):
+    """(dst, src, scroll_tuple) to free 1 slot via SILVER-ONLY devour (mode=0), or None.
+    Strict safety: bag full + usable R5+ scroll + idle non-Main low-rarity src (rarity<=2, pos==0,
+    raise_slot==0) + R5+ dst + silver >= 50M. NEVER devours rarity >= 3."""
+    import statehook
+    if not beasts or len(beasts) < open_slots or time.time() < _DEVOUR_RETRY_AT[0]:
+        return None
+    if ((statehook.wallet() or {}).get("silver") or 0) < 50_000_000:
+        return None
+    scrolls = _usable_scrolls(4)  # rarity >= 5
+    if not scrolls:
+        return None
+    db = _beast_db()
+    def _rar(b):
+        return int((db.get(str(b.get("template"))) or {}).get("rarity") or 0)
+    srcs = [b for b in beasts if str(b.get("template")) in db and 1 <= _rar(b) <= 2
+            and (b.get("position") or 0) == 0 and not b.get("raise_slot")]
+    if not srcs:
+        return None
+    src = min(srcs, key=lambda b: (_rar(b), int(b.get("level") or 0)))
+    dsts = [b for b in beasts if _rar(b) >= 5 and tuple(b["uid"]) != tuple(src["uid"])
+            and int(b.get("level") or 0) < int((db.get(str(b.get("template"))) or {}).get("max_level") or 99)]
+    if not dsts:
+        return None
+    # Prefer idle/non-raising dst first, then Main/highest rarity
+    dst = max(dsts, key=lambda b: (0 if b.get("raise_slot") else 1, _rar(b), 1 if b.get("position") == 1 else 0))
+    return dst, src, scrolls[0]
+
+
 def _needs_deploy_swap(beasts):
     if not beasts:
         return False
     db = _beast_db()
+    now = time.time()
     ranked = sorted(beasts, key=lambda b: (int((db.get(str(b.get("template"))) or {}).get("rarity") or 0),
                                            int(b.get("level") or 0), int(b.get("template") or 0)), reverse=True)
-    now = time.time()
-    for want_pos, b in enumerate(ranked[:2], start=1):
+    for want_pos, b in enumerate(ranked[:min(4, len(ranked))], start=1):
         if b.get("position") != want_pos:
-            # Skip if either the occupant of want_pos OR the beast being moved is actively raising
+            if _DEPLOY_REFUSED.get(tuple(b["uid"]), 0) > now:
+                continue
             occ = next((x for x in beasts if x.get("position") == want_pos), None)
             if occ and occ.get("raise_slot") and now < (occ.get("raise_until") or 0):
                 continue
@@ -170,8 +210,32 @@ def _sync_beasts(bot, log):
         return
     bp0 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
     db = _beast_db()
+    # 0. Safe silver-only devour to make room for an R5+ bag scroll (NEVER devours rarity >= 3)
+    devour_scroll = None
+    if direct.available("__nwBeastDevour"):
+        dp = _devour_pair(beasts, open_slots)
+        if dp:
+            dst, src, sc_tuple = dp
+            sc_it, _sc_tid, _sc_rar = sc_tuple
+            dname = (db.get(str(dst.get("template"))) or {}).get("name", dst.get("template"))
+            sname = (db.get(str(src.get("template"))) or {}).get("name", src.get("template"))
+            before = lv100.money()
+            t = time.time()
+            rc = direct.call("__nwBeastDevour", dst["uid"][0], dst["uid"][1], src["uid"][0], src["uid"][1])
+            r = statehook.wait_for("SC_DevourBeast_Ret", t, timeout=6) if rc == 0 else None
+            time.sleep(0.5)
+            if lv100.guard(NAME, before, f"silver devour {sname} -> {dname}", silver_max=10_000_000):
+                log.append("STOP: gold/coupons/silver exceeded guard on beast devour")
+                return
+            if rc == 0 and r and not r.get("error"):
+                log.append(f"devoured {sname} -> {dname} (silver-only, Lv.{r.get('level') or '?'}) for {sc_it.get('name')}")
+                beasts, open_slots = _refresh_beasts()
+                devour_scroll = sc_tuple
+            else:
+                _DEVOUR_RETRY_AT[0] = time.time() + 4 * 3600
+                log.append(f"beast devour {sname} -> {dname} refused ({rc}, {r})")
     # 1. Use 1 better scroll if a free slot exists (hold extras: never expand slots)
-    scrolls = _best_scrolls(beasts, open_slots)
+    scrolls = ([devour_scroll] if devour_scroll and len(beasts) < open_slots else []) or _best_scrolls(beasts, open_slots)
     if scrolls and direct.available("__nwUseItem"):
         it, tid, rar = scrolls[0]
         before = lv100.money()
@@ -193,13 +257,14 @@ def _sync_beasts(bot, log):
             beasts, open_slots = _refresh_beasts()
         else:
             log.append(f"beast scroll {it.get('name')} refused ({rc}, {r})")
-    # 2. Deploy top-2 beasts (rarity, level, template)
+    # 2. Deploy top min(4, len) beasts (pos 1 Main, pos 2-4 free Lv.90+ Support slots)
     if not (direct.available("__nwBeastTake") and direct.available("__nwBeastPut")):
         return
     ranked = sorted(beasts, key=lambda b: (int((db.get(str(b.get("template"))) or {}).get("rarity") or 0),
                                            int(b.get("level") or 0), int(b.get("template") or 0)), reverse=True)
-    want = list(enumerate(ranked[:2], start=1))  # [(1, top1), (2, top2)]
-    cur_ok = all(b.get("position") == pos for pos, b in want)
+    want = list(enumerate(ranked[:min(4, len(ranked))], start=1))
+    now = time.time()
+    cur_ok = all(b.get("position") == pos or _DEPLOY_REFUSED.get(tuple(b["uid"]), 0) > now for pos, b in want)
     if cur_ok:
         return
     def _take(b):
@@ -228,75 +293,77 @@ def _sync_beasts(bot, log):
         if not r or r.get("error"):
             return False, (r or {}).get("error_text") or (r or rc)
         return True, None
-    top1, top2 = ranked[0], (ranked[1] if len(ranked) > 1 else None)
-    occ2 = next((b for b in beasts if b.get("position") == 2), None)
-    occ1 = next((b for b in beasts if b.get("position") == 1), None)
-    prev_occ1 = occ1
-    # Free pos 2 first if it holds a non-top2 beast (e.g. Ninja Turtle)
-    if occ2 and (top2 is None or occ2["uid"] != top2["uid"]):
-        ok, err = _take(occ2)
-        if ok:
-            log.append(f"benched {(db.get(str(occ2['template'])) or {}).get('name', occ2['template'])}")
-            occ2 = None
-        elif err == "stopped":
-            return
-    # Try promoting top1 into pos 1
-    if top1.get("position") != 1:
-        if occ1 and occ1["uid"] != top1["uid"]:
-            ok, err = _take(occ1)
+    def _bname(b):
+        return (db.get(str(b["template"])) or {}).get("name", b["template"])
+    want_uids = {tuple(b["uid"]) for _p, b in want}
+    occ_by_pos = {b.get("position"): b for b in beasts if b.get("position") in (1, 2, 3, 4)}
+    prev_occ1 = occ_by_pos.get(1)
+    def _is_raising(b):
+        return bool(b and b.get("raise_slot") and now < (b.get("raise_until") or 0))
+    # Free any slot holding a beast outside want (pos 4 -> 2 first, pos 1 last only if needed)
+    for pos in (4, 3, 2):
+        occ = occ_by_pos.get(pos)
+        if occ and tuple(occ["uid"]) not in want_uids and not _is_raising(occ):
+            ok, err = _take(occ)
             if ok:
-                occ1 = None
+                log.append(f"benched {_bname(occ)}")
+                occ["position"] = 0
+                occ_by_pos.pop(pos, None)
+            elif err == "stopped":
+                return
+    # Assign each desired slot in priority order (1 = Main, then 2, 3, 4)
+    for pos, target in want:
+        tuid = tuple(target["uid"])
+        if target.get("position") == pos or _DEPLOY_REFUSED.get(tuid, 0) > now or _is_raising(target):
+            continue
+        cur_occ = occ_by_pos.get(pos)
+        if cur_occ and tuple(cur_occ["uid"]) != tuid:
+            if _is_raising(cur_occ):
+                continue
+            ok, err = _take(cur_occ)
+            if ok:
+                cur_occ["position"] = 0
+                occ_by_pos.pop(pos, None)
             elif err == "stopped":
                 return
             else:
-                log.append(f"Main swap deferred ({err})")
-        if occ1 is None:
-            took_top1 = False
-            if top1.get("position") == 2:
-                ok, err = _take(top1)
-                if err == "stopped":
-                    return
-                if ok:
-                    occ2 = None
-                    took_top1 = True
-                else:
-                    log.append(f"top1 take from Support refused ({err})")
-            if top1.get("position") != 2 or took_top1:
-                ok, err = _put(top1, 1)
-                if ok:
-                    occ1 = top1
-                    log.append(f"Main <- {(db.get(str(top1['template'])) or {}).get('name', top1['template'])}")
-                elif err == "stopped":
-                    return
-                else:
-                    log.append(f"Main put refused ({err})")
-                    # Restore previous occupant (or top2) so slots are never left empty
-                    restore = prev_occ1 or top2
-                    if restore:
-                        rok, _rerr = _put(restore, 1)
-                        if rok:
-                            occ1 = restore
-                            log.append(f"restored Main <- {(db.get(str(restore['template'])) or {}).get('name', restore['template'])}")
-            elif prev_occ1:
-                rok, _rerr = _put(prev_occ1, 1)
-                if rok:
-                    occ1 = prev_occ1
-                    log.append(f"restored Main <- {(db.get(str(prev_occ1['template'])) or {}).get('name', prev_occ1['template'])}")
-    # Put top1 into free pos 2 temporarily if pos 1 couldn't be vacated (still huge Support BP!)
-    if occ1 and occ1["uid"] != top1["uid"] and occ2 is None and top1.get("position") == 0:
-        ok, err = _put(top1, 2)
+                log.append(f"slot {pos} swap deferred ({err})")
+                continue
+        old_pos = target.get("position") if target.get("position") in (1, 2, 3, 4) else None
+        if old_pos:
+            ok, err = _take(target)
+            if err == "stopped":
+                return
+            if not ok:
+                log.append(f"{_bname(target)} take from pos {old_pos} refused ({err})")
+                if pos == 1 and prev_occ1 and 1 not in occ_by_pos and prev_occ1["position"] == 0:
+                    if _put(prev_occ1, 1)[0]:
+                        prev_occ1["position"] = 1
+                        occ_by_pos[1] = prev_occ1
+                continue
+            occ_by_pos.pop(old_pos, None)
+            target["position"] = 0
+        ok, err = _put(target, pos)
         if ok:
-            occ2 = top1
-            log.append(f"Support (temp) <- {(db.get(str(top1['template'])) or {}).get('name', top1['template'])} (Main pending)")
+            target["position"] = pos
+            occ_by_pos[pos] = target
+            lbl = "Main" if pos == 1 else f"Support {pos - 1}"
+            log.append(f"{lbl} <- {_bname(target)}")
         elif err == "stopped":
             return
-    # Put top2 into free pos 2 if top1 is already in pos 1
-    if top2 and occ1 and occ1["uid"] == top1["uid"] and occ2 is None:
-        ok, err = _put(top2, 2)
-        if ok:
-            log.append(f"Support <- {(db.get(str(top2['template'])) or {}).get('name', top2['template'])}")
-        elif err == "stopped":
-            return
+        else:
+            _DEPLOY_REFUSED[tuid] = time.time() + 12 * 3600
+            log.append(f"slot {pos} put {_bname(target)} refused ({err})")
+            if old_pos and old_pos not in occ_by_pos:
+                if _put(target, old_pos)[0]:
+                    target["position"] = old_pos
+                    occ_by_pos[old_pos] = target
+                    log.append(f"restored pos {old_pos} <- {_bname(target)}")
+            if pos == 1 and cur_occ and cur_occ["position"] == 0 and 1 not in occ_by_pos:
+                if _put(cur_occ, 1)[0]:
+                    cur_occ["position"] = 1
+                    occ_by_pos[1] = cur_occ
+                    log.append(f"restored Main <- {_bname(cur_occ)}")
     _refresh_beasts()
     time.sleep(0.5)
     bp1 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
@@ -411,7 +478,7 @@ def ready(bot):
         return False
     all_b, open_slots = _all_beasts()
     if all_b is not None:
-        if _best_scrolls(all_b, open_slots) or _needs_deploy_swap(all_b):
+        if _devour_pair(all_b, open_slots) or _best_scrolls(all_b, open_slots) or _needs_deploy_swap(all_b):
             return True
     beasts = _beasts()
     if beasts is None:
@@ -470,12 +537,12 @@ def run(bot):
             return "; ".join(log) + "; Raise tab didn't reopen"
         _refresh_beasts()
         time.sleep(1.5)
-    from modules import beastwash
-    if beastwash.ready(bot):
-        log.append("beastwash: " + beastwash.run(bot))
-        if not _open(bot):
-            ui.to_town(bot)
-            return "; ".join(log) + "; Raise tab didn't reopen after wash"
+        from modules import beastwash
+        if beastwash.ready(bot):
+            log.append("beastwash: " + beastwash.run(bot))
+            if not _open(bot):
+                ui.to_town(bot)
+                return "; ".join(log) + "; Raise tab didn't reopen after wash"
     skip = {role for role, b, info in _beasts() or []
             if (b.get("level") or 0) >= (info.get("max_level") or 99) or b.get("raise_slot")}
     raised_any = False

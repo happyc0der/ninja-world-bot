@@ -593,6 +593,26 @@ def _run_server(bot, srv):
     #    Keshav's order (2026-10-21): Double Reward, then a Target Task match (most points),
     #    then most points; nothing doable -> Refresh, only while it is free.
     if q is None and (done is None or done < (total or 10)):
+        # RI1 sprint: separate pass for up to 5 free Quest Refresh Cards (14107071) so refreshes
+        # never exhaust the accept loop below.
+        for _rc in range(5):
+            srv = _server_state() or srv
+            offers = [d for d in srv["offers"] if d["pos"] and can_do(d["name"])]
+            targets = [d["name"] for d in srv["offers"] if d["event"] in srv["targets"]]
+            pick = _choose(offers, targets)
+            if not (pick and pick["name"] not in targets and srv.get("targets")):
+                break
+            import lv100 as _lv100
+            info_today = S.latest("SC_DailyTask_InfoRet", since=S.day_start()) or {}
+            if "point" not in info_today or info_today["point"] >= 120 or _lv100.count(REFRESH_CARD) < 1:
+                break
+            _pst = _progress()
+            used_rc = _pst.get("target_refreshes", 0)
+            if used_rc >= 5 or not _free_refresh(bot):
+                break
+            _pst["target_refreshes"] = used_rc + 1
+            json.dump(_pst, open(PROGRESS, "w", encoding="utf-8"))
+            log.append(f"card refresh for Target Task ({used_rc + 1}/5, pts {info_today['point']}/120)")
         for _ in range(4):
             srv = _server_state() or srv
             offers = [d for d in srv["offers"] if d["pos"] and can_do(d["name"])]

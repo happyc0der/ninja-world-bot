@@ -150,22 +150,34 @@ SENDERS = {   # processor class -> [(callback name, its method)]
                         ("__nwOpenSpecialJade", "ProcessorGotoOpenJade"),
                         ("__nwOpenIllustrated", "ProcessorsShortcutsOnActivityIllustrated"),
                         # Wave I: open Ninja Bond window (auto-fetches SC_NinjaRelation_Get_Hero_Ret once loaded)
-                        ("__nwOpenNinjaBond", "ProcessorsShortcutsOnActivityNinjaRelation")],
-    # Spiritual Beast deploy/refresh/claim/silver-only wash (nwBeastWash hardcodes mode=0 in AS3)
+                        ("__nwOpenNinjaBond", "ProcessorsShortcutsOnActivityNinjaRelation"),
+                        # Wave K: open Ninja Talent window (auto-fetches SC_NinjaTalent_Info_Ret once loaded)
+                        ("__nwOpenNinjaTalent", "ProcessorsShortcutsOnActivityNinjaTalent")],
+    # Spiritual Beast deploy/refresh/claim/silver-only wash & devour (mode=0 hardcoded in AS3)
     "TPressorWindowTongLing": [("__nwBeastLoad", "PacketPerform_CS_TongLingReq"),
                                ("__nwBeastPut", "sendTongLingZhen"),
                                ("__nwBeastTake", "nwBeastTake"),
                                ("__nwBeastClaim", "nwBeastClaim"),
                                ("__nwBeastWash", "nwBeastWash"),
-                               ("__nwBeastWashConfirm", "nwBeastWashConfirm")],
+                               ("__nwBeastWashConfirm", "nwBeastWashConfirm"),
+                               ("__nwBeastDevour", "nwBeastDevour")],
     # Wave I: Tavern F2P Bond recruits (hard allowlist of 0-gold soul-only warrior IDs in AS3)
-    "TProcessorTavern": [("__nwTavernRecruit", "nwTavernRecruit")],
+    # Wave K: Tavern Mora direct silver-only start (mode=0) & free normal throw (0)
+    "TProcessorTavern": [("__nwTavernRecruit", "nwTavernRecruit"),
+                         ("__nwTavernMoraStart", "nwTavernMoraStart"),
+                         ("__nwTavernMoraThrow", "nwTavernMoraThrow")],
     # Wave I: Ninja Bond (hard AS3 1<=soulType<=4, NEVER 5=GoldCoin; UpdateHead null-guarded)
     "TProcessorNinjaRelationship": [("__nwNinjaBondInfo", "nwNinjaBondInfo"),
                                     ("__nwNinjaBondAddExp", "nwNinjaBondAddExp"),
                                     ("__nwCloseNinjaBond", "ProcessorWindowOnClose")],
+    # Wave K: Ninja Talent (FIsResourcesLoadCompleted guarded; op=1 requires 14111425 stone in AS3)
+    "TProcessorNinjaTalent": [("__nwTalentInfo", "nwTalentInfo"),
+                              ("__nwTalentRefresh", "nwTalentRefresh"),
+                              ("__nwTalentSet", "nwTalentSet")],
     # Wave I: Reincarnation (main starters 11100001..11100024 only; never Sophistication_Req)
-    "TProcessorNinJaPractice": [("__nwReincarnate", "nwReincarnate")],
+    # Wave K: Potency direct pill feed (hard AS3 pill allowlist 14107017..14107022; F_Last_Hero null-guarded)
+    "TProcessorNinJaPractice": [("__nwReincarnate", "nwReincarnate"),
+                                ("__nwPotencyAddExp", "nwPotencyAddExp")],
     # Wave I: Badge / Medal enchant & refine (FIsResourcesLoadCompleted + null-guard patched)
     "TProcessorMedal": [("__nwMedalUpgrade", "nwMedalUpgrade"),
                         ("__nwMedalRefine", "nwMedalRefine")],
@@ -242,7 +254,9 @@ SENDERS = {   # processor class -> [(callback name, its method)]
     # and nwAwakenSynth (added below)
     "TProcessorWindowManAwaken": [("__nwAwakenBag", "PACKETID_C2S_Awaken_Get_Bag_Info"),
                                   ("__nwAwakenSynth", "nwAwakenSynth"), ("__nwAwakenEquip", "nwAwakenEquip"),
-                                  ("__nwAwakenExchange", "PACKETID_C2S_Awaken_Exchange_Idolum_Info")],
+                                  ("__nwAwakenExchange", "PACKETID_C2S_Awaken_Exchange_Idolum_Info"),
+                                  ("__nwAwakenIdolumInfo", "nwAwakenIdolumInfo"),
+                                  ("__nwAwakenExplore", "nwAwakenExplore")],
     # Jades: nwJadeOn / nwJadeOff (added below), the Jade window's bag-jade and socket clicks
     # Synth (11-21): the client's own one-stack combine, PacketPerform_CS_JadeCombine(0, uid0, uid1,
     # count, 0) = CS_JadeCombine [u8 0][u32 uid0][u32 uid1][u16 count][u8 0]: count Lv.N+1 jades from
@@ -273,7 +287,10 @@ SENDERS = {   # processor class -> [(callback name, its method)]
                                ("__nwVaultTake", "nwVaultTake"),
                                ("__nwOrgUpgrade", "nwOrgUpgrade"),
                                ("__nwOrgTech", "nwOrgTech"),
-                               ("__nwGuildFruitPick", "nwGuildFruitPick")],
+                               ("__nwGuildFruitPick", "nwGuildFruitPick"),
+                               ("__nwOrgTreeShow", "PerformPacket_CS_Organization_ShowReq"),
+                               ("__nwOrgPickFruit", "nwOrgPickFruit"),
+                               ("__nwOrgInjectChakra", "nwOrgInjectChakra")],
     "TProcessorBackpack": [("__nwSellItem", "nwSellItem"), ("__nwDepotToBag", "nwDepotToBag"),
                            # Use (modules/useitems.py): silver/coupon cards, EXP scrolls on ninjas
                            ("__nwUseItem", "nwUseItem"), ("__nwUseExp", "nwUseExp"),
@@ -2457,10 +2474,374 @@ def _add_nw_emblem(abc):
             raise ValueError(f"{nm} fails the check: {errs[:3]}")
 
 
+def _add_nw_org_tree(abc):
+    """TProcessorOrganization.nwOrgPickFruit(idx:uint) (0..3 user fruits only, never 4=Guild Fruit)
+    and nwOrgInjectChakra(). Both reply handlers already guard FIsResourcesLoadCompleted."""
+    def m(op, short):
+        return _op_arg(abc, "TProcessorOrganization", "ProcessorPickFruitOnClick", op, short)
+    snet = m("getlex", "SNetworkCore")
+    cn = m("getlex", "CONST_NETWORK")
+    acq = m("callproperty", "PacketAcquire")
+    dat = m("getproperty", "Data")
+    wu = m("callpropvoid", "writeUnsignedInt")
+    tx = m("getproperty", "Transceiver")
+    send = m("callpropvoid", "PacketTransmit")
+    pkt_pick = m("getproperty", "PACKETID_CS_Organization_PickUserFruitReq")
+    pkt_add = _op_arg(abc, "TProcessorOrganization", "ProcessorPushChakraOnClick", "getproperty",
+                      "PACKETID_CS_Organization_AddExpReq")
+    u = abc.qname("", "uint")
+
+    code_pick, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushbyte", 0), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushbyte", 3), ("ifgt", "@bad"),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_pick),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_2",),
+        ("getproperty", dat), ("getlocal_1",), ("callpropvoid", wu, 1),
+        ("getlex", snet), ("getproperty", tx), ("getlocal_2",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorOrganization", "nwOrgPickFruit", [u], code_pick, max_stack=4,
+                        like="PerformPacket_CS_Organization_ShowReq")
+    abc.body_of[mi]["locals"] = 3
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwOrgPickFruit fails the check: {errs[:3]}")
+
+    code_add, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_add),
+        ("callproperty", acq, 1), ("setlocal_1",),
+        ("getlex", snet), ("getproperty", tx), ("getlocal_1",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi2 = abc.add_method("TProcessorOrganization", "nwOrgInjectChakra", [], code_add, max_stack=4,
+                         like="PerformPacket_CS_Organization_ShowReq")
+    abc.body_of[mi2]["locals"] = 2
+    errs = abcfile.check_body(abc, abc.body_of[mi2])
+    if errs:
+        raise ValueError(f"nwOrgInjectChakra fails the check: {errs[:3]}")
+
+
+def _add_nw_awaken_direct(abc):
+    """TProcessorWindowManAwaken.nwAwakenIdolumInfo() and nwAwakenExplore(tempId:uint).
+    Returns 4 if FProcessorWindowManAwakenPanel is null (open Awakening UI once).
+    HARD AS3 allowlist of the 16 zero-gold TAwakenExploration IDs (CostType 0 free/card, 1 silver)."""
+    def m(meth, op, short):
+        return _op_arg(abc, "TProcessorWindowManAwaken", meth, op, short)
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorWindowManAwaken"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    panel = m("PACKETID_S2C_Awaken_Get_Idolum_Info", "getproperty", "FProcessorWindowManAwakenPanel")
+    snet = m("olnySendPacket", "getlex", "SNetworkCore")
+    cn = m("olnySendPacket", "getlex", "CONST_NETWORK")
+    pkt_search = m("olnySendPacket", "getproperty", "PACKETID_C2S_Awaken_Search_Idolum_Info")
+    acq = m("olnySendPacket", "callproperty", "PacketAcquire")
+    dat = m("olnySendPacket", "getproperty", "Data")
+    wu = m("olnySendPacket", "callpropvoid", "writeUnsignedInt")
+    tx = m("olnySendPacket", "getproperty", "Transceiver")
+    send = m("olnySendPacket", "callpropvoid", "PacketTransmit")
+
+    code_i, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", panel), ("iftrue", "@ok"),
+        ("pushbyte", 4), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("callpropvoid", traits["PACKETID_C2S_Awaken_Get_Idolum_Info"], 0),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorWindowManAwaken", "nwAwakenIdolumInfo", [], code_i, max_stack=3,
+                        like="PACKETID_C2S_Awaken_Get_Bag_Info")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwAwakenIdolumInfo fails the check: {errs[:3]}")
+
+    allowed_ids = (
+        11100001, 11100002, 11100003, 11100004, 11100005,
+        11100006, 11100007, 11100008, 11100009, 11100010,
+        11300000, 11400000, 12300000, 12400000, 13300000, 13400000,
+    )
+    ops = [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", panel), ("iftrue", "@panel"),
+        ("pushbyte", 4), ("returnvalue",),
+        ("@panel",),
+    ]
+    for tid in allowed_ids:
+        ops += [("getlocal_1",), ("pushint", abc.int_const(tid)), ("ifeq", "@ok")]
+    ops += [
+        ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_search),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_2",),
+        ("getproperty", dat), ("getlocal_1",), ("callpropvoid", wu, 1),
+        ("getlex", snet), ("getproperty", tx), ("getlocal_2",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ]
+    code_e, _l = abcfile.assemble(ops)
+    u = abc.qname("", "uint")
+    mi2 = abc.add_method("TProcessorWindowManAwaken", "nwAwakenExplore", [u], code_e, max_stack=4,
+                         like="PACKETID_C2S_Awaken_Exchange_Idolum_Info")
+    abc.body_of[mi2]["locals"] = 3
+    errs = abcfile.check_body(abc, abc.body_of[mi2])
+    if errs:
+        raise ValueError(f"nwAwakenExplore fails the check: {errs[:3]}")
+
+
+def _add_nw_potency(abc):
+    """Patches TProcessorNinJaPractice.PerformPacket_SC_JinJaPractice_GetRewardOk to null-guard
+    F_Last_Hero (offsets 82..125) and adds nwPotencyAddExp(hero, uid0, uid1, qty, tpl).
+    HARD AS3 pill allowlist: 14107017..14107022 only; 1 <= qty <= 999."""
+    body = abc.body_of[abc.find_method("TProcessorNinJaPractice", "PerformPacket_SC_JinJaPractice_GetRewardOk")]
+    f_last = _op_arg(abc, "TProcessorNinJaPractice", "PerformPacket_SC_JinJaPractice_GetRewardOk",
+                     "getproperty", "F_Last_Hero")
+    guard, _l = abcfile.assemble([
+        ("getlocal_0",), ("getproperty", f_last), ("iftrue", "@has"),
+        ("jump", "@has"),
+        ("@has",),
+    ])
+    # Patch jump's s24 operand (last 3 bytes of guard) to skip offsets 82..125 to FUpdateHeroPower.
+    guard = bytearray(guard)
+    guard[-3:] = (43).to_bytes(3, "little", signed=True)
+    abcfile.insert_code(body, 82, bytes(guard))
+    body["max_stack"] = max(body["max_stack"], 3)
+    errs = abcfile.check_body(abc, body)
+    if errs:
+        raise ValueError(f"GetRewardOk F_Last_Hero patch fails the check: {errs[:3]}")
+
+    def m(op, short):
+        return _op_arg(abc, "TProcessorNinJaPractice", "GetReward", op, short)
+    snet = m("getlex", "SNetworkCore")
+    cn = m("getlex", "CONST_NETWORK")
+    pkt = m("getproperty", "PACKETID_CS_NinJaPractice_AddExp_Rep")
+    acq = m("callproperty", "PacketAcquire")
+    dat = m("getproperty", "Data")
+    wu = m("callpropvoid", "writeUnsignedInt")
+    ws = m("callpropvoid", "writeShort")
+    tx = m("getproperty", "Transceiver")
+    send = m("callpropvoid", "PacketTransmit")
+
+    ops = [("getlocal_0",), ("pushscope",)]
+    for tpl in (14107017, 14107018, 14107019, 14107020, 14107021, 14107022):
+        ops += [("getlocal", 5), ("pushint", abc.int_const(tpl)), ("ifeq", "@tplok")]
+    ops += [
+        ("pushbyte", 2), ("returnvalue",),
+        ("@tplok",),
+        ("getlocal", 4), ("pushbyte", 1), ("iflt", "@badqty"),
+        ("getlocal", 4), ("pushshort", 999), ("ifgt", "@badqty"),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt),
+        ("callproperty", acq, 1), ("dup",), ("setlocal", 6),
+        ("getproperty", dat), ("setlocal", 7),
+        ("getlocal", 7), ("getlocal_1",), ("callpropvoid", wu, 1),
+        ("getlocal", 7), ("pushbyte", 1), ("callpropvoid", ws, 1),
+        ("getlocal", 7), ("getlocal_2",), ("callpropvoid", wu, 1),
+        ("getlocal", 7), ("getlocal_3",), ("callpropvoid", wu, 1),
+        ("getlocal", 7), ("getlocal", 4), ("callpropvoid", wu, 1),
+        ("getlex", snet), ("getproperty", tx), ("getlocal", 6), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@badqty",), ("pushbyte", 3), ("returnvalue",),
+    ]
+    code, _l = abcfile.assemble(ops)
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorNinJaPractice", "nwPotencyAddExp", [u, u, u, u, u], code,
+                        max_stack=4, like="C_S_Emergence_Req")
+    abc.body_of[mi]["locals"] = 8
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwPotencyAddExp fails the check: {errs[:3]}")
+
+
+def _add_nw_ninja_talent(abc):
+    """TProcessorNinjaTalent.nwTalentInfo(), nwTalentRefresh(refreshId, pos, op), nwTalentSet(id, pos).
+    Guards FIsResourcesLoadCompleted (return 4). When op == 1 (Roll), reads the per-slot stone cost
+    from FWindowTalent.ConfigValue[pos - 1][2] and checks getInventoryById(14111425) >= need in AS3,
+    returning 5 if missing/insufficient (never falls back to gold)."""
+    loaded = _op_arg(abc, "TProcessorNinjaTalent", "Mount", "getlex", "FIsResourcesLoadCompleted")
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorNinjaTalent"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    fwin = _op_arg(abc, "TProcessorNinjaTalent", "PerformPacket_SC_NinjaTalent_Info_Ret", "getproperty",
+                   "FWindowTalent")
+    fcfg = _op_arg(abc, "TProcessorWindowNinjaTalent", "refreshCostnumText", "getproperty", "ConfigValue")
+    idx_mn = _op_arg(abc, "TProcessorWindowNinjaTalent", "refreshCostnumText", "getproperty", "[]")
+    plen = _op_arg(abc, "TProcessorNinJaPractice", "GetReward", "getproperty", "length")
+    i_t = abc.qname("", "int")
+
+    code_i, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_0",), ("callpropvoid", traits["PerformPacket_CS_NinjaTalent_Info_Req"], 0),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorNinjaTalent", "nwTalentInfo", [], code_i, max_stack=3,
+                        like="PerformPacket_CS_NinjaTalent_Info_Req")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwTalentInfo fails the check: {errs[:3]}")
+
+    code_r, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_2",), ("pushbyte", 1), ("iflt", "@bad"),
+        ("getlocal_2",), ("pushbyte", 4), ("ifgt", "@bad"),
+        ("getlocal_3",), ("pushbyte", 1), ("iflt", "@bad"),
+        ("getlocal_3",), ("pushbyte", 3), ("ifgt", "@bad"),
+        ("getlocal_3",), ("pushbyte", 1), ("ifne", "@go"),
+        # Read dynamic per-slot stone cost FWindowTalent.ConfigValue[pos - 1][2]
+        ("getlocal_0",), ("getproperty", fwin), ("dup",), ("iffalse", "@nostone_pop"),
+        ("getproperty", fcfg), ("dup",), ("iffalse", "@nostone_pop"),
+        ("dup",), ("getproperty", plen), ("getlocal_2",), ("iflt", "@nostone_pop"),
+        ("getlocal_2",), ("decrement",), ("getproperty", idx_mn), ("dup",), ("iffalse", "@nostone_pop"),
+        ("pushbyte", 2), ("getproperty", idx_mn),
+        ("convert_i",), ("dup",), ("pushbyte", 1), ("iflt", "@nostone_pop"),
+        ("setlocal", 4),
+        ("getlocal_0",), ("pushint", abc.int_const(14111425)),
+        ("callproperty", traits["getInventoryById"], 1),
+        ("getlocal", 4), ("ifnlt", "@go"),
+        ("pushbyte", 5), ("returnvalue",),
+        ("@nostone_pop",), ("pop",), ("pushbyte", 5), ("returnvalue",),
+        ("@go",),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",), ("getlocal_3",),
+        ("callpropvoid", traits["PerformPacket_CS_NinjaTalent_Refresh_Req"], 3),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ])
+    mi2 = abc.add_method("TProcessorNinjaTalent", "nwTalentRefresh", [i_t, i_t, i_t], code_r, max_stack=6,
+                         like="PerformPacket_CS_NinjaTalent_Refresh_Req")
+    abc.body_of[mi2]["locals"] = 5
+    errs = abcfile.check_body(abc, abc.body_of[mi2])
+    if errs:
+        raise ValueError(f"nwTalentRefresh fails the check: {errs[:3]}")
+
+    code_s, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_2",), ("pushbyte", 0), ("iflt", "@bad"),
+        ("getlocal_2",), ("pushbyte", 4), ("ifgt", "@bad"),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",),
+        ("callpropvoid", traits["PerformPacket_CS_NinjaTalent_Set_Req"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ])
+    mi3 = abc.add_method("TProcessorNinjaTalent", "nwTalentSet", [i_t, i_t], code_s, max_stack=4,
+                         like="PerformPacket_CS_NinjaTalent_Set_Req")
+    errs = abcfile.check_body(abc, abc.body_of[mi3])
+    if errs:
+        raise ValueError(f"nwTalentSet fails the check: {errs[:3]}")
+
+
+def _add_nw_beast_devour(abc):
+    """TPressorWindowTongLing.nwBeastDevour(dst0, dst1, src0, src1): sends CS_DevourBeast_Rep
+    with HARDCODED mode=0 (silver ONLY, never gold mode 1). Rejects dst==src (return 2)."""
+    def m(op, short):
+        return _op_arg(abc, "TPressorTongLingDevour", "OnSureDevour", op, short)
+    snet = m("getlex", "SNetworkCore")
+    cn = m("getlex", "CONST_NETWORK")
+    pkt = m("getproperty", "PACKETID_CS_DevourBeast_Rep")
+    acq = m("callproperty", "PacketAcquire")
+    dat = m("getproperty", "Data")
+    wu = m("callpropvoid", "writeUnsignedInt")
+    tx = m("getproperty", "Transceiver")
+    send = m("callpropvoid", "PacketTransmit")
+
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("getlocal_3",), ("ifne", "@ok"),
+        ("getlocal_2",), ("getlocal", 4), ("ifne", "@ok"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt),
+        ("callproperty", acq, 1), ("dup",), ("setlocal", 5),
+        ("getproperty", dat), ("setlocal", 6),
+        ("getlocal", 6), ("getlocal_1",), ("callpropvoid", wu, 1),
+        ("getlocal", 6), ("getlocal_2",), ("callpropvoid", wu, 1),
+        ("getlocal", 6), ("getlocal_3",), ("callpropvoid", wu, 1),
+        ("getlocal", 6), ("getlocal", 4), ("callpropvoid", wu, 1),
+        ("getlocal", 6), ("pushbyte", 0), ("callpropvoid", wu, 1),  # HARDCODED SILVER MODE=0
+        ("getlex", snet), ("getproperty", tx), ("getlocal", 5), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TPressorWindowTongLing", "nwBeastDevour", [u, u, u, u], code, max_stack=4,
+                        like="sendTongLingZhen")
+    abc.body_of[mi]["locals"] = 7
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwBeastDevour fails the check: {errs[:3]}")
+
+
+def _add_nw_tavern_mora(abc):
+    """TProcessorTavern.nwTavernMoraStart(gradeId:int) and nwTavernMoraThrow().
+    Guards FIsResourcesLoadCompleted (return 4). Hardcodes MoraBtnType_Noraml=0 (silver) and
+    CS_TavernNormalMoraReq byte=0 (free normal throw, never 1=paid WIN).
+    Allowlists ONLY verified normal-wine TTavernGrade IDs: 30130002 (Lv50), 30130003 (Lv70), 30130004 (Lv80)."""
+    loaded = _op_arg(abc, "TProcessorTavern", "Mount", "getlex", "FIsResourcesLoadCompleted")
+    def mh(op, short):
+        return _op_arg(abc, "TProcessorWindowTavernHeroList", "OnMoraBtnClick", op, short)
+    snet = mh("getlex", "SNetworkCore")
+    cn = mh("getlex", "CONST_NETWORK")
+    pkt_start = mh("getproperty", "PACKETID_CS_TavernMoraReq")
+    pkt_throw = _op_arg(abc, "TProcessorWindowTavernMora", "OnMoraClick", "getproperty",
+                        "PACKETID_CS_TavernNormalMoraReq")
+    acq = mh("callproperty", "PacketAcquire")
+    dat = mh("getproperty", "Data")
+    wb = mh("callpropvoid", "writeByte")
+    wi = mh("callpropvoid", "writeInt")
+    tx = mh("getproperty", "Transceiver")
+    send = mh("callpropvoid", "PacketTransmit")
+
+    ops = [
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+    ]
+    for gid in (30130002, 30130003, 30130004):
+        ops += [("getlocal_1",), ("pushint", abc.int_const(gid)), ("ifeq", "@ok")]
+    ops += [
+        ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_start),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_2",),
+        ("getproperty", dat), ("dup",),
+        ("pushbyte", 0), ("callpropvoid", wb, 1),    # HARDCODED MoraBtnType_Noraml=0
+        ("getlocal_1",), ("callpropvoid", wi, 1),
+        ("getlex", snet), ("getproperty", tx), ("getlocal_2",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ]
+    code_s, _l = abcfile.assemble(ops)
+    i_t = abc.qname("", "int")
+    mi = abc.add_method("TProcessorTavern", "nwTavernMoraStart", [i_t], code_s, max_stack=5,
+                        like="ProcessorOnRecruitClick")
+    abc.body_of[mi]["locals"] = 3
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwTavernMoraStart fails the check: {errs[:3]}")
+
+    code_t, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_throw),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_1",),
+        ("getproperty", dat), ("pushbyte", 0), ("callpropvoid", wb, 1),  # HARDCODED normal throw=0
+        ("getlex", snet), ("getproperty", tx), ("getlocal_1",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi2 = abc.add_method("TProcessorTavern", "nwTavernMoraThrow", [], code_t, max_stack=4,
+                         like="ProcessorOnRecruitClick")
+    abc.body_of[mi2]["locals"] = 2
+    errs = abcfile.check_body(abc, abc.body_of[mi2])
+    if errs:
+        raise ValueError(f"nwTavernMoraThrow fails the check: {errs[:3]}")
+
+
 NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add_nw_mail_receive, _add_nw_mail_read, _add_nw_orange, _add_nw_kage, _add_nw_res, _add_nw_mem, _add_nw_star, _add_nw_fortify, _add_nw_enter_stage, _add_nw_daily_finish, _add_nw_daily_accept, _add_nw_swpn_enhance, _add_nw_bag,
                _add_nw_smithy, _add_nw_use, _add_nw_ramen, _add_nw_worldmatch_buy, _add_nw_kingwar_buy, _add_nw_enchant,
                _add_nw_friend_add, _add_nw_friend_add_by_name, _add_nw_recruit, _add_nw_shops, _add_nw_awaken, _add_nw_enlist, _add_nw_vault_take, _add_nw_org_upgrade, _add_nw_org_tech, _add_nw_guild_fruit_pick, _add_nw_pet_train_soul, _add_nw_awaken_equip, _add_nw_jade,
-               _add_nw_beast_take, _add_nw_beast_claim, _add_nw_beast_wash, _add_nw_tavern_recruit, _add_nw_ninja_bond, _add_nw_reincarnate, _add_nw_medal, _add_nw_emblem, _add_nw_daily_retrieve, _add_nw_protagonist, _add_nw_wing, _add_nw_illustrated]
+               _add_nw_beast_take, _add_nw_beast_claim, _add_nw_beast_wash, _add_nw_tavern_recruit, _add_nw_ninja_bond, _add_nw_reincarnate, _add_nw_medal, _add_nw_emblem, _add_nw_daily_retrieve, _add_nw_protagonist, _add_nw_wing, _add_nw_illustrated,
+               _add_nw_org_tree, _add_nw_awaken_direct, _add_nw_potency, _add_nw_ninja_talent, _add_nw_beast_devour, _add_nw_tavern_mora]
 # No generic sender, ever: 10-23 a forge (nwSend, any packet id and payload) was added by another
 # agent, probed the server with edited packets and spent 50 gold + 5 coupons. Removed 10-25.
 
@@ -4777,6 +5158,24 @@ DECODERS.update({
     "SC_NijiaStar_NijiaSoulUpdate": lambda r: dict(souls=[r.u32() for _ in range(8)]),
     "SC_NijiaStar_LevelUpRet": lambda r: _error_or(r.u32(), done=True),
     "SC_Sign_Load": lambda r: (lambda w: dict(points=w[3], words=w))([r.u32() for _ in range(4)]),
+    # Wave K: Ninja Talent, Beast Devour, Tavern Mora
+    "SC_NinjaTalent_Info_Ret": lambda r: dict(
+        cur_id=r.i32(), cur_exp=r.i32(), cur_hero=r.u32(),
+        slots=[r.u32() for _ in range(r.i16())], pending=[r.u32() for _ in range(r.i16())]),
+    "SC_NinjaTalent_Refresh_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, id=r.u32(), pos=r.u32(), op=r.u32()))(r.i32()),
+    "SC_NinjaTalent_Set_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, cur_hero=r.u32()))(r.i32()),
+    "SC_DevourBeast_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, dst=(r.u32(), r.u32()), src=(r.u32(), r.u32()), flag=r.u32(),
+        wash=[(r.u32(), r.u32()) for _ in range(r.u16())],
+        cur_exp=r.u32() if len(r.b) - r.p >= 4 else 0,
+        level=r.u32() if len(r.b) - r.p >= 4 else 0))(r.u32()),
+    "SC_TavernMoraRet": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, mora_type=r.u8(),
+        heroes=[dict(hero=r.u32(), win=bool(r.u8()), return_money=r.u32()) for _ in range(r.u16())]))(r.u32()),
+    "SC_TavernNormalMoraRet": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, hero=r.u32(), win=bool(r.u8()), return_money=r.u32()))(r.u32()),
 })
 
 

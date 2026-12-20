@@ -75,6 +75,18 @@ class Stop(Exception):
     pass
 
 
+def ready(bot):
+    if not statehook.live():
+        return False
+    if swap_plan():
+        return True
+    ps, lv = pieces()
+    if not ps or not lv:
+        return False
+    have = jades.bag_templates() or {}
+    return bool(accplan.plan(ps, have, lv))
+
+
 def pieces():
     """(worn accessories of the fielded ninjas with their role weights, main level), from the tap."""
     st = jades.state()                            # the fielded ninjas only, with their weights
