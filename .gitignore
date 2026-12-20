@@ -1,0 +1,53 @@
+.venv/
+__pycache__/
+# Screenshots can show the account email in the page header; keep them local.
+shots/
+rec/
+rec_learn/
+logs/
+state.json
+.game.lock
+
+# Local user configuration & credentials (never commit)
+config.json
+login.json
+.env
+.claude/
+.ruff_cache/
+
+# Per-account local overrides
+data/*.local.json
+
+# Runtime state, stop-flags, caches & learned outputs
+data/*_state.json
+data/*_stopped
+data/state.db*
+data/equipped.json
+data/janken.csv
+data/items_url.txt
+data/quiz_level.json
+data/quiz_tries.json
+data/quiz_llm.json
+data/quiz/pending/
+data/fortify_caps.json
+data/fortify_order.json
+data/samsara_diffs.json
+data/sell_candidates.json
+data/dailytask_seen.json
+data/dailytask_ids.json
+data/dailytask_progress.json
+data/bag_refused.json
+data/dial_calib.json
+data/guildcamp_buildings_refused.json
+data/health_override.json
+data/hero_advances.json
+data/hokage_look.json
+data/jades_layout.json
+data/kaguya_trial.json
+data/losttower_walls.json
+data/namehall_policy.json
+data/ninjastars_look.json
+data/ninjastars_stars.json
+data/stage_cities.json
+data/janken_opp/
+data/cdk_results/

@@ -1,0 +1,506 @@
+{
+ "_about": "Difficulty ladders from the game database 01000000.bin (experiments/progression_data.py). trials: TSingle id -> name, mode (normal = 'simple'), level, prev (Hard needs Normal cleared), power (RecommendForce, compared with our PVE Battle Points). crusade: TLeagueMapPve plan id -> name, mode, level (unlock), recommended_level, exp and silver per battle won. kages: TSevenHeroArmy stage -> name, kage group, prev stage, boss, level. losttower: tower index -> name, level, stages. See docs/progression.md.",
+ "trials": {
+  "15200001": {
+   "name": "Genin's Trial",
+   "trial": 15110001,
+   "mode": "normal",
+   "level": 30,
+   "prev": 0,
+   "power": 15300
+  },
+  "15200002": {
+   "name": "Genin's Trial",
+   "trial": 15110001,
+   "mode": "hard",
+   "level": 30,
+   "prev": 15200001,
+   "power": 28700
+  },
+  "15200003": {
+   "name": "Akatsuki's Trial",
+   "trial": 15110002,
+   "mode": "normal",
+   "level": 50,
+   "prev": 0,
+   "power": 60000
+  },
+  "15200004": {
+   "name": "Akatsuki's Trial",
+   "trial": 15110002,
+   "mode": "hard",
+   "level": 50,
+   "prev": 15200003,
+   "power": 93720
+  },
+  "15200005": {
+   "name": "Kage's Trial",
+   "trial": 15110003,
+   "mode": "normal",
+   "level": 70,
+   "prev": 0,
+   "power": 151200
+  },
+  "15200006": {
+   "name": "Kage's Trial",
+   "trial": 15110003,
+   "mode": "hard",
+   "level": 70,
+   "prev": 15200005,
+   "power": 176400
+  },
+  "15200007": {
+   "name": "Warlord's Trial",
+   "trial": 15110004,
+   "mode": "normal",
+   "level": 80,
+   "prev": 0,
+   "power": 221520
+  },
+  "15200008": {
+   "name": "Warlord's Trial",
+   "trial": 15110004,
+   "mode": "hard",
+   "level": 80,
+   "prev": 15200007,
+   "power": 262800
+  },
+  "15200009": {
+   "name": "God's Trial",
+   "trial": 15110005,
+   "mode": "normal",
+   "level": 90,
+   "prev": 0,
+   "power": 356880
+  },
+  "15200010": {
+   "name": "God's Trial",
+   "trial": 15110005,
+   "mode": "hard",
+   "level": 90,
+   "prev": 15200009,
+   "power": 557280
+  },
+  "15200011": {
+   "name": "Samsara Trial",
+   "trial": 15110006,
+   "mode": "normal",
+   "level": 100,
+   "prev": 0,
+   "power": 490680
+  },
+  "15200012": {
+   "name": "Samsara Trial",
+   "trial": 15110006,
+   "mode": "hard",
+   "level": 100,
+   "prev": 15200011,
+   "power": 726120
+  },
+  "15200013": {
+   "name": "Mentor's Trial",
+   "trial": 15110007,
+   "mode": "normal",
+   "level": 110,
+   "prev": 0,
+   "power": 745200
+  },
+  "15200014": {
+   "name": "Mentor's Trial",
+   "trial": 15110007,
+   "mode": "hard",
+   "level": 110,
+   "prev": 15200013,
+   "power": 1136400
+  },
+  "15200015": {
+   "name": "Reanimation Trial",
+   "trial": 15110008,
+   "mode": "normal",
+   "level": 120,
+   "prev": 0,
+   "power": 1132680
+  },
+  "15200016": {
+   "name": "Reanimation Trial",
+   "trial": 15110008,
+   "mode": "hard",
+   "level": 120,
+   "prev": 15200015,
+   "power": 2354880
+  },
+  "15200017": {
+   "name": "Trial of the Nine Tails",
+   "trial": 15110009,
+   "mode": "normal",
+   "level": 130,
+   "prev": 0,
+   "power": 1946160
+  },
+  "15200018": {
+   "name": "Trial of the Nine Tails",
+   "trial": 15110009,
+   "mode": "hard",
+   "level": 130,
+   "prev": 15200017,
+   "power": 4200000
+  }
+ },
+ "crusade": {
+  "16100101": {
+   "name": "Konoha Destruction Plan",
+   "mode": "normal",
+   "level": 40,
+   "recommended_level": 40,
+   "exp": 100000,
+   "silver": 100000
+  },
+  "16100102": {
+   "name": "Konoha Destruction Plan",
+   "mode": "hard",
+   "level": 40,
+   "recommended_level": 50,
+   "exp": 150000,
+   "silver": 150000
+  },
+  "16100201": {
+   "name": "Battle of Valley of The End",
+   "mode": "normal",
+   "level": 60,
+   "recommended_level": 60,
+   "exp": 200000,
+   "silver": 200000
+  },
+  "16100202": {
+   "name": "Battle of Valley of The End",
+   "mode": "hard",
+   "level": 60,
+   "recommended_level": 70,
+   "exp": 250000,
+   "silver": 250000
+  },
+  "16100301": {
+   "name": "One-tail Capture Plan",
+   "mode": "normal",
+   "level": 80,
+   "recommended_level": 80,
+   "exp": 300000,
+   "silver": 300000
+  },
+  "16100302": {
+   "name": "One-tail Capture Plan",
+   "mode": "hard",
+   "level": 80,
+   "recommended_level": 90,
+   "exp": 350000,
+   "silver": 350000
+  },
+  "16100401": {
+   "name": "Against Akatsuki",
+   "mode": "normal",
+   "level": 100,
+   "recommended_level": 100,
+   "exp": 400000,
+   "silver": 400000
+  },
+  "16100402": {
+   "name": "Against Akatsuki",
+   "mode": "hard",
+   "level": 100,
+   "recommended_level": 110,
+   "exp": 450000,
+   "silver": 450000
+  },
+  "16100501": {
+   "name": "Battle of Thunder Gorge",
+   "mode": "normal",
+   "level": 120,
+   "recommended_level": 120,
+   "exp": 500000,
+   "silver": 500000
+  },
+  "16100502": {
+   "name": "Battle of Thunder Gorge",
+   "mode": "hard",
+   "level": 120,
+   "recommended_level": 130,
+   "exp": 550000,
+   "silver": 550000
+  },
+  "16100601": {
+   "name": "The Five Kage Summit",
+   "mode": "normal",
+   "level": 140,
+   "recommended_level": 140,
+   "exp": 600000,
+   "silver": 600000
+  },
+  "16100602": {
+   "name": "The Five Kage Summit",
+   "mode": "hard",
+   "level": 140,
+   "recommended_level": 145,
+   "exp": 650000,
+   "silver": 650000
+  }
+ },
+ "kages": {
+  "82000001": {
+   "name": "Sand Vanguard",
+   "kage": 82100001,
+   "prev": 0,
+   "boss": false,
+   "level": 70
+  },
+  "82000002": {
+   "name": "Sand Elite",
+   "kage": 82100001,
+   "prev": 82000001,
+   "boss": false,
+   "level": 70
+  },
+  "82000003": {
+   "name": "Kazekage",
+   "kage": 82100001,
+   "prev": 82000002,
+   "boss": true,
+   "level": 70
+  },
+  "82000004": {
+   "name": "Kirigakure Vanguard",
+   "kage": 82100002,
+   "prev": 82000003,
+   "boss": false,
+   "level": 70
+  },
+  "82000005": {
+   "name": "Kirigakure Elite",
+   "kage": 82100002,
+   "prev": 82000004,
+   "boss": false,
+   "level": 70
+  },
+  "82000006": {
+   "name": "Mizukage",
+   "kage": 82100002,
+   "prev": 82000005,
+   "boss": true,
+   "level": 70
+  },
+  "82000007": {
+   "name": "Iwagakure Vanguard",
+   "kage": 82100003,
+   "prev": 82000006,
+   "boss": false,
+   "level": 70
+  },
+  "82000008": {
+   "name": "Iwagakure Elite",
+   "kage": 82100003,
+   "prev": 82000007,
+   "boss": false,
+   "level": 70
+  },
+  "82000009": {
+   "name": "Tsuchikage",
+   "kage": 82100003,
+   "prev": 82000008,
+   "boss": true,
+   "level": 70
+  },
+  "82000010": {
+   "name": "Kumogakure Vanguard",
+   "kage": 82100004,
+   "prev": 82000009,
+   "boss": false,
+   "level": 70
+  },
+  "82000011": {
+   "name": "Kumogakure Elite",
+   "kage": 82100004,
+   "prev": 82000010,
+   "boss": false,
+   "level": 70
+  },
+  "82000012": {
+   "name": "Raikage",
+   "kage": 82100004,
+   "prev": 82000011,
+   "boss": true,
+   "level": 70
+  },
+  "82000013": {
+   "name": "Konoha Vanguard",
+   "kage": 82100005,
+   "prev": 82000012,
+   "boss": false,
+   "level": 70
+  },
+  "82000014": {
+   "name": "Konoha Elite",
+   "kage": 82100005,
+   "prev": 82000013,
+   "boss": false,
+   "level": 70
+  },
+  "82000015": {
+   "name": "Hokage",
+   "kage": 82100005,
+   "prev": 82000014,
+   "boss": true,
+   "level": 70
+  },
+  "82000016": {
+   "name": "Vanguard Protector",
+   "kage": 82100006,
+   "prev": 82000015,
+   "boss": false,
+   "level": 70
+  },
+  "82000017": {
+   "name": "Elite Protector",
+   "kage": 82100006,
+   "prev": 82000016,
+   "boss": false,
+   "level": 70
+  },
+  "82000018": {
+   "name": "4th Hokage",
+   "kage": 82100006,
+   "prev": 82000017,
+   "boss": true,
+   "level": 70
+  },
+  "82000019": {
+   "name": "Wood Vanguard",
+   "kage": 82100007,
+   "prev": 82000018,
+   "boss": false,
+   "level": 70
+  },
+  "82000020": {
+   "name": "Wood Elite",
+   "kage": 82100007,
+   "prev": 82000019,
+   "boss": false,
+   "level": 70
+  },
+  "82000021": {
+   "name": "1st Hokage",
+   "kage": 82100007,
+   "prev": 82000020,
+   "boss": true,
+   "level": 70
+  },
+  "82000022": {
+   "name": "Iwagakure Vanguard",
+   "kage": 82100008,
+   "prev": 82000021,
+   "boss": false,
+   "level": 1001
+  },
+  "82000023": {
+   "name": "Iwagakure Elite",
+   "kage": 82100008,
+   "prev": 82000022,
+   "boss": false,
+   "level": 1001
+  },
+  "82000024": {
+   "name": "2nd Tsuchikage",
+   "kage": 82100008,
+   "prev": 82000023,
+   "boss": true,
+   "level": 1001
+  },
+  "82000025": {
+   "name": "Wood Vanguard",
+   "kage": 82100009,
+   "prev": 82000024,
+   "boss": false,
+   "level": 1001
+  },
+  "82000026": {
+   "name": "Wood Vanguard Army",
+   "kage": 82100009,
+   "prev": 82000025,
+   "boss": false,
+   "level": 1001
+  },
+  "82000027": {
+   "name": "6th Hokage",
+   "kage": 82100009,
+   "prev": 82000026,
+   "boss": true,
+   "level": 1001
+  },
+  "82000028": {
+   "name": "Wood Vanguard",
+   "kage": 82100010,
+   "prev": 82000027,
+   "boss": false,
+   "level": 1001
+  },
+  "82000029": {
+   "name": "Wood Vanguard Army",
+   "kage": 82100010,
+   "prev": 82000028,
+   "boss": false,
+   "level": 1001
+  },
+  "82000030": {
+   "name": "7th Hokage",
+   "kage": 82100010,
+   "prev": 82000029,
+   "boss": true,
+   "level": 1001
+  }
+ },
+ "losttower": {
+  "1": {
+   "name": "Lotus Land",
+   "level": 75,
+   "stages": 30
+  },
+  "2": {
+   "name": "Ice Mirage",
+   "level": 85,
+   "stages": 30
+  },
+  "3": {
+   "name": "Ghostdom",
+   "level": 95,
+   "stages": 30
+  },
+  "4": {
+   "name": "Sand Binding Land",
+   "level": 105,
+   "stages": 30
+  },
+  "5": {
+   "name": "Nirvana Ruins",
+   "level": 115,
+   "stages": 30
+  },
+  "6": {
+   "name": "Sacred Realm",
+   "level": 125,
+   "stages": 30
+  },
+  "7": {
+   "name": "Land of Hermits",
+   "level": 1001,
+   "stages": 30
+  },
+  "8": {
+   "name": "Land of Oracles",
+   "level": 2001,
+   "stages": 30
+  },
+  "9": {
+   "name": "Land of Edox",
+   "level": 3001,
+   "stages": 30
+  }
+ }
+}

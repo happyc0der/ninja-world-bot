@@ -1,0 +1,45 @@
+{
+  "server": {
+    "base_url": "https://www.plaync100.net",
+    "server_id": null,
+    "psrc": null,
+    "timezone": "America/New_York"
+  },
+  "account": {
+    "character_name": null
+  },
+  "client": {
+    "cdp_port": 9333,
+    "shortcut_path": null,
+    "mute_audio": true,
+    "auto_login_creds_path": "~/.ninjaworldbot/login.json"
+  },
+  "safety": {
+    "always_idle": true,
+    "never_yield": false,
+    "game_click_grace": 20,
+    "coupons_daily_double_reward": 6,
+    "coupon_shop_enabled": false,
+    "coupon_shop_reserve": 1000
+  },
+  "resources": {
+    "chakra_daily_target": 20,
+    "chakra_silver_floor": 50000000,
+    "beastwash_silver_floor": 450000000,
+    "eightgates_max_guide_cost": 5000000,
+    "max_friends": 40,
+    "health_reload_mb": 900,
+    "health_freshen_mb": 600
+  },
+  "plans": {
+    "useitems_lv110_order": [],
+    "useitems_ri1_priority": [],
+    "prep_proof_threshold": 550,
+    "awaken_guard_hero_ids": null
+  },
+  "integrations": {
+    "notifications_enabled": true,
+    "quiz_ollama_url": null,
+    "quiz_ollama_model": "gemma4:12b"
+  }
+}

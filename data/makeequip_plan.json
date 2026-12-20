@@ -1,0 +1,80 @@
+{
+ "_about": "Default Make Equip plan (copy to data/makeequip_plan.local.json to customize). '$main' expands to the main character (row 0); '$team' expands to all fielded formation ninjas in row order. Pieces are made only when the main bag holds ALL materials at once, Inherit moves fortify/jades, and any Battle Points drop halts the module.",
+ "sets": [
+  "$team"
+ ],
+ "weapon_of": {
+  "1": 14200151,
+  "2": 14200152,
+  "3": 14200153
+ },
+ "armor": [
+  14200154,
+  14200155,
+  14200156,
+  14200157,
+  14200158
+ ],
+ "hunting": {
+  "min_level": 100,
+  "weapon_of": {},
+  "armor": [
+   14200187,
+   14200188
+  ]
+ },
+ "sets_hunting": [
+  "$team"
+ ],
+ "hunting_4pc": {
+  "label": "Hunting Soul 4pc",
+  "min_level": 100,
+  "weapon_of": {},
+  "armor": [
+   14200185,
+   14200186
+  ],
+  "sets": [
+   "$main"
+  ]
+ },
+ "purple_flame": {
+  "label": "Purple Flame",
+  "min_level": 110,
+  "weapon_of": {},
+  "armor": [
+   14200217,
+   14200218
+  ],
+  "sets": [
+   "$team"
+  ],
+  "min_spars_per_piece": 170
+ },
+ "demonic_4pc": {
+  "label": "Demonic 4pc",
+  "min_level": 120,
+  "weapon_of": {},
+  "armor": [
+   14200245,
+   14200246
+  ],
+  "sets": [
+   "$main"
+  ],
+  "min_spars_per_piece": 0
+ },
+ "demonic": {
+  "label": "Demonic",
+  "min_level": 120,
+  "weapon_of": {},
+  "armor": [
+   14200247,
+   14200248
+  ],
+  "sets": [
+   "$team"
+  ],
+  "min_spars_per_piece": 340
+ }
+}

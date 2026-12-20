@@ -1,0 +1,4 @@
+{
+ "_about": "formationplan.py: copy to data/formation_plan.local.json to list bench ninjas fed alongside the formation until ready to swap in (e.g. {\"next\": [{\"name\": \"Pain\", \"replaces\": \"Gossip Neji\"}]}).",
+ "next": []
+}

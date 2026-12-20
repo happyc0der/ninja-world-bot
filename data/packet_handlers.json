@@ -1,0 +1,2864 @@
+{
+"CS_CrossServerWar_EliteExchangeRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_EliteExchangeRet"
+],
+"KickErrorCodeRet": [
+"TProcessorGameRoot.PacketPerform_ProcessorLobby",
+"TProcessorLobby.PacketPerform_SC_KickErrorCode"
+],
+"S2C_DaShiDianShu": [
+"TProcessorMasterRoadOld.S_c"
+],
+"SC_Accessory_Change_Req": [
+"TProcessorWindowAccessoryMain.Accessory_Change_Back"
+],
+"SC_Accessory_Intensity_Req": [
+"TProcessorWindowAccessoryMain.Accessory_Intensity_Back"
+],
+"SC_Accessory_LingZhu_Req": [
+"TProcessorWindowAccessoryMain.Accessory_LingZhu_Back"
+],
+"SC_AccountLock_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Account_CharBaseAttributeRet": [
+"TProcessorAccount.PacketPerform_SC_CharBaseAttributeRet"
+],
+"SC_Account_CharBaseInfoUpdate": [
+"TProcessorAccount.PacketPerform_SC_CharBaseInfoUpdate"
+],
+"SC_Account_CharForbiddenNtf": [
+"TProcessorAccount.PacketPerform_SC_CharForbiddenNtf"
+],
+"SC_Account_CharInfoNtf": [
+"TProcessorAccount.PacketPerform_SC_CharInfoNtf"
+],
+"SC_Account_CharUpgradeNtf": [
+"TProcessorAccount.PacketPerform_SC_CharUpgradeNtf"
+],
+"SC_Account_HeroEquipInfoNtf": [
+"TProcessorAccount.PacketPerform_SC_HeroEquipInfoNtf"
+],
+"SC_Account_MainHeroSkillInfoNtf": [
+"TProcessorAccount.PacketPerform_SC_MainHeroSkillInfoNtf"
+],
+"SC_Account_UserFightVauleRet": [
+"TProcessorAccount.PacketPerform_SC_UserFightVauleRet"
+],
+"SC_ActivityA_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ActivityB_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ActivityTask_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_ActivityTask_LoadInfoRet"
+],
+"SC_ActivityThird_LoadLogRet": [
+"TProcessorActivityManager.PerformPacket_SC_ActivityThird_LoadInfoRet"
+],
+"SC_Activity_ActivityNotify": [
+"TProcessorActivityData.PacketPerform_SC_ActivityNotify"
+],
+"SC_Activity_ActivityStatusRet": [
+"TProcessorActivityData.PacketPerform_SC_ActivieStatusRet"
+],
+"SC_Activity_ArenaRet": [
+"TProcessorLobby.PacketPerform_ActivityInner",
+"TProcessorWonderfulActivity.PerformPacket_SC_ArenaRet"
+],
+"SC_Activity_GlobelDataRet": [
+"TProcessorLobby.PacketPerform_ActivityInner",
+"TProcessorWonderfulActivity.PerformPacket_SC_GlobeDataRet"
+],
+"SC_Activity_LoadActivityInfoRet": [
+"TProcessorActivityData.PacketPerform_SC_LoadActiviesInfoRet"
+],
+"SC_Activity_PowerRankRet": [
+"TProcessorLobby.PacketPerform_ActivityInner",
+"TProcessorWonderfulActivity.PerformPacket_SC_PowerRankRet"
+],
+"SC_Activity_PowerRet": [
+"TProcessorLobby.PacketPerform_ActivityInner",
+"TProcessorWonderfulActivity.PerformPacket_SC_PowerRet"
+],
+"SC_Activity_ReceiveAwardsRet": [
+"TProcessorLobby.PacketPerform_Activity",
+"TProcessorActivityData.PacketPerform_SC_ReceiveAwardsRet"
+],
+"SC_Activity_RechageRankRet": [
+"TProcessorLobby.PacketPerform_ActivityInner",
+"TProcessorWonderfulActivity.PerformPacket_SC_NotifyPayRank"
+],
+"SC_AddSoul_CommonRet": [
+"TProcessorWindowAddSoul.ProcessorOnCommonRet"
+],
+"SC_AddSoul_LoadInfoRet": [
+"TProcessorWindowAddSoul.ProcessorOnLoadInfoRet"
+],
+"SC_AlchemyStudio_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_AllActivity_Ret": [
+"TProcessorActivityManager.PerformPacket_SC_AllActivityRet"
+],
+"SC_AncientTreasure_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_AnimalSeall_Apply_Ret": [
+"TProcessorFightPetCopy.SC_apply"
+],
+"SC_AnimalSeall_BossFire_Ret": [
+"TProcessorFightPetCopy.FightingMonsterRet"
+],
+"SC_AnimalSeall_BossKill_Ret": [
+"TProcessorFightPetCopy.GameOver"
+],
+"SC_AnimalSeall_BossState_Ret": [
+"TProcessorFightPetCopy.MonsterInfo"
+],
+"SC_AnimalSeall_BuyLife_Ret": [
+"TProcessorFightPetCopy.ResurrectionRet"
+],
+"SC_AnimalSeall_HurtTop_Ret": [
+"TProcessorFightPetCopy.RankRet"
+],
+"SC_AnimalSeall_Inspire_Ret": [
+"TProcessorFightPetCopy.InspireRet"
+],
+"SC_AnimalSeall_Open_Ret7": [
+"TProcessorFightPetCopy.Open_Ret"
+],
+"SC_AnimalSeall_PeopleCount_Ret": [
+"TProcessorFightPetCopy.PlayerCount"
+],
+"SC_AnimalSeall_Revive_Ret": [
+"TProcessorFightPetCopy.OnIsDie"
+],
+"SC_AnimalSeall_RoleCoin_Ret": [
+"TProcessorFightPetCopy.RoleCoin_Ret"
+],
+"SC_AnimalSeall_SealPanel_Ret": [
+"TProcessorFightPetCopy.SC_Animal"
+],
+"SC_AprilActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_AprilActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Arena_AddOrder_Ret": [
+"TProcessorArena.PacketPerform_SC_AddOrder_Ret"
+],
+"SC_Arena_BigFish_Ret": [
+"TProcessorArena.PacketPerform_SC_BigFish_Ret"
+],
+"SC_Arena_ColdTime_Ret": [
+"TProcessorArena.PacketPerform_SC_ColdTime"
+],
+"SC_Arena_Faster_Ret": [
+"TProcessorArena.PacketPerform_SC_Faster_Ret"
+],
+"SC_Arena_FightOk": [
+"TProcessorArena.PacketPerform_SC_FightOk"
+],
+"SC_Arena_Fight_Ret": [
+"TProcessorArena.PacketPerform_SC_Fight_Ret"
+],
+"SC_Arena_GetReward_Ret": [
+"TProcessorArena.PacketPerform_SC_GetReward_Ret"
+],
+"SC_Arena_Look_Ret": [
+"TProcessorArena.PacketPerform_SC_Look_Ret"
+],
+"SC_Arena_Update": [
+"TProcessorArena.PacketPerform_SC_Update"
+],
+"SC_AugustActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_AugustActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Automate_OperateRet": [
+"TProcessorAutoHangUp.PerformPacket_SC_OperateRet"
+],
+"SC_Automate_StatusRet": [
+"TProcessorAutoHangUp.PerformPacket_SC_StatusRet"
+],
+"SC_Automate_StatusUpdate": [
+"TProcessorAutoHangUp.PerformPacket_SC_StatusUpdate"
+],
+"SC_AwakeSkill_Ret": [
+"TProcessorGameRoot.PacketPerform_ProcessorLobby",
+"TProcessorLobby.PacketPerform_ProcessorAwakeSkill",
+"TProcessorNinJaPractice.PerformPacket_SC_AwakeSkill_Ret"
+],
+"SC_Backpack_DepotToBag": [
+"TProcessorBackpack.PerformPacket_SC_DepotToBag"
+],
+"SC_Backpack_InventoryExpire": [
+"TProcessorBackpack.PerformPacket_SC_InventoryExpire"
+],
+"SC_Backpack_InventoryNtf": [
+"TProcessorBackpack.PerformPacket_SC_InventoryNtf"
+],
+"SC_Backpack_LoadBagResult": [
+"TProcessorBackpack.PerformPacket_SC_LoadBagResult"
+],
+"SC_Backpack_MergeBagItem_Ret": [
+"TProcessorBackpack.PerformPacket_SC_MergeBagItem"
+],
+"SC_Backpack_ReduceThings": [
+"TProcessorBackpack.PerformPacket_SC_ReduceThings"
+],
+"SC_Backpack_SellItem": [
+"TProcessorBackpack.PerformPacket_SC_SellItem"
+],
+"SC_Backpack_SendThings": [
+"TProcessorBackpack.PerformPacket_SC_SendThings"
+],
+"SC_Backpack_UseAppliance": [
+"TProcessorBackpack.PerformPacket_SC_UseAppliance"
+],
+"SC_BaseActive_LoadRankLogRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadActiveRankRet"
+],
+"SC_BaseActive_LoadRankRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadActiveRankRet"
+],
+"SC_BaseActive_LoadRankRetNew": [
+"TProcessorActivityManager.PerformPacket_SC_LoadActiveRankRetNew"
+],
+"SC_BaseActivity_BuyBoxRet": [
+"TProcessorActivityManager.PerformPacket_SC_BuyBoxRet"
+],
+"SC_BaseActivity_ChangeGoldRet": [
+"TProcessorActivityManager.PerformPacket_SC_ChangeGoldRet"
+],
+"SC_BaseActivity_ChangeStatusRet": [
+"TProcessorActivityManager.PerformPacket_SC_ChangeStatusRet"
+],
+"SC_BaseActivity_GetRewardRet": [
+"TProcessorActivityManager.PerformPacket_SC_GetRewardRet"
+],
+"SC_BaseActivity_LoadNewsRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadNewsRet"
+],
+"SC_BaseActivity_OpenActivityRet": [
+"TProcessorActivityManager.PerformPacket_SC_OpenActiveRet"
+],
+"SC_Battle_StartReportDataReq": [
+"TBattleHandle.PacketPerform_SC_BattleStartReportData"
+],
+"SC_Bejeweled_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_BigDipper_StartsInfoRet": [
+"TProcessorBigDipper.PerformPacket_SC_BigDipperStartsInfoRet"
+],
+"SC_BigDipper_UpgradeStartsInfoRet": [
+"TProcessorBigDipper.PerformPacket_SC_BigDipperUpgradeInfoRet"
+],
+"SC_BlackMarket_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_BloodSoulPurgatory_Blood_Ret": [
+"TProcessorWindowBloodSoulPurgatoryMain.BloodSoulPurgatory_Blood_Ret"
+],
+"SC_BloodSoulPurgatory_Combat_Ret": [
+"TProcessorWindowBloodSoulPurgatoryMain.BloodSoulPurgatory_Combat_Ret"
+],
+"SC_BloodSoulPurgatory_Customs_Ret": [
+"TProcessorWindowBloodSoulPurgatoryMain.BloodSoulPurgatory_Customs_Ret"
+],
+"SC_BloodSoulPurgatory_GetReward_Ret": [
+"TProcessorWindowBloodSoulPurgatoryMain.BloodSoulPurgatory_GetReward_Ret"
+],
+"SC_BloodSoulPurgatory_Initili_Ret": [
+"TProcessorWindowBloodSoulPurgatoryMain.BloodSoulPurgatory_Initili_Ret"
+],
+"SC_BloodSoulPurgatory_Practice_Ret": [
+"TProcessorWindowBloodSoulPurgatoryMain.BloodSoulPurgatory_Practice_Ret"
+],
+"SC_BloodSoulPurgatory_zero_Ret": [
+"TProcessorWindowBloodSoulPurgatoryMain.BloodSoulPurgatory_zero_Ret"
+],
+"SC_BossTreasure_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_BrazilCarnival1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_BrazilCarnival2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_BrazilCarnival3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_BrazilCarnival4_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_BugList_SendInfo_Ret": [
+"TProcessorBugList.PerformPacket_SC_SendInfoRet"
+],
+"SC_CDK_CDKAwardRet": [
+"TProcessorCDK.PerformPacket_SC_CDKAwardRet"
+],
+"SC_CREATECHAR_CreateCharCmd": [
+"TProcessorGameRoot.PacketPerform_SC_EnterCreateChar"
+],
+"SC_CREATECHAR_CreateCharRet": [
+"TProcessorCreateRole.PacketPerform_SC_CreateCharRet"
+],
+"SC_CapsuleToys_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_CatWomen_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ChallengeCamp_Buy_Ret": [
+"TProcessorChallengeCamp.PerformPacket_SC_ChallengeCamp_Buy_Ret"
+],
+"SC_ChallengeCamp_Fight_Ret": [
+"TProcessorChallengeCamp.PerformPacket_SC_ChallengeCamp_Fight_Ret"
+],
+"SC_ChallengeCamp_Info_Ret": [
+"TProcessorChallengeCamp.PerformPacket_SC_ChallengeCamp_Info_Ret"
+],
+"SC_ChallengeCamp_Reward_Ret": [
+"TProcessorChallengeCamp.PerformPacket_SC_ChallengeCamp_Reward_Ret"
+],
+"SC_Challenge_CommonRet": [
+"TProcessorChallenge.ProcessorOnCommonRet"
+],
+"SC_Challenge_LoadInfoRet": [
+"TProcessorChallenge.ProcessorOnLoadInfoRet"
+],
+"SC_ChangePetResponse": [
+"TProcessorPet.PerformPacket_SC_ChangePetResponse"
+],
+"SC_Chat_ChatInfoRet": [
+"TProcessorChat.PacketPerform_SC_ChatInfo"
+],
+"SC_Chat_ChatNotReach": [
+"TProcessorChat.PacketPerform_SC_ChatNotReach"
+],
+"SC_Chat_WhisperEchoplex": [
+"TProcessorChat.PacketPerform_SC_ChatWhisperEchoplex"
+],
+"SC_Christmas1_2015_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas1_2016_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas2_2015_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas2_2016_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas3_2015_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas3_2016_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas4_2015_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas4_2016_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ChristmasDay_BuyBoxRet": [
+"TProcessorChristmasDay.PerformPacket_SC_BuyBoxRet"
+],
+"SC_ChristmasDay_BuySockRet": [
+"TProcessorChristmasDay.PerformPacket_SC_BuySockRet"
+],
+"SC_ChristmasDay_LoadInfoRet": [
+"TProcessorChristmasDay.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ChristmasDay_LoadRankInfoRet": [
+"TProcessorChristmasDay.PerformPacket_SC_LoadRankInfoRet"
+],
+"SC_ChristmasDay_OpenActiveRet": [
+"TProcessorChristmasDay.PerformPacket_SC_OpenActiveRet"
+],
+"SC_Christmas_LoadCollectInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas_LoadColorEggInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas_LoadRankInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Christmas_LoadRankListInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadRankInfoRet"
+],
+"SC_Christmas_LoadSockInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_CityDefend_BattleEnd": [
+"TProcessorCityDefend.PacketPerform_SC_BattleEnd"
+],
+"SC_CityDefend_FightRet": [
+"TProcessorCityDefend.PacketPerform_SC_FightRet"
+],
+"SC_CityDefend_ReviveRet": [
+"TProcessorCityDefend.PacketPerform_SC_ReviveRet"
+],
+"SC_CityDefend_UpdataDoorHp": [
+"TProcessorCityDefend.PacketPerform_SC_UpdataDoorHp"
+],
+"SC_CityDefend_UpdataHeroStatus": [
+"TProcessorCityDefend.PacketPerform_SC_UpdataHeroStatus"
+],
+"SC_CityDefend_UpdataHeros": [
+"TProcessorCityDefend.PacketPerform_SC_UpdataHeros"
+],
+"SC_CityDefend_UpdataRank": [
+"TProcessorCityDefend.PacketPerform_SC_UpdataRank"
+],
+"SC_CityDefend_UpdataReport": [
+"TProcessorCityDefend.PacketPerform_SC_UpdataReport"
+],
+"SC_CloudBuy_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ComeBack1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ComeBack2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ComeBack_CDKActiveRet": [
+"TProcessorActivityManager.PerformPacket_SC_CDKActiveRet"
+],
+"SC_Common_AddHeroNum_Ret": [
+"TProcessorLobby.PacketPerform_ProcessorHeros",
+"TProcessorHeros.PerformPacket_SC_Common_AddHeroNumRet"
+],
+"SC_Common_BuyGodEquip_Ret": [
+"TProcessorLobby.PacketPerform_ProcessorGodEquip",
+"TProcessorGodEquip.PacketPerform_SC_BuyGodEquip_Ret"
+],
+"SC_Common_TavernChangeSoul_Ret": [
+"TProcessorLobby.PacketPerform_ProcessorTavern",
+"TProcessorTavern.PacketPerform_SC_ChangeSoul"
+],
+"SC_ConsumeRank_ChangeStatusRet": [
+"TProcessorConsumeRank.PerformPacket_SC_ChangeStatusRet"
+],
+"SC_ConsumeRank_GetRewardRet": [
+"TProcessorConsumeRank.PerformPacket_SC_GetRewardRet"
+],
+"SC_ConsumeRank_LoadInfoRet": [
+"TProcessorConsumeRank.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ConsumeRank_LoadRewardRet": [
+"TProcessorConsumeRank.PerformPacket_SC_LoadRewardRet"
+],
+"SC_ConsumeRank_OpenActivityRet": [
+"TProcessorConsumeRank.PerformPacket_SC_OpenActiveRet"
+],
+"SC_ConsumeVip_AwardRet": [
+"TProcessorConsumeVip.PerformPacket_SC_ConsumeVip_Award"
+],
+"SC_ConsumeVip_BuyRet": [
+"TProcessorConsumeVip.PerformPacket_SC_ConsumeVip_Buy"
+],
+"SC_ConsumeVip_InfoRet": [
+"TProcessorConsumeVip.PerformPacket_SC_ConsumeVip_Info"
+],
+"SC_ContractUpgrade": [
+"TPressorWindowTongLing.ContractUpgrace_Back"
+],
+"SC_CopyHero_BuyCopyTimesRet": [
+"TProcessorCopyClassroom.PerformPacket_SC_Copy_BuyCopyCountRet"
+],
+"SC_CopyHero_CopyingHeroRet": [
+"TProcessorCopyClassroom.PerformPacket_SC_Copy_CopypingRet"
+],
+"SC_CopyHero_LoadingHeroRet": [
+"TProcessorCopyClassroom.PerformPacket_SC_Copy_LoadingHeroListRet"
+],
+"SC_Cornucopia_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Cornucopia_LoadLotteryLogRet": [
+"TProcessorActivityManager.PerformPacket_SC_Cornucopia_LoadLotteryRet"
+],
+"SC_Cornucopia_LoadMySelectedRet": [
+"TProcessorActivityManager.PerformPacket_SC_Cornucopia_LoadMySelectedRet"
+],
+"SC_Cornucopia_LoadSelectNumRet": [
+"TProcessorActivityManager.PerformPacket_SC_Cornucopia_LoadSelectNumRet"
+],
+"SC_Counter_CounterRet": [
+"TProcessorCounter.PacketPerform_SC_CounterRet"
+],
+"SC_CreationAncestor_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_CrossFight_Ret": [
+"TProcessorGameRoot.PacketPerform_ProcessorLobby",
+"TProcessorLobby.PacketPerform_ProcessorCrossFight",
+"TProcessorRank.PerformPacket_SC_CrossFight_Ret"
+],
+"SC_CrossRank_Ret": [
+"TProcessorGameRoot.PacketPerform_ProcessorLobby",
+"TProcessorLobby.PacketPerform_ProcessorCrossRank",
+"TProcessorRank.PerformPacket_SC_CrossRank_Ret"
+],
+"SC_CrossServerSale_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_CrossServerWar_AddFightTimesRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_AddFightTimesRet"
+],
+"SC_CrossServerWar_DailyResetNotify": [
+"TProcessorCrossServerWar.PacketPerform_SC_DailyResetNotify"
+],
+"SC_CrossServerWar_EliteApplyRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_EliteApplyRet"
+],
+"SC_CrossServerWar_EliteFightRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_EliteFightRet"
+],
+"SC_CrossServerWar_EliteRecRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_EliteRecRet"
+],
+"SC_CrossServerWar_EliteScoreChartRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_EliteScoreChartRet"
+],
+"SC_CrossServerWar_EliteTargetChartRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_EliteTargetChartRet"
+],
+"SC_CrossServerWar_EliteToastRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_EliteToastRet"
+],
+"SC_CrossServerWar_EntrantStatus": [
+"TProcessorCrossServerWar.PacketPerform_SC_EntrantStatus"
+],
+"SC_CrossServerWar_FightReportListRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_FightReportListRet"
+],
+"SC_CrossServerWar_FightReportUpdate": [
+"TProcessorCrossServerWar.PacketPerform_SC_FightReportUpdate"
+],
+"SC_CrossServerWar_SeasonStatusRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_SeasonStatusRet"
+],
+"SC_CrossServerWar_SpanFightOpenRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_SpanFightOpenRet"
+],
+"SC_CrossServerWar_ToastRecordRet": [
+"TProcessorCrossServerWar.PacketPerform_SC_ToastRecordRet"
+],
+"SC_CrossUser_Ret": [
+"TProcessorGameRoot.PacketPerform_ProcessorLobby",
+"TProcessorLobby.PacketPerform_ProcessorCrossUser",
+"TProcessorInspector.PerformPacket_SC_CrossUser_Ret"
+],
+"SC_DailyFirstRecharge_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_DailyGetBackBuyRewardRet": [
+"TProcessorDailyWelfare.PerformPacket_SC_DailyGetBackBuyRewardRet"
+],
+"SC_DailyGetBackGroupRewardRet": [
+"TProcessorDailyWelfare.PerformPacket_SC_DailyGetBackGroupRewardRet"
+],
+"SC_DailyGetBackRecordRet": [
+"TProcessorDailyWelfare.PerformPacket_SC_DailyGetBackRecordRet"
+],
+"SC_DailyGetBackRewardRet": [
+"TProcessorDailyWelfare.PerformPacket_SC_DailyGetBackRewardRet"
+],
+"SC_DailyRecharge_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_DailyTask_FinishCountRet": [
+"TProcessorDailyQuest.PerformPacket_SC_DailyTask_FinishCountRet"
+],
+"SC_DailyTask_FreshRet": [
+"TProcessorDailyQuest.PerformPacket_SC_DailyTask_FreshRetResponse"
+],
+"SC_DailyTask_InfoRet": [
+"TProcessorDailyQuest.PerformPacket_SC_DailyTask_InfoResponse"
+],
+"SC_DailyTask_RewardRet": [
+"TProcessorDailyQuest.PerformPacket_SC_DailyTask_RewardRetResponse"
+],
+"SC_DailyTask_TargetTaskFreshRet": [
+"TProcessorDailyQuest.PerformPacket_SC_DailyTask_TargetTaskFreshRet"
+],
+"SC_DailyTask_TaskRet": [
+"TProcessorDailyQuest.PerformPacket_SC_DailyTask_TaskResponse"
+],
+"SC_DailyWelfare_GetReward_Ret": [
+"TProcessorDailyWelfare.PerformPacket_SC_DailyWelfare_GetRewardOk"
+],
+"SC_DailyWelfare_LoadInfo_Ret": [
+"TProcessorDailyWelfare.PerformPacket_SC_DailyWelfare_LoadInfo"
+],
+"SC_DayRechargeGift_Award_Ret": [
+"TProcessorDayRechargeGift.PerformPacket_DayRechargeGift_Award"
+],
+"SC_DayRechargeGift_Info_Ret": [
+"TProcessorDayRechargeGift.PerformPacket_DayRechargeGift_Info"
+],
+"SC_DayRechargeGift_OpenActive_Ret": [
+"TProcessorDayRechargeGift.PerformPacket_SC_OpenActiveRet"
+],
+"SC_DecActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_DecActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_DecActive2_LoadLotteryLogRet": [
+"TProcessorActivityManager.PerformPacket_SC_DecActive2_LoadLotteryRet"
+],
+"SC_DecActive2_LoadMySelectedRet": [
+"TProcessorActivityManager.PerformPacket_SC_DecActive2_LoadMySelectedRet"
+],
+"SC_DecActive2_LoadSelectNumRet": [
+"TProcessorActivityManager.PerformPacket_SC_DecActive2_LoadSelectNumRet"
+],
+"SC_DecActive3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_DecActive4_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_DessertHouse1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_DessertHouse3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_DevourBeast_Ret": [
+"TPressorWindowTongLing.OnDevourBeastRet"
+],
+"SC_Dice_BuyWrongRet": [
+"TProcessorDice.PerformPacket_SC_BuyWrongRet"
+],
+"SC_Dice_ChoiceRet": [
+"TProcessorDice.PerformPacket_SC_ChoiceRet"
+],
+"SC_Dice_GetRewardRet": [
+"TProcessorDice.PerformPacket_SC_GetRewardRet"
+],
+"SC_Dice_LoadInfoRet": [
+"TProcessorDice.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Dice_OpenActivityRet": [
+"TProcessorDice.PerformPacket_SC_OpenActiveRet"
+],
+"SC_Dice_StartRet": [
+"TProcessorDice.PerformPacket_SC_StartRet"
+],
+"SC_Discord_CDKAwardRet": [
+"TProcessorDiscord.PerformPacket_SC_CDKAwardRet"
+],
+"SC_Discount_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Double11Mall_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_DragonBoat_ChangeStatusRet": [
+"TProcessorCommonRecharge.PerformPacket_SC_ChangeStatusRet"
+],
+"SC_DragonBoat_OpenActivityRet": [
+"TProcessorCommonRecharge.PerformPacket_SC_OpenActiveRet"
+],
+"SC_DragonHall_AddFightTimesRet": [
+"TProcessorPalace.PacketPerform_SC_AddFightTimesRet"
+],
+"SC_DragonHall_AllFightersRet": [
+"TProcessorPalace.PacketPerform_SC_AllFightersRet"
+],
+"SC_DragonHall_ClearCDRet": [
+"TProcessorPalace.PacketPerform_SC_ClearCDRet"
+],
+"SC_DragonHall_EnterRet": [
+"TProcessorPalace.PacketPerform_SC_EnterRet"
+],
+"SC_DragonHall_FightReportUpdate": [
+"TProcessorPalace.PacketPerform_SC_FightReportUpdate"
+],
+"SC_DragonHall_FightRet": [
+"TProcessorPalace.PacketPerform_SC_FightRet"
+],
+"SC_DragonHall_ObserveRet": [
+"TProcessorPalace.PacketPerform_SC_ObserveRet"
+],
+"SC_DragonHall_RankChartRet": [
+"TProcessorPalace.PacketPerform_SC_RankChartRet"
+],
+"SC_DragonHall_RankSwap": [
+"TProcessorPalace.PacketPerform_SC_RankSwap"
+],
+"SC_DragonHall_ReportListRet": [
+"TProcessorPalace.PacketPerform_SC_ReportListRet"
+],
+"SC_DragonHall_SelfRankRet": [
+"TProcessorPalace.PacketPerform_SC_SelfRankRet"
+],
+"SC_DragonHall_StatusNotify": [
+"TProcessorPalace.PacketPerform_SC_StatusNotify"
+],
+"SC_DragonHall_UserRecordRet": [
+"TProcessorPalace.PacketPerform_SC_UserRecordRet"
+],
+"SC_Elements_Active_Ret": [
+"TProcessorWuxing.PerformPacket_SC_Elements_Active"
+],
+"SC_Elements_AddPoint_Ret": [
+"TProcessorWuxing.PerformPacket_SC_Elements_AddPoint"
+],
+"SC_Elements_Info_Ret": [
+"TProcessorWuxing.PerformPacket_SC_Elements_Info"
+],
+"SC_Elements_LevelUp_Ret": [
+"TProcessorWuxing.PerformPacket_SC_Elements_Levelup"
+],
+"SC_Emblem_Info_Ret": [
+"TProcessorEmblem.PerformPacket_SC_Emblem_Info"
+],
+"SC_Emblem_Set_Ret": [
+"TProcessorEmblem.PerformPacket_SC_Emblem_Set"
+],
+"SC_Emblem_Unlock_Ret": [
+"TProcessorEmblem.PerformPacket_SC_Emblem_Unlock"
+],
+"SC_Emblem_Update_Ret": [
+"TProcessorEmblem.PerformPacket_SC_Emblem_Update"
+],
+"SC_Emblem_Upgrade_Ret": [
+"TProcessorEmblem.PerformPacket_SC_Emblem_Upgrade"
+],
+"SC_Enter_Arena": [
+"TProcessorLobby.PacketPerform_SC_Enter_Arena"
+],
+"SC_Enter_CityDefend": [
+"TProcessorLobby.PacketPerform_SC_Enter_CityDefend"
+],
+"SC_Enter_FightPet": [
+"TProcessorLobby.PacketPerform_SC_Enter_FightPet"
+],
+"SC_Enter_Hurdle": [
+"TProcessorLobby.PacketPerform_SC_Enter_Hurdle"
+],
+"SC_Enter_KillHeros": [
+"TProcessorLobby.PacketPerform_SC_Enter_KillHeros"
+],
+"SC_Enter_OrganizationWar": [
+"TProcessorLobby.PacketPerform_SC_Enter_OrganizationalWar"
+],
+"SC_Enter_OrganizeBossStage": [
+"TProcessorLobby.PacketPerform_SC_Enter_FightPetCopy"
+],
+"SC_Enter_SevenKing": [
+"TProcessorLobby.PacketPerform_SC_Enter_SevenKing"
+],
+"SC_Enter_Tavern": [
+"TProcessorLobby.PacketPerform_SC_Enter_Tavern"
+],
+"SC_Enter_Town": [
+"TProcessorLobby.PacketPerform_SC_Enter_Town"
+],
+"SC_Enter_TraitorAttack": [
+"TProcessorLobby.PacketPerform_SC_Enter_TraitorAttack"
+],
+"SC_Enter_TreasureMap": [
+"TProcessorLobby.PacketPerform_SC_Enter_TreasureMap"
+],
+"SC_Enter_WorldMap": [
+"TProcessorLobby.PacketPerform_SC_Enter_WorldMap"
+],
+"SC_Equip_Advanced": [
+"TProcessorLobby.PacketPerform_ProcessorEquipAdvanced",
+"TProcessorEquipAdvanced.PerformPacket_SC_Equip_Advanced"
+],
+"SC_Equip_Make": [
+"TProcessorLobby.PacketPerform_ProcessorEquipMake",
+"TProcessorMakeEquip.PerformPacket_SC_Equip_Make",
+"TProcessorSmithy.PerformPacket_SC_Equip_Make"
+],
+"SC_EverydaySale_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ExchangeItemRet_Ret": [
+"TProcessorWindowBloodSoulPurgatoryMain.BloodSoulPurgatory_ExchangeItem_Ret"
+],
+"SC_Exorcism_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_FateRoulette_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_FebActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_FebActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_FebActive3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_FerrisWheel_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_FightBoss_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_FightPet_FightRet": [
+"TProcessorFightPet.FightingMonsterRet"
+],
+"SC_FightPet_GameOver": [
+"TProcessorFightPet.GameOver"
+],
+"SC_FightPet_InspireRet": [
+"TProcessorFightPet.InspireRet"
+],
+"SC_FightPet_IsDie": [
+"TProcessorFightPet.OnIsDie"
+],
+"SC_FightPet_MonsterInfo": [
+"TProcessorFightPet.MonsterInfo"
+],
+"SC_FightPet_PlayerCount": [
+"TProcessorFightPet.PlayerCount"
+],
+"SC_FightPet_RankUpdate": [
+"TProcessorFightPet.RankRet"
+],
+"SC_FightPet_RebornNotify": [
+"TProcessorFightPet.RebornNotify",
+"TProcessorFightPetCopy.RebornNotify"
+],
+"SC_FightPet_ResurrectionRet": [
+"TProcessorFightPet.ResurrectionRet"
+],
+"SC_FightPoint_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_FightingShow_ALLFightRankRet": [
+"TProcessorShinobidoPractise.PerformPacket_SC_ALLFightRankRet"
+],
+"SC_FightingShow_AllSinglePetRankRet": [
+"TProcessorWonderfulActivity.PerformPacket_SC_ALLPetRankRet"
+],
+"SC_FightingShow_SingleFightRankRet": [
+"TProcessorShinobidoPractise.PerformPacket_SC_SingleFightRankRet"
+],
+"SC_FightingShow_SinglePetRankRet": [
+"TProcessorWonderfulActivity.PerformPacket_SC_SinglePetRankRet"
+],
+"SC_FortuneCat_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_FreshGuide_PunyFamilyRet": [
+"TProcessorFreshGuide.PerformPacket_SC_PunyFamilyRet"
+],
+"SC_FreshGuide_Step2ReadRet": [
+"TProcessorFreshGuide.PerformPacket_SC_Step2ReadRet"
+],
+"SC_Friend_Fight": [
+"TProcessorFriend.PerformPacket_SC_Friend_Fight"
+],
+"SC_Friend_FriendState": [
+"TProcessorFriend.PerformPacket_SC_Friend_FriendState"
+],
+"SC_Friend_InquiryFriendIDRet": [
+"TProcessorFriend.PerformPacket_SC_Friend_InquiryFriendIDRet"
+],
+"SC_Friend_LoadFriendResult": [
+"TProcessorFriend.PerformPacket_SC_Friend_LoadFriendResult"
+],
+"SC_Friend_LoadRecommendFriendResult": [
+"TProcessorFriend.PerformPacket_SC_Friend_LoadRecommendFriendResult"
+],
+"SC_Friend_ProcessFriendRet": [
+"TProcessorFriend.PerformPacket_SC_Friend_ProcessFriendRet"
+],
+"SC_FrogWallet_GetAwardRet": [
+"TProcessorFrogWallet.PerformPacket_SC_GetAwardRet"
+],
+"SC_FrogWallet_LoadInfoRet": [
+"TProcessorFrogWallet.PerformPacket_SC_LoadInfoRet"
+],
+"SC_FrogWallet_LoadRechargeAccumRet": [
+"TProcessorFrogWallet.PerformPacket_SC_LoadRechargeAccumRet"
+],
+"SC_FrogWallet_LoadShadowRet": [
+"TProcessorFrogWallet.PerformPacket_SC_LoadShadowRet"
+],
+"SC_FrogWallet_LoadTenTailRet": [
+"TProcessorFrogWallet.PerformPacket_SC_LoadTenTailRet"
+],
+"SC_FrogWallet_OpenActivityRet": [
+"TProcessorFrogWallet.PerformPacket_SC_OpenActiveRet"
+],
+"SC_FrogWallet_ShadowGetAwardRet": [
+"TProcessorFrogWallet.PerformPacket_SC_ShadowGetAwardRet"
+],
+"SC_FrogWallet_StartPracticeRet": [
+"TProcessorFrogWallet.PerformPacket_SC_StartPracticeRet"
+],
+"SC_FrogWallet_StatusChangeRet": [
+"TProcessorFrogWallet.PerformPacket_SC_StatusChangeRet"
+],
+"SC_GeneralStar_AwakenSoulRet": [
+"TProcessorGeneralStar.PacketPerform_SC_AwakenSoulRet"
+],
+"SC_GeneralStar_PointRet": [
+"TProcessorGeneralStar.PacketPerform_SC_GeneralStar_PointRet"
+],
+"SC_GlobalBattle_Apply": [
+"TProcessorGlobalBattle.PerformPacket_SC_Apply"
+],
+"SC_GlobalBattle_Buy": [
+"TProcessorGlobalBattle.PerformPacket_SC_Buy"
+],
+"SC_GlobalBattle_Fight": [
+"TProcessorGlobalBattle.PerformPacket_SC_Fight"
+],
+"SC_GlobalBattle_HisUser": [
+"TProcessorGlobalBattle.PerformPacket_SC_HisUser"
+],
+"SC_GlobalBattle_Info": [
+"TProcessorGlobalBattle.PerformPacket_SC_Info"
+],
+"SC_GlobalBattle_Rank": [
+"TProcessorGlobalBattle.PerformPacket_SC_Rank"
+],
+"SC_GlobalBattle_Reward": [
+"TProcessorGlobalBattle.PerformPacket_SC_Reward"
+],
+"SC_GlobalBoss_Chapter_Ret": [
+"TProcessorGlobalbossChapter.PerformPacket_SC_Chapter_Ret"
+],
+"SC_GlobalBoss_Fight_Ret": [
+"TProcessorGlobalBoss.PerformPacket_SC_Fight_Ret"
+],
+"SC_GlobalBoss_Info_Ret": [
+"TProcessorGlobalBoss.PerformPacket_SC_Info_Ret"
+],
+"SC_GlobalBoss_Rank_Ret": [
+"TProcessorGlobalBossMain.PerformPacket_SC_Rank_Ret"
+],
+"SC_GlobalBoss_Rank_Reward_Ret": [
+"TProcessorGlobalBossMain.PerformPacket_SC_Rank_Reward_Ret"
+],
+"SC_GlobalBoss_Reward_Ret": [
+"TProcessorGlobalBoss.PerformPacket_SC_Reward_Ret"
+],
+"SC_GodWelfare_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_GoldDigger_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_GoldTree_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_GroupBattlt_AuthorizeGuildInvited_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_AuthorizeGuildInvited_Ret"
+],
+"SC_GroupBattlt_AuthorizeUserInvited_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_AuthorizeUserInvited__Ret"
+],
+"SC_GroupBattlt_BattleProcess_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_BattleProcess_Ret"
+],
+"SC_GroupBattlt_BattlePveReturnRoom_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_BattlePveReturnRoom_Ret"
+],
+"SC_GroupBattlt_BattleUsers_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_BattleUsers_Ret"
+],
+"SC_GroupBattlt_BatttleResult_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_BatttleResult_Ret"
+],
+"SC_GroupBattlt_ChangePassword_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_ChangePassword_Ret"
+],
+"SC_GroupBattlt_CharInfoChangeNtf_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_CharInfoChangeNtf_Ret"
+],
+"SC_GroupBattlt_CreatePlayerRoom_PVE_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_CreatePlayerRoom_PVE_Ret"
+],
+"SC_GroupBattlt_EnterLeagueBattle_PVE_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_EnterLeagueBattle_PVE_Ret"
+],
+"SC_GroupBattlt_EnterLeagueBattle_PVP_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_EnterLeagueBattle_PVP_Ret"
+],
+"SC_GroupBattlt_EnterLeagueBattle_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_EnterLeagueBattle_Ret"
+],
+"SC_GroupBattlt_EnterPlayerRoom_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_EnterPlayerRoom_Ret"
+],
+"SC_GroupBattlt_FriendListNtf_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_FriendListNtf_Ret"
+],
+"SC_GroupBattlt_FriendList_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_FriendList_Ret"
+],
+"SC_GroupBattlt_InvitePlayerShadow_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_InvitePlayerShadow_Ret"
+],
+"SC_GroupBattlt_JoinPlayerRoom_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_JoinPlayerRoom_Ret"
+],
+"SC_GroupBattlt_LeagueInfoNtf_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_LeagueInfoNtf_Ret"
+],
+"SC_GroupBattlt_LeaveLeagueBattle_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_LeaveLeagueBattle_Ret"
+],
+"SC_GroupBattlt_OpenPvpNtf_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_OpenPvpNtf_Ret"
+],
+"SC_GroupBattlt_PlayerComeInNtf_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_PlayerComeInNtf_Ret"
+],
+"SC_GroupBattlt_PveChangeMissionConfirm_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_PveChangeMissionConfirm_Ret"
+],
+"SC_GroupBattlt_PveChangeMission_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_PveChangeMission_Ret"
+],
+"SC_GroupBattlt_PveStartChangePos_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_PveStartChangePos_Ret"
+],
+"SC_GroupBattlt_PvpMatchTimeSync_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_PvpMatchTimeSync_Ret"
+],
+"SC_GroupBattlt_PvpMatch_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_GroupBattlt_PvpMatch_Ret"
+],
+"SC_GroupBattlt_ReadyTimeStatus_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_ReadyTimeStatus_Ret"
+],
+"SC_GroupBattlt_RoomInOperating_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_RoomInOperating_Ret"
+],
+"SC_GroupBattlt_RoomListNtf_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_RoomListNtf_Ret"
+],
+"SC_GroupBattlt_ShadowList_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_ShadowList_Ret"
+],
+"SC_GroupBattlt_StartFightPVE_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_StartFightPVE_Ret"
+],
+"SC_GroupBattlt_StartGame_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_StartGame_Ret"
+],
+"SC_GroupBattlt_StartPvpFight_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_StartPvpFight_Ret"
+],
+"SC_GroupBattlt_UpdateRoom_Ret": [
+"TProcessorGroupBattle.PerformPacket_SC_UpdateRoom_Ret"
+],
+"SC_GroupBuying_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_GroupBuying_LoadInfoRet"
+],
+"SC_GuaGuaLe_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_HallowmasActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_HallowmasActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_HallowmasActive3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_HallowmasActive4_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Hallowmas_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Hallowmas_OtherRet": [
+"TProcessorActivityManager.PerformPacket_SC_Hallowmas_OtherRet"
+],
+"SC_HappyTreasure_BuyAllBoxRet": [
+"TProcessorActivityManager.PerformPacket_SC_HappyTreasure_BuyAllBoxRet"
+],
+"SC_HappyTreasure_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_HappyTreasure_LoadLogRet": [
+"TProcessorActivityManager.PerformPacket_SC_HappyTreasure_LoadLogRet"
+],
+"SC_HeroSLevel_EnlistRet": [
+"TProcessorSuperHero.HeroSLevel_SC_Enlist"
+],
+"SC_Heros_DeleteHero": [
+"TProcessorHeros.PerformPacket_SC_Heros_DeleteHero"
+],
+"SC_Heros_Dismount": [
+"TProcessorHeros.PerformPacket_SC_Heros_Dismount"
+],
+"SC_Heros_Inherit": [
+"TProcessorHeros.PerformPacket_SC_Heros_Inherit"
+],
+"SC_Heros_Mount": [
+"TProcessorHeros.PerformPacket_SC_Heros_Mount"
+],
+"SC_Heros_OneKeySwap": [
+"TProcessorHeros.PerformPacket_SC_Heros_OneKeySwap"
+],
+"SC_Heros_UseExpAppliance": [
+"TProcessorHeros.PerformPacket_SC_Heros_UseExpAppliance"
+],
+"SC_IdolumFight_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Illustrated_ExchangeRet": [
+"TProcessorIllustrated.ProcessorOnExchangeRet"
+],
+"SC_Illustrated_LoadInfoRet": [
+"TProcessorIllustrated.ProcessorOnLoadInfoRet"
+],
+"SC_Illustrated_UpgradeRet": [
+"TProcessorIllustrated.ProcessorOnUpgradeRet"
+],
+"SC_Inspector_Announcement": [
+"TProcessorInspector.PacketPerform_SC_Announcement"
+],
+"SC_Inspector_CharInfoRet": [
+"TProcessorInspector.PerformPacket_SC_Heros_CharInfoRet"
+],
+"SC_Inspector_InventoryRet": [
+"TProcessorInspector.PerformPacket_SC_InventoryInforRet"
+],
+"SC_Inspector_QuertServerTimeRet": [
+"TProcessorInspector.PacketPerform_SC_QuertServerTime"
+],
+"SC_InviteCode_List_Ret": [
+"TProcessorInviteCode.PerformPacket_SC_InviteCode_ListRet"
+],
+"SC_InviteCode_Use_Ret": [
+"TProcessorInviteCode.PerformPacket_SC_InviteCode_UseRet"
+],
+"SC_InviteFriend_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JadeCombine": [
+"TProcessorJade.PacketPerform_SC_JadeCombine"
+],
+"SC_JadeEquipMount": [
+"TProcessorJade.PacketPerform_SC_EquitJadeMount"
+],
+"SC_JadeEquipUnMount": [
+"TProcessorJade.PacketPerform_SC_EquitJadeUnmount"
+],
+"SC_JanActive1_2016_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JanActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JanActive2_2016_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JanActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JanActive3_2016_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JulyActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JulyActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JuneActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JuneActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JuneActive3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_JuneActive4_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_KingWar_Apply_Ret": [
+"TProcessorKingWar.PerformPacket_SC_KingWar_ApplyRet"
+],
+"SC_KingWar_Bet_Ret": [
+"TProcessorKingWar.PerformPacket_SC_KingWar_Bet_Ret"
+],
+"SC_KingWar_Buy_Ret": [
+"TProcessorKingWar.PerformPacket_SC_KingWar_Buy_Ret"
+],
+"SC_KingWar_Top32_Ret": [
+"TProcessorKingWar.PerformPacket_SC_KingWar_Top32Ret"
+],
+"SC_LOBBY_Hurdle_Assessment": [
+"TProcessorBattleScene.PacketPerform_SC_StarInfo"
+],
+"SC_LOBBY_Hurdle_FightOk": [
+"TProcessorBattleScene.PacketPerform_SC_FightOk"
+],
+"SC_LOBBY_Hurdle_MoveToNextLayerRet": [
+"TProcessorBattleScene.PacketPerform_SC_MoveToNextLayerRet"
+],
+"SC_LOBBY_Hurdle_QueryChestRet": [
+"TProcessorBattleScene.PacketPerform_SC_PassNodalWindow",
+"TPassNodalWindow.PacketPerform_SC_LookBoxInfo"
+],
+"SC_LOBBY_Hurdle_ReceiveChestRet": [
+"TProcessorBattleScene.PacketPerform_SC_PassNodalWindow",
+"TPassNodalWindow.PacketPerform_SC_GetBoxInfo"
+],
+"SC_LOBBY_KillHeros_BestFirstNotify": [
+"TProcessorKillHeros.PacketPerform_SC_BestFirstNotify"
+],
+"SC_LOBBY_KillHeros_Notify": [
+"TProcessorKillHeros.PacketPerform_SC_Notify"
+],
+"SC_LOBBY_KillHeros_ResetRet": [
+"TProcessorKillHeros.PacketPerform_SC_ResetRet"
+],
+"SC_LOBBY_Town_NewRoleNtf": [
+"TProcessorFightPet.AddNewRole",
+"TProcessorTraitorAttack.AddNewRole",
+"TProcessorFightPetCopy.AddNewRole",
+"TProcessorMainScene.PacketPerform_SC_TOWN_NewRole"
+],
+"SC_LOBBY_Town_RemoveRole": [
+"TProcessorFightPet.RemoveTownRole",
+"TProcessorTraitorAttack.RemoveTownRole",
+"TProcessorFightPetCopy.RemoveTownRole",
+"TProcessorMainScene.PacketPerform_RemoveTownRole"
+],
+"SC_LOBBY_Town_RoleMove": [
+"TProcessorFightPet.RoleMove",
+"TProcessorTraitorAttack.RoleMove",
+"TProcessorFightPetCopy.RoleMove",
+"TProcessorMainScene.PacketPerform_SC_TOWN_RoleMove"
+],
+"SC_LOBBY_Town_UpdateRole": [
+"TProcessorFightPet.UpdateRole",
+"TProcessorTraitorAttack.UpdateRole",
+"TProcessorFightPetCopy.UpdateRole",
+"TProcessorMainScene.PacketPerform_UpdateTownRole"
+],
+"SC_LOBBY_WorldMap_Assessment": [
+"TProcessorWorldMap.PacketPerform_SC_StarInfo"
+],
+"SC_LOBBY_WorldMap_AutoBattleFBInfo": [
+"TProcessorWorldMap.PacketPerform_SC_AutoBattleFBInfo"
+],
+"SC_LOBBY_WorldMap_AutoBattleInfo": [
+"TProcessorWorldMap.PacketPerform_SC_AutoBattleInfo"
+],
+"SC_LOBBY_WorldMap_ContinueAutoInfo": [
+"TProcessorWorldMap.PacketPerform_SC_ContinueAutoInfo"
+],
+"SC_LOBBY_WorldMap_Notify": [
+"TProcessorWorldMap.PacketPerform_SC_Notify"
+],
+"SC_LOBBY_WorldMap_QueryChestRet": [
+"TProcessorWorldMap.PacketPerform_SC_PassNodalWindow",
+"TPassNodalWindow.PacketPerform_SC_LookBoxInfo"
+],
+"SC_LOBBY_WorldMap_ReceiveChestRet": [
+"TProcessorWorldMap.PacketPerform_SC_PassNodalWindow",
+"TPassNodalWindow.PacketPerform_SC_GetBoxInfo"
+],
+"SC_LOBBY_WorldMap_ResetFB": [
+"TProcessorWorldMap.PacketPerform_SC_ResetFB"
+],
+"SC_LeadLevelGifts_Info": [
+"TProcessorLeadLevelGifts.PerformPacket_SC_LeadLevelGifts_Info"
+],
+"SC_LeadLevelGifts_Open": [
+"TProcessorLeadLevelGifts.PerformPacket_SC_OpenActiveRet"
+],
+"SC_LeadLevelGifts_Reward": [
+"TProcessorLeadLevelGifts.PerformPacket_SC_LeadLevelGifts_Reward"
+],
+"SC_LevelGifts_HeroInfo": [
+"TProcessorHeroLevelGifts.PerformPacket_SC_LevelGifts_HeroInfo"
+],
+"SC_LevelGifts_HeroReward": [
+"TProcessorHeroLevelGifts.PerformPacket_SC_LevelGifts_Reward"
+],
+"SC_LevelGifts_OpenActiveRet": [
+"TProcessorHeroLevelGifts.PerformPacket_SC_OpenActiveRet"
+],
+"SC_LevelGifts_Reward": [
+"TPressorWindowTongLingGifts.PerformPacket_SC_LevelGifts_Reward",
+"TProcessorTalentLevelGifts.PerformPacket_SC_LevelGifts_Reward"
+],
+"SC_LevelGifts_TalentInfo": [
+"TPressorWindowTongLingGifts.PerformPacket_SC_LevelGifts_TalentInfo",
+"TProcessorTalentLevelGifts.PerformPacket_SC_LevelGifts_TalentInfo"
+],
+"SC_Load_CircleRet": [
+"TProcessorDailySign.PacketPerform_SC_Load_CircleRet"
+],
+"SC_LoginGift_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Login_StatusServerTransmitTokenRet": [
+"TProcessorGameRoot.PacketPerform_ProcessorLogin",
+"TProcessorLogin.PacketPerform_SC_StatusServerTransmitTokenRet"
+],
+"SC_LotteryMachine_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Lottery_ExchangeRet": [
+"TProcessorLottery.PerformPacket_SC_ExchangeRet"
+],
+"SC_Lottery_FreeLotteryRet": [
+"TProcessorLottery.PerformPacket_SC_FreeLotteryRet"
+],
+"SC_Lottery_GoldLotteryRet": [
+"TProcessorLottery.PerformPacket_SC_GoldLotteryRet"
+],
+"SC_Lottery_LoadExchangeItemRet": [
+"TProcessorLottery.PerformPacket_SC_LoadExchangeItemRet"
+],
+"SC_Lottery_LoadInfoRet": [
+"TProcessorLottery.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Lottery_LoadLotteryItemRet": [
+"TProcessorLottery.PerformPacket_SC_LoadLotteryItemRet"
+],
+"SC_Lottery_LotteryLogRet": [
+"TProcessorLottery.PerformPacket_SC_ExchargeInfoRet"
+],
+"SC_Lottery_LotteryNewsRet": [
+"TProcessorLottery.PerformPacket_SC_LotteryNewsRet"
+],
+"SC_Lottery_OpenActiveRet": [
+"TProcessorLottery.PerformPacket_SC_OpenActiveRet"
+],
+"SC_Magic_EnergyResetNotify": [
+"TProcessorMagic.PacketPerform_SC_EnergyResetNotify"
+],
+"SC_Magic_EnergyUpdate": [
+"TProcessorMagic.PacketPerform_SC_EnergyUpdate"
+],
+"SC_Magic_InitEnergyRet": [
+"TProcessorMagic.PacketPerform_SC_InitEnergyRet"
+],
+"SC_Magic_InitStageRet": [
+"TProcessorMagic.PacketPerform_SC_InitStageRet"
+],
+"SC_Magic_LevelupRet": [
+"TProcessorMagic.PacketPerform_SC_LevelupRet"
+],
+"SC_Magic_StageFightRet": [
+"TProcessorMagic.PacketPerform_SC_StageFightRet"
+],
+"SC_Magic_StageUpdate": [
+"TProcessorMagic.PacketPerform_SC_StageUpdate"
+],
+"SC_Mail_DelMailRep": [
+"TProcessorMail.PerformPacket_SC_Mail_DelMailRep"
+],
+"SC_Mail_GetAttachmentRep": [
+"TProcessorMail.PerformPacket_SC_Mail_GetAttachmentRep"
+],
+"SC_Mail_InitDataRep": [
+"TProcessorMail.PerformPacket_SC_Mail_InitDataRep"
+],
+"SC_Mail_MailRecNtf": [
+"TProcessorMail.PerformPacket_SC_Mail_MailRecNtf"
+],
+"SC_Mail_Ret": [
+"TProcessorGameRoot.PacketPerform_ProcessorLobby",
+"TProcessorLobby.PacketPerform_ProcessorBindEmail",
+"TProcessorBindEmail.PerformPacket_SC_Mail_Ret"
+],
+"SC_Mail_SendMailRep": [
+"TProcessorMail.PerformPacket_SC_Mail_SendMailRep"
+],
+"SC_Mall_Buy": [
+"TProcessorMall.PacketPerform_SC_MallBuy"
+],
+"SC_MarchActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_MarchActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_MarchConsume_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Married_AgreeRet": [
+"TProcessorMarried.ProcessorOnAgreeRet"
+],
+"SC_Married_BuyLandRet": [
+"TProcessorMarried.ProcessorOnBuyLandRet"
+],
+"SC_Married_ChangeNameRet": [
+"TProcessorMarried.ProcessorOnChangeNameRet"
+],
+"SC_Married_DivorceRet": [
+"TProcessorMarried.ProcessorOnDivorceRet"
+],
+"SC_Married_FriendRet": [
+"TProcessorMarried.ProcessorOnFriendRet"
+],
+"SC_Married_InfoRet": [
+"TProcessorMarried.ProcessorOnInfoRet"
+],
+"SC_Married_MarryRet": [
+"TProcessorMarried.ProcessorOnMarryRet"
+],
+"SC_Married_PickRoseRet": [
+"TProcessorMarried.ProcessorOnPickRoseRet"
+],
+"SC_Married_RankRet": [
+"TProcessorMarried.ProcessorOnRankRet"
+],
+"SC_Married_ReceiveRet": [
+"TProcessorMarried.ProcessorOnReceiveRet"
+],
+"SC_Married_RingChangeRet": [
+"TProcessorMarried.ProcessorOnRingChangeRet"
+],
+"SC_Married_SettimeRet": [
+"TProcessorMarried.ProcessorOnSettimeRet"
+],
+"SC_MasterRoad_CommonRet": [
+"TProcessorMasterRoad.ProcessorOnCommonRet"
+],
+"SC_MasterRoad_LoadInfoRet": [
+"TProcessorMasterRoad.ProcessorOnLoadInfoRet"
+],
+"SC_MasterRoad_TempleRet": [
+"TProcessorMasterRoad.ProcessorOnLoadTempleRet"
+],
+"SC_MayActive1_2015_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_MayActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_MayActive2_2015_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_MayActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_MayActive2_RewardLog_Ret": [
+"TProcessorActivityManager.PerformPacket_SC_RewardLogRet"
+],
+"SC_MayActive2_Treasures_Ret": [
+"TProcessorActivityManager.PerformPacket_SC_TreasuresRet"
+],
+"SC_MayActive3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_MayActive4_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Mentorship_ArrestDiscipleRet": [
+"TProcessorMentorship.PacketPerform_SC_ArrestDiscipleRet"
+],
+"SC_Mentorship_CatchListRet": [
+"TProcessorMentorship.PacketPerform_SC_CatchListRet"
+],
+"SC_Mentorship_CommandRet": [
+"TProcessorMentorship.PacketPerform_SC_CommandRet"
+],
+"SC_Mentorship_GetExpRet": [
+"TProcessorMentorship.PacketPerform_SC_GetExpRet"
+],
+"SC_Mentorship_InteractionLogRet": [
+"TProcessorMentorship.PacketPerform_SC_InteractionLogRet"
+],
+"SC_Mentorship_IntercationRet": [
+"TProcessorMentorship.PacketPerform_SC_IntercationRet"
+],
+"SC_Mentorship_LoadBaseDataRet": [
+"TProcessorMentorship.PacketPerform_SC_LoadBaseDataRet"
+],
+"SC_Mentorship_RedeemRet": [
+"TProcessorMentorship.PacketPerform_SC_RedeemRet"
+],
+"SC_Mentorship_ReleaseRet": [
+"TProcessorMentorship.PacketPerform_SC_ReleaseRet"
+],
+"SC_Mentorship_RescueMembersListRet": [
+"TProcessorMentorship.PacketPerform_SC_RescueMembersListRet"
+],
+"SC_Mentorship_RescueRet": [
+"TProcessorMentorship.PacketPerform_SC_RescueRet"
+],
+"SC_Mentorship_ResistRet": [
+"TProcessorMentorship.PacketPerform_SC_ResistRet"
+],
+"SC_Mentorship_SOSListRet": [
+"TProcessorMentorship.PacketPerform_SC_SOSListRet"
+],
+"SC_Mentorship_SOSRet": [
+"TProcessorMentorship.PacketPerform_SC_SOSRet"
+],
+"SC_MidAutumn_ExchangePetRet": [
+"TProcessorActivityManager.PerformPacket_SC_MidAutumn_ExchangePetRet"
+],
+"SC_MidAutumn_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_MilitaryRank_MilitaryRankInfoRet": [
+"TProcessorProtagonist.PerformPacket_SC_MilitaryRankInfoRet"
+],
+"SC_MilitaryRank_ReceiveSalaryRet": [
+"TProcessorProtagonist.PerformPacket_SC_ReceiveSalaryRet"
+],
+"SC_MilitaryRank_UpgradeRet": [
+"TProcessorProtagonist.PerformPacket_SC_UpgradeRet"
+],
+"SC_MoonFestival1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_MoonFestival2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NarutoHelper_Answer_Ret": [
+"TProcessorNarutoHelper.PacketPerform_SC_Answer_Ret"
+],
+"SC_NarutoHelper_Progress_Ret": [
+"TProcessorNarutoHelper.PacketPerform_SC_Progress_Ret"
+],
+"SC_NarutoRoad_BuyRet": [
+"TProcessorNarutoRoad.PerformPacket_SC_BuyRet"
+],
+"SC_NarutoRoad_GetRewardRet": [
+"TProcessorNarutoRoad.PerformPacket_SC_GetAwardRet"
+],
+"SC_NarutoRoad_LoadTaskRet": [
+"TProcessorNarutoRoad.PerformPacket_SC_LoadTaskRet"
+],
+"SC_NarutoRoad_NotifyCompleteTask": [
+"TProcessorNarutoRoad.PerformPacket_SC_NotifyCompleteTask"
+],
+"SC_NarutoRoad_ObligatoryCoursesRet": [
+"TProcessorNarutoRoad.PerformPacket_SC_ObligatoryCoursesRet"
+],
+"SC_NarutoRoad_TaskDataRet": [
+"TProcessorNarutoRoad.PerformPacket_SC_TaskDataRet"
+],
+"SC_NationDay1_2015_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NationDay2_2015_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NationDay3_2015_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NationalDay_GetHeroRet": [
+"TProcessorActivityManager.PerformPacket_SC_NationDay_GetHeroRet"
+],
+"SC_NationalDay_GetStoneRet": [
+"TProcessorActivityManager.PerformPacket_SC_NationDay_GetStoneRet"
+],
+"SC_NationalDay_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NewLotteryExchange_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadExchangeItemRet"
+],
+"SC_NewLottery_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NewMallRefrese_Ret": [
+"TProcessorGameRoot.PacketPerform_ProcessorLobby",
+"TProcessorLobby.PacketPerform_NewMall"
+],
+"SC_NewShop_BuyRet": [
+"TProcessorWindowShop.PacketPerform_SC_NewShop_Buy"
+],
+"SC_NewShop_InfoRet": [
+"TProcessorWindowShop.PacketPerform_SC_NewShop_Info"
+],
+"SC_NewSpring2018_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NewYear_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NijiaMystic_CollectRecordRet": [
+"TProcessorNijiaMystic.PerformPacket_SC_CollectRecordRet"
+],
+"SC_NijiaMystic_CollectResetRet": [
+"TProcessorNijiaMystic.PerformPacket_SC_CollectResetRet"
+],
+"SC_NijiaMystic_CollectRet": [
+"TProcessorNijiaMystic.PerformPacket_SC_CollectTask"
+],
+"SC_NijiaMystic_EffectRecordRet": [
+"TProcessorNijiaMystic.PerformPacket_SC_EffectRecordRet"
+],
+"SC_NijiaMystic_FlushNotify": [
+"TProcessorNijiaMystic.PerformPacket_SC_FlushNotify"
+],
+"SC_NijiaMystic_InitRet": [
+"TProcessorNijiaMystic.PerformPacket_SC_InitRet"
+],
+"SC_NijiaMystic_InstallRet": [
+"TProcessorNijiaMystic.PerformPacket_SC_InstallRet"
+],
+"SC_NijiaMystic_MakeRet": [
+"TProcessorNijiaMystic.PerformPacket_SC_MakeRet"
+],
+"SC_NijiaMystic_UpgradeRet": [
+"TProcessorNijiaMystic.PerformPacket_SC_UpgradeRet"
+],
+"SC_NijiaStar_ExchangeRet": [
+"TProcessorNijiaStar.PacketPerform_SC_ExchangeRet"
+],
+"SC_NijiaStar_LevelUpRet": [
+"TProcessorNijiaStar.PacketPerform_SC_LevelUpRet"
+],
+"SC_NijiaStar_NijiaSoulUpdate": [
+"TProcessorNijiaStar.PacketPerform_SC_NijiaSoulUpdate"
+],
+"SC_NijiaStar_NijiaStarUpdate": [
+"TProcessorNijiaStar.PacketPerform_SC_NijiaStarUpdate"
+],
+"SC_NinJaPractice_ExpRet_Ret": [
+"TProcessorNinJaPractice.PerformPacket_SC_JinJaPractice_GetRewardOk"
+],
+"SC_NinJaPractice_Inherit_Ret": [
+"TProcessorNinJaPractice.PerformPacket_SC_JinJaPractice_GetRewardOk1"
+],
+"SC_NinjaAwake_Ret": [
+"TProcessorGameRoot.PacketPerform_ProcessorLobby",
+"TProcessorLobby.PacketPerform_ProcessorNinjaAwake",
+"TProcessorNinJaPractice.PerformPacket_SC_NinjaAwake_Ret"
+],
+"SC_NinjaBank_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NinjaCrystal_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NinjaFund_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NinjaHostel_DeleteHero_Ret": [
+"TProcessorNinjaHostel.PacketPerform_SC_DeleteHeroRet"
+],
+"SC_NinjaHostel_HeroInfo_Ret": [
+"TProcessorNinjaHostel.PacketPerform_SC_HeroInfoRet"
+],
+"SC_NinjaHostel_HeroStatus_Ret": [
+"TProcessorNinjaHostel.PacketPerform_SC_HeroStatusRet"
+],
+"SC_NinjaHostel_Init_Ret": [
+"TProcessorNinjaHostel.PacketPerform_SC_InitRet"
+],
+"SC_NinjaMeeting_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NinjaReincarnation_Emergence_Ret": [
+"TProcessorNinJaPractice.PerformPacket_SC_NinjaReincarnation_Emergence_Ret"
+],
+"SC_NinjaReincarnation_Sophistication_Ret": [
+"TProcessorNinJaPractice.PerformPacket_SC_NinjaReincarnation_Sophistication_Ret"
+],
+"SC_NinjaReincarnation_imagess_Ret": [
+"TProcessorNinJaPractice.PerformPacket_SC_NinjaReincarnation_imagess_Ret"
+],
+"SC_NinjaRelation_Add_Exp_Ret": [
+"TProcessorNinjaRelationship.PacketPerform_SC_Add_Exp_Ret"
+],
+"SC_NinjaRelation_Get_Hero_Ret": [
+"TProcessorNinjaRelationship.PacketPerform_SC_Get_Hero_Ret"
+],
+"SC_NinjaTalent_Info_Ret": [
+"TProcessorNinjaTalent.PerformPacket_SC_NinjaTalent_Info_Ret"
+],
+"SC_NinjaTalent_Refresh_Ret": [
+"TProcessorNinjaTalent.PerformPacket_SC_NinjaTalent_Refresh_Ret"
+],
+"SC_NinjaTalent_Set_Ret": [
+"TProcessorNinjaTalent.PerformPacket_SC_NinjaTalent_Set_Ret"
+],
+"SC_NinjaTalent_Upgrade_Ret": [
+"TProcessorNinjaTalent.PerformPacket_SC_NinjaTalent_Upgrade_Ret"
+],
+"SC_NinjaTreasure2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NinjaTreasure3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NinjaTreasure4_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NinjaTreasure_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NinjiaVillage_BuyLvUpBoxRet": [
+"TProcessorActivityManager.PerformPacket_SC_BuyLvUpBoxRet"
+],
+"SC_NinjiaVillage_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Nov2016_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NovActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_NovActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Nov_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_OctActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_OctActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_OctActive3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_OneKeyJadeEquipUnMount": [
+"TProcessorJade.PacketPerform_SC_OneKeyEquitJadeUnmount"
+],
+"SC_OneKeyJadeHeCheng": [
+"TProcessorJade.PacketPerform_SC_JadeCombineCopy"
+],
+"SC_OneKeyTrainUseItem_Ret": [
+"TPressorWindowTongLing.OneKeyTrainUseItemRet"
+],
+"SC_OneWorthThousand_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_OrangeEquipment_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_OrangeEquipment_LoadInfoRet"
+],
+"SC_OrangeEquipment_LoadLogRet": [
+"TProcessorActivityManager.PerformPacket_SC_OrangeEquipment_LoadLogRet"
+],
+"SC_OrganizationWar_AddNewRoleRet": [
+"TProcessorOrganizationalWar.PerformPacket_SC_AddNewRoleRet"
+],
+"SC_OrganizationWar_BattleReportRet": [
+"TProcessorOrganizationalWar.PerformPacket_SC_BattleReportRet"
+],
+"SC_OrganizationWar_CommandRet": [
+"TProcessorOrganizationalWar.PerformPacket_SC_CommandRet"
+],
+"SC_OrganizationWar_FightDataRet": [
+"TProcessorOrganizationalWar.PerformPacket_SC_FightDataRet"
+],
+"SC_OrganizationWar_RankInforRet": [
+"TProcessorOrganizationalWar.PerformPacket_SC_RankInforRet"
+],
+"SC_OrganizationWar_RoleEnterQueue": [
+"TProcessorOrganizationalWar.PerformPacket_SC_RoleEnterQueue"
+],
+"SC_OrganizationWar_RoleQuit": [
+"TProcessorOrganizationalWar.PerformPacket_SC_RoleQuit"
+],
+"SC_Organization_ActivityStatusRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_ActivityStatusRet"
+],
+"SC_Organization_AddExpRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_AddExpRet"
+],
+"SC_Organization_ApplyJoinGulidRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_ApplyJoinGulidRet"
+],
+"SC_Organization_AssignGulidDepotRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_AssignGulidDepotRet"
+],
+"SC_Organization_BoardModifyRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_BoardModifyRet"
+],
+"SC_Organization_BuyAddExpCntRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_BuyAddExpCntRet"
+],
+"SC_Organization_ChangeActivityRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_ChangeActivityStatusRet"
+],
+"SC_Organization_CityDefendInfoRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_CityDefendInfoRet"
+],
+"SC_Organization_ConfirmApplyJoinGuildRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_ConfirmApplyJoinGuildRet"
+],
+"SC_Organization_CreateGulidRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_CreateGulidRet"
+],
+"SC_Organization_DismissGuildRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_DismissGuildRet"
+],
+"SC_Organization_DonateRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_DonateRet"
+],
+"SC_Organization_EvolvingUserFruitRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_EvolvingUserFruitRet"
+],
+"SC_Organization_GetCampRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_GetCampRet"
+],
+"SC_Organization_GetGulidInfoRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_GetGulidInfoRet"
+],
+"SC_Organization_GuildLogRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_GuildLogRet"
+],
+"SC_Organization_IsNewRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_IsNewRet"
+],
+"SC_Organization_KickMemberRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_KickMemberRet"
+],
+"SC_Organization_LoadApplyListRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_LoadApplyListRet"
+],
+"SC_Organization_LoadGulidDepotRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_LoadGulidDepotRet"
+],
+"SC_Organization_LoadGulidListRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_LoadGulidListRet"
+],
+"SC_Organization_LoadMemberListRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_LoadMemberListRet"
+],
+"SC_Organization_MuyeBattleRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_MuyeBattleRet"
+],
+"SC_Organization_NotifyGuildFruit_Ret": [
+"TProcessorOrganization.PerformPacket_SC_Organization_NotifyGuildFruit_Ret"
+],
+"SC_Organization_NotifyTreeInfoRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_NotifyTreeInfoRet"
+],
+"SC_Organization_NotifyUserEvolvRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_NotifyUserEvolvRet"
+],
+"SC_Organization_NotifyUserRipeRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_NotifyUserRipeRet"
+],
+"SC_Organization_PickGuildFruitRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_PickGuildFruitRet"
+],
+"SC_Organization_PickUserFruitRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_PickUserFruitRet"
+],
+"SC_Organization_QuitGuildRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_QuitGuildRet"
+],
+"SC_Organization_ReduceAddExpCDRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_ReduceAddExpCDRet"
+],
+"SC_Organization_RipeningUserFruitRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_RipeningUserFruitRet"
+],
+"SC_Organization_ShowRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_ShowRet"
+],
+"SC_Organization_SwitchPowerRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_SwitchPowerRet"
+],
+"SC_Organization_UpGradeGuildTechRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_UpGradeGuildTechRet"
+],
+"SC_Organization_UpGradeRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_UpGradeRet"
+],
+"SC_Organization_WateringGuildFruitRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_WateringGuildFruitRet"
+],
+"SC_Organization_WateringUserFruitRet": [
+"TProcessorOrganization.PerformPacket_SC_Organization_WateringUserFruitRet"
+],
+"SC_Payment_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_PersiaTrader_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_PetInfoResponse": [
+"TProcessorPet.PerformPacket_SC_PetInfoResponse"
+],
+"SC_PetTrainResponse": [
+"TProcessorPet.PerformPacket_SC_PetTrainResponse"
+],
+"SC_Pet_Item_Unlock_Ret": [
+"TProcessorPet.PerformPacket_SC_PetItemUnlockRet"
+],
+"SC_Plane_AllCleanRet": [
+"TProcessorAlien.PerformPacket_SC_Plane_AllCleanRet"
+],
+"SC_Plane_CleanRet": [
+"TProcessorAlien.PerformPacket_SC_Plane_CleanRet"
+],
+"SC_Plane_ExchangeRet": [
+"TProcessorAlien.PerformPacket_SC_Plane_ExchangeRet"
+],
+"SC_Plane_FightRet": [
+"TProcessorAlien.PerformPacket_SC_Plane_FightRet"
+],
+"SC_Plane_LoadRet": [
+"TProcessorAlien.PerformPacket_SC_Plane_LoadRet"
+],
+"SC_Post_NotifyInfo": [
+"TProcessorPost.PerformPacket_SC_NotifyInfo"
+],
+"SC_Post_OnlyPostMarquee": [
+"TProcessorPost.PerformPacket_SC_OnlyPostMarquee"
+],
+"SC_Prerogative_Data2_Ret": [
+"TProcessorPrerogative.PacketPerform_SC_Data2_Ret"
+],
+"SC_Prerogative_Data_Ret": [
+"TProcessorPrerogative.PacketPerform_SC_Data_Ret"
+],
+"SC_Prerogative_Reward2_Ret": [
+"TProcessorPrerogative.PacketPerform_SC_Reward2_Ret"
+],
+"SC_Prerogative_Reward_Ret": [
+"TProcessorPrerogative.PacketPerform_SC_Reward_Ret"
+],
+"SC_Ramen_GiveNoodleRet": [
+"TProcessorRamen.PerformPacket_SC_Ramen_GainRamen"
+],
+"SC_Ramen_MakeNooldeRet": [
+"TProcessorRamen.PerformPacket_SC_Ramen_MakeRamen"
+],
+"SC_Ramen_QueryInfoRet": [
+"TProcessorRamen.PerformPacket_SC_Ramen_SetLiftView"
+],
+"SC_Ramen_SendMaterialRet": [
+"TProcessorRamen.PerformPacket_SC_Ramen_SendGoods"
+],
+"SC_RebirthRealm_AttributeInitili_Ret": [
+"TProcessorWindowRebirthRealmAllManager.RebirthRealm_AttributeInitili_Ret"
+],
+"SC_RebirthRealm_Combat_Ret": [
+"TProcessorWindowRebirthRealmAllManager.RebirthRealm_Combat_Ret"
+],
+"SC_RebirthRealm_Upgrade_Ret": [
+"TProcessorWindowRebirthRealmAllManager.RebirthRealm_Upgrade_Ret"
+],
+"SC_RebirthRealm_turntable_Ret": [
+"TProcessorWindowRebirthRealmAllManager.RebirthRealm_turntable_Ret"
+],
+"SC_RechargeExchange_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_RechargeExchange_LoadInfoRet"
+],
+"SC_RechargeGive_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_RechargeRank_ChangeStatusRet": [
+"TProcessorRechargeRank.PerformPacket_SC_ChangeStatusRet"
+],
+"SC_RechargeRank_GetRewardRet": [
+"TProcessorRechargeRank.PerformPacket_SC_GetRewardRet"
+],
+"SC_RechargeRank_LoadInfoRet": [
+"TProcessorRechargeRank.PerformPacket_SC_LoadInfoRet"
+],
+"SC_RechargeRank_LoadRewardRet": [
+"TProcessorRechargeRank.PerformPacket_SC_LoadRewardRet"
+],
+"SC_RechargeRank_OpenActivityRet": [
+"TProcessorRechargeRank.PerformPacket_SC_OpenActiveRet"
+],
+"SC_Recruit_Activate_Ret": [
+"TProcessorRecruit.PerformPacket_SC_Activate_Ret"
+],
+"SC_Recruit_Buy_Ret": [
+"TProcessorRecruit.PerformPacket_SC_Buy_Ret"
+],
+"SC_Recruit_Draw_Ret": [
+"TProcessorRecruit.PerformPacket_SC_Draw_Ret"
+],
+"SC_Recruit_Info_Ret": [
+"TProcessorRecruit.PerformPacket_SC_Info_Ret"
+],
+"SC_Recruit_Open_Ret": [
+"TProcessorRecruit.PerformPacket_SC_Open_Ret"
+],
+"SC_Recruit_UpStar_Ret": [
+"TProcessorRecruit.PerformPacket_SC_UpStar_Ret"
+],
+"SC_Recruit_WarOrder_Info_Ret": [
+"TProcessorRecruit.PerformPacket_SC_WarOrder_Info_Ret"
+],
+"SC_Recruit_WarOrder_Reward_Ret": [
+"TProcessorRecruit.PerformPacket_SC_WarOrder_Reward_Ret"
+],
+"SC_RefreshTalent_Force": [
+"TProcessorNinjaTalent.PerformPacket_SC_RefreshTalent_Force"
+],
+"SC_RefreshTalent_Info": [
+"TProcessorTalentGifts.PerformPacket_SC_RefreshTalent_Info"
+],
+"SC_RefreshTalent_Reward": [
+"TProcessorTalentGifts.PerformPacket_SC_RefreshTalent_Reward"
+],
+"SC_RelaxOrNotResponse": [
+"TProcessorPet.PerformPacket_SC_RelaxOrNotResponse"
+],
+"SC_Reward_CircleRet": [
+"TProcessorDailySign.PacketPerform_SC_Reward_CircleRet"
+],
+"SC_Rune_RefinedRet": [
+"TProcessorMedal.PerformPacket_SC_Refined"
+],
+"SC_Rune_UpgradeRet": [
+"TProcessorMedal.PacketPerform_SC_MedalUpgradeResponse"
+],
+"SC_SantaClaus_GetReward_Ret": [
+"TProcessorSantaClaus.PerformPacket_SC_GetRewardRet"
+],
+"SC_SantaClaus_LoadInfo_Ret": [
+"TProcessorSantaClaus.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SeptemberActive1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SeptemberActive2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SeptemberActive3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SeptemberActive4_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SevenKing_ExchangeRet": [
+"TProcessorSevenKing.PacketPerform_SC_ExchangeRet"
+],
+"SC_SevenKing_FightRet": [
+"TProcessorSevenKing.PacketPerform_SC_FightRet"
+],
+"SC_SevenKing_ReportNotify": [
+"TProcessorSevenKing.PacketPerform_SC_ReportNotify"
+],
+"SC_SevenKing_ReportRet": [
+"TProcessorSevenKing.PacketPerform_SC_ReportRet"
+],
+"SC_SevenKing_ResetNotify": [
+"TProcessorSevenKing.PacketPerform_SC_ResetNotif"
+],
+"SC_SevenKing_RespectRet": [
+"TProcessorSevenKing.PacketPerform_SC_RespectRet"
+],
+"SC_SeventhEvening_BuyBoxRet": [
+"TProcessorSeventhEvening.PerformPacket_SC_BuyBoxRet"
+],
+"SC_SeventhEvening_ChangeScoreRet": [
+"TProcessorSeventhEvening.PerformPacket_SC_ChangeScoreRet"
+],
+"SC_SeventhEvening_ChangeStatusRet": [
+"TProcessorSeventhEvening.PerformPacket_SC_ChangeStatusRet"
+],
+"SC_SeventhEvening_ExchangeRet": [
+"TProcessorSeventhEvening.PerformPacket_SC_ExchangeRet"
+],
+"SC_SeventhEvening_GetRewardRet": [
+"TProcessorSeventhEvening.PerformPacket_SC_GetRewardRet"
+],
+"SC_SeventhEvening_LoadExchangeRet": [
+"TProcessorSeventhEvening.PerformPacket_SC_LoadExchangeRet"
+],
+"SC_SeventhEvening_LoadInfoRet": [
+"TProcessorSeventhEvening.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SeventhEvening_LoadLogRet": [
+"TProcessorSeventhEvening.PerformPacket_SC_LoadLogRet"
+],
+"SC_SeventhEvening_LoadRankRet": [
+"TProcessorSeventhEvening.PerformPacket_SC_LoadRankRet"
+],
+"SC_SeventhEvening_OpenActivityRet": [
+"TProcessorSeventhEvening.PerformPacket_SC_OpenActiveRet"
+],
+"SC_SignGift_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Sign_Commit": [
+"TProcessorDailySign.PacketPerform_SC_SignCommit"
+],
+"SC_Sign_Load": [
+"TProcessorDailySign.PacketPerform_SC_SignLoad"
+],
+"SC_Sign_Reward": [
+"TProcessorDailySign.PacketPerform_SC_SignReward"
+],
+"SC_SingleBattleResult": [
+"TBattleHandle.PacketPerform_SC_SingleBattleResult"
+],
+"SC_SingleTopUp_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SixFairyMan_AttributeInitili_Ret": [
+"TProcessorWindowSixFairyMain.SixFairyMan_AttributeInitili_Ret"
+],
+"SC_SixFairyMan_Breakthrough_Ret": [
+"TProcessorWindowSixFairyMain.SixFairyMan_Breakthrough_Ret"
+],
+"SC_SixFairyMan_Combat_Ret": [
+"TProcessorWindowSixFairyMain.SixFairyMan_Combat_Ret"
+],
+"SC_SixFairyMan_CustomsInitili_Ret": [
+"TProcessorWindowSixFairyMain.SixFairyMan_CustomsInitili_Ret"
+],
+"SC_SixFairyMan_GetReward_Ret": [
+"TProcessorWindowSixFairyMain.SixFairyMan_GetReward_Ret"
+],
+"SC_SixFairyMan_Practice_Ret": [
+"TProcessorWindowSixFairyMain.SixFairyMan_Practice_Ret"
+],
+"SC_SixFairyMan_ZeroReset_Ret": [
+"TProcessorWindowSixFairyMain.SixFairyMan_ZeroReset_Ret"
+],
+"SC_Slave_ArrestDiscipleRet": [
+"TProcessorSlave.PacketPerform_SC_ArrestDiscipleRet"
+],
+"SC_Slave_BuyRet": [
+"TProcessorSlave.PacketPerform_SC_BuyRet"
+],
+"SC_Slave_CatchListRet": [
+"TProcessorSlave.PacketPerform_SC_CatchListRet"
+],
+"SC_Slave_CommandRet": [
+"TProcessorSlave.PacketPerform_SC_CommandRet"
+],
+"SC_Slave_GetExpRet": [
+"TProcessorSlave.PacketPerform_SC_GetExpRet"
+],
+"SC_Slave_InteractionLogRet": [
+"TProcessorSlave.PacketPerform_SC_InteractionLogRet"
+],
+"SC_Slave_IntercationRet": [
+"TProcessorSlave.PacketPerform_SC_IntercationRet"
+],
+"SC_Slave_LoadBaseDataRet": [
+"TProcessorSlave.PacketPerform_SC_LoadBaseDataRet"
+],
+"SC_Slave_RankRet": [
+"TProcessorSlave.PacketPerform_SC_RankRet"
+],
+"SC_Slave_RedeemRet": [
+"TProcessorSlave.PacketPerform_SC_RedeemRet"
+],
+"SC_Slave_ReleaseRet": [
+"TProcessorSlave.PacketPerform_SC_ReleaseRet"
+],
+"SC_Slave_RescueMembersListRet": [
+"TProcessorSlave.PacketPerform_SC_RescueMembersListRet"
+],
+"SC_Slave_RescueRet": [
+"TProcessorSlave.PacketPerform_SC_RescueRet"
+],
+"SC_Slave_ResistRet": [
+"TProcessorSlave.PacketPerform_SC_ResistRet"
+],
+"SC_Slave_SOSListRet": [
+"TProcessorSlave.PacketPerform_SC_SOSListRet"
+],
+"SC_Slave_SOSRet": [
+"TProcessorSlave.PacketPerform_SC_SOSRet"
+],
+"SC_Smelt_BuyRet": [
+"TProcessorActivityManager.PerformPacket_SC_SmeltBuyRet"
+],
+"SC_Smelt_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Smelt_SellRet": [
+"TProcessorActivityManager.PerformPacket_SC_SmeltSellRet"
+],
+"SC_SmithyEnchant": [
+"TProcessorSmithy.PerformPacket_SC_Enchant"
+],
+"SC_SmithyInheritResponse": [
+"TProcessorSmithy.PerformPacket_SC_Inherited"
+],
+"SC_SmithyPunchHole": [
+"TProcessorSmithy.PerformPacket_SC_PunchHole"
+],
+"SC_SmithyRefinedConfirmResponse": [
+"TProcessorSmithy.PerformPacket_SC_RefinedExchange"
+],
+"SC_SmithyRefinedResponse": [
+"TProcessorSmithy.PerformPacket_SC_Refined"
+],
+"SC_SmithyStrengthClearTime": [
+"TProcessorSmithy.PerformPacket_SC_ClearTime"
+],
+"SC_SmithyStrengthenResponse": [
+"TProcessorSmithy.PerformPacket_SC_Strengthen"
+],
+"SC_SoulFormationCommandRet": [
+"TProcessorPet.ProcessorOnCommonRet"
+],
+"SC_SpringFestivalCollect_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SpringFestivalCollect_LoadLogRet": [
+"TProcessorActivityManager.PerformPacket_SC_SpringFestival_LoadLogRet"
+],
+"SC_SpringFestivalFish_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SpringFestivalTaiko_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet",
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SpringFestival_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SpringFestival_LoadRankInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadRankInfoRet"
+],
+"SC_SummonBattle_Buy_Ret": [
+"TProcessorSummonBattle.PerformPacket_SC_SummonBattle_Buy"
+],
+"SC_SummonBattle_Field_Ret": [
+"TProcessorSummonBattle.PerformPacket_SC_SummonBattle_Info"
+],
+"SC_SummonBattle_Finish_Ret": [
+"TProcessorSummonBattle.PerformPacket_SC_SummonBattle_Finish"
+],
+"SC_SummonBattle_Occupy_Ret": [
+"TProcessorSummonBattle.PerformPacket_SC_SummonBattle_Occupy"
+],
+"SC_SuperChristmas_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SuperEquip_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SystemActivity_LoadInfoRet": [
+"TProcessorSystemActivity.PerformPacket_SC_LoadInfoRet"
+],
+"SC_SystemActivity_OpenActivityRet": [
+"TProcessorSystemActivity.PerformPacket_SC_OpenActiveRet"
+],
+"SC_TacticalDeploymentChangePositonRet": [
+"TProcessorTacticalDeployment.PerformPacket_SC_TD_ChangePositionRet"
+],
+"SC_TacticalDeploymentChangeSkillRet": [
+"TProcessorTacticalDeployment.PerformPacket_SC_TD_ChangeSkillRet"
+],
+"SC_TacticalDeployment_AutoChangeForm": [
+"TProcessorTacticalDeployment.PerformPacket_SC_TD_AutoChangeForm"
+],
+"SC_TacticalDeployment_AutoChangeFormInfo": [
+"TProcessorTacticalDeployment.PerformPacket_SC_TD_AutoChangeFormInfo"
+],
+"SC_TalismanCombinResponse": [
+"TProcessorTalisman.PacketPerform_SC_TalismanCombinResponse"
+],
+"SC_TalismanEquipResponse": [
+"TProcessorMedal.PacketPerform_SC_MedalEquipResponse",
+"TProcessorTalisman.PacketPerform_SC_TalismanEquipResponse"
+],
+"SC_TalismanLevelUpResponse": [
+"TProcessorTalisman.PacketPerform_SC_TalismanLevelUpResponse"
+],
+"SC_TalismanResolveResponse": [
+"TProcessorTalisman.PacketPerform_SC_TalismanResolveResponse"
+],
+"SC_TalismanTransitionResponse": [
+"TProcessorTalisman.PacketPerform_SC_TalismanTransitionResponse"
+],
+"SC_TalismanUpgradeResponse": [
+"TProcessorTalisman.PacketPerform_SC_TalismanUpgradeResponse"
+],
+"SC_Task_AlreadyAcceptTaskRet": [
+"TProcessorQuest.PerformPacket_SC_AlreadyAcceptTask"
+],
+"SC_Task_AlreadyFinishTaskRet": [
+"TProcessorQuest.PerformPacket_SC_AlreadyFinishTask"
+],
+"SC_Task_CompleteSendInfor": [
+"TProcessorQuest.PerformPacket_SC_SendInforFinish"
+],
+"SC_Task_QuestActionRet": [
+"TProcessorQuest.PerformPacket_SC_QuestActionRet"
+],
+"SC_TavernChangeCardRet": [
+"TProcessorTavern.PacketPerform_SC_ChangeCard"
+],
+"SC_TavernMoraRet": [
+"TProcessorTavern.PacketPerform_SC_TavernMora"
+],
+"SC_TavernNormalMoraRet": [
+"TProcessorTavern.PacketPerform_SC_TavernNormalMora"
+],
+"SC_TavernOneKeyViolentRet": [
+"TProcessorTavern.PacketPerform_SC_OneKeyViolentRet"
+],
+"SC_TavernRecruitRet": [
+"TProcessorTavern.PacketPerform_SC_TavernRecruit"
+],
+"SC_TavernReportListRet": [
+"TProcessorTavern.PacketPerform_SC_ReportListRet"
+],
+"SC_TenTail_ChangeStatusRet": [
+"TProcessorTenTail.PerformPacket_SC_ChangeStatusRet"
+],
+"SC_TenTail_GetRewardRet": [
+"TProcessorTenTail.PerformPacket_SC_GetRewardRet"
+],
+"SC_TenTail_LoadInfoRet": [
+"TProcessorTenTail.PerformPacket_SC_LoadInfoRet"
+],
+"SC_TenTail_OpenActivityRet": [
+"TProcessorTenTail.PerformPacket_SC_OpenActiveRet"
+],
+"SC_Thanksgiving1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Thanksgiving2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Thanksgiving2_TreasuresRet": [
+"TProcessorActivityManager.PerformPacket_SC_TreasuresRet"
+],
+"SC_Thanksgiving3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Thanksgiving4_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_TheRecharge_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Title_ActivityPetLoad_Ret": [
+"TProcessorTitle.PerformPacket_SC_ActivityPetLoad_Ret"
+],
+"SC_Title_ActivityPetRemove_Ret": [
+"TProcessorTitle.PerformPacket_SC_ActivityPetRemove_Ret"
+],
+"SC_Title_AddTitle_Ret": [
+"TProcessorTitle.PerformPacket_SC_AddTitle_Ret"
+],
+"SC_Title_DelTitle_Ret": [
+"TProcessorTitle.PerformPacket_SC_DelTitle_Ret"
+],
+"SC_Title_EquipTitle_Ret": [
+"TProcessorTitle.PerformPacket_SC_EquipTitle_Ret"
+],
+"SC_Title_LoadTitleList_Ret": [
+"TProcessorTitle.PerformPacket_SC_LoadTitleList_Ret"
+],
+"SC_TongLingAllExp_Back": [
+"TPressorWindowTongLing.All_Exp_Back"
+],
+"SC_TongLingAnimal_Back": [
+"TPressorWindowTongLing.Animal_Back"
+],
+"SC_TongLingBag_Back": [
+"TPressorWindowTongLing.Animal_Bag"
+],
+"SC_TongLingChange_Back": [
+"TPressorWindowTongLing.Pei_Yang_Change"
+],
+"SC_TongLingDianBuy_Back": [
+"TPressorWindowTongLing.Pei_Yang_BUY"
+],
+"SC_TongLingDrop_Back": [
+"TPressorWindowTongLing.Animal_Drop"
+],
+"SC_TongLingFrom_Back": [
+"TPressorWindowTongLing.Animal_From"
+],
+"SC_TongLingGet_Back": [
+"TPressorWindowTongLing.Pei_Yang_Get"
+],
+"SC_TongLingJinHua_Back": [
+"TPressorWindowTongLing.Jin_Hua_Back"
+],
+"SC_TongLingOpenLocation_Back": [
+"TPressorWindowTongLing.Pei_Yang_Open"
+],
+"SC_TongLingPeiYang_Back": [
+"TPressorWindowTongLing.Pei_Yang_Back"
+],
+"SC_TongLingShouAtrr_Sing_Back": [
+"TPressorWindowTongLing.Shou_Atrr_Back"
+],
+"SC_TongLingSkill_Decompose_Ret": [
+"TPressorWindowTongLingSkill.OnDecomposeResult"
+],
+"SC_TongLingUseProp_Back": [
+"TPressorWindowTongLing.Pei_Yang_DaoJu"
+],
+"SC_TongLingZhenXingOpen_Back": [
+"TPressorWindowTongLing.Zhen_Xing_Open_Back"
+],
+"SC_TongLingZhenXingPut_Back": [
+"TPressorWindowTongLing.Zhen_Xing_Put_Back"
+],
+"SC_TongLingZhenXingTake_Back": [
+"TPressorWindowTongLing.Zhen_Xing_Take_Back"
+],
+"SC_TongLingZhenXingZhen_Sing_Back": [
+"TPressorWindowTongLing.Zhen_Xing_Sing_Back"
+],
+"SC_TongLing_AllMsg_Back": [
+"TPressorWindowTongLing.PerformPacket_SC_TongLing"
+],
+"SC_TongLing_AllMsg_one": [
+"TPressorWindowTongLing.OnUpdateLittlePetInfo"
+],
+"SC_TongLing_AllMsg_two": [
+"TPressorWindowTongLing.Zhen_Xing_two_Back"
+],
+"SC_TongLing_from_Back": [
+"TPressorWindowTongLing.From_Back"
+],
+"SC_TopOrganization_Apply_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_Apply_Ret"
+],
+"SC_TopOrganization_GVG2_Apply_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG2_Apply_Ret"
+],
+"SC_TopOrganization_GVG2_GetApplyGuildInfo_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG2_GetApplyGuildInfo_Ret"
+],
+"SC_TopOrganization_GVG2_GetApplyMember_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG2_GetApplyMember_Ret"
+],
+"SC_TopOrganization_GVG2_IsNotifyReport_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG2_IsNotifyReport_Ret"
+],
+"SC_TopOrganization_GVG2_IsSubmitBtlData_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG2_IsSubmitBtlData_Ret"
+],
+"SC_TopOrganization_GVG2_NotifyReport_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG2_NotifyReport_Ret"
+],
+"SC_TopOrganization_GVG2_OpenReportWindows_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG2_OpenReportWindows_Ret"
+],
+"SC_TopOrganization_GVG2_SubmitBtlData_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG2_SubmitBtlData_Ret"
+],
+"SC_TopOrganization_GVG3_Bet_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG3_Bet_Ret"
+],
+"SC_TopOrganization_GVG3_GetBetShow_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG3_GetBetShow_Ret"
+],
+"SC_TopOrganization_GVG3_GetBetState_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG3_GetBetState_Ret"
+],
+"SC_TopOrganization_GVG3_GetLastWeekCan_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG3_GetLastWeekCan_Ret"
+],
+"SC_TopOrganization_GVG3_GetLastWeek_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG3_GetLastWeek_Ret"
+],
+"SC_TopOrganization_GVG3_GetReport_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG3_GetReport_Ret"
+],
+"SC_TopOrganization_GVG3_GetTopNotify_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG3_GetTopNotify_Ret"
+],
+"SC_TopOrganization_GVG3_GetTop_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG3_GetTop_Ret"
+],
+"SC_TopOrganization_GVG3_GetUserGuildInfo_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG3_GetUserGuildInfo_Ret"
+],
+"SC_TopOrganization_GVG3_OpenReportWindows_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GVG3_OpenReportWindows_Ret"
+],
+"SC_TopOrganization_GetApplyMember_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GetApplyMember_Ret"
+],
+"SC_TopOrganization_GetBtlReport_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GetBtlReport_Ret"
+],
+"SC_TopOrganization_GetBtlRet_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GetBtlRet_Ret"
+],
+"SC_TopOrganization_GetCanApplyMember_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GetCanApplyMember_Ret"
+],
+"SC_TopOrganization_GetGuildApply_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GetGuildApply_Ret"
+],
+"SC_TopOrganization_GetGuildNo3_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GetGuildNo3_Ret"
+],
+"SC_TopOrganization_GetGuildNo_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GetGuildNo_Ret"
+],
+"SC_TopOrganization_GetGuildTop_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GetGuildTop_Ret"
+],
+"SC_TopOrganization_GetUserWinTop_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_GetUserWinTop_Ret"
+],
+"SC_TopOrganization_IsNotifyReport_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_IsNotifyReport_Ret"
+],
+"SC_TopOrganization_IsSubmitBtlData_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_IsSubmitBtlData_Ret"
+],
+"SC_TopOrganization_Report_Notify_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_Report_Notify_Ret"
+],
+"SC_TopOrganization_SubmitBtlData_Ret": [
+"TProcessorTopOrganization.PacketPerform_SC_SubmitBtlData_Ret"
+],
+"SC_TopTeam_Apply_Captain_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Apply_Captain_Ret"
+],
+"SC_TopTeam_Approve_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Approve_Ret"
+],
+"SC_TopTeam_BattleInfo_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_TopTeam_BattleInfo_Ret"
+],
+"SC_TopTeam_BattleInit_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_TopTeam_BattleInit_Ret"
+],
+"SC_TopTeam_BattleReward_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_TopTeam_BattleReward_Ret"
+],
+"SC_TopTeam_Cancel_Match_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Cancel_Match_Ret"
+],
+"SC_TopTeam_Change_Ready_Notify": [
+"TProcessorTopTeam.PerformPacket_SC_Change_Ready_Notify"
+],
+"SC_TopTeam_Change_Ready_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Change_Ready_Ret"
+],
+"SC_TopTeam_Charge_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_TopTeam_Charge_Ret"
+],
+"SC_TopTeam_Create_Room_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Create_Room_Ret"
+],
+"SC_TopTeam_Embattle_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Embattle_Ret"
+],
+"SC_TopTeam_Get_Invite_User_List_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Get_Invite_User_List_Ret"
+],
+"SC_TopTeam_Hall_Data_Notify": [
+"TProcessorTopTeam.PerformPacket_SC_Hall_Data_Notify"
+],
+"SC_TopTeam_Hall_Data_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Hall_Data_Ret"
+],
+"SC_TopTeam_Hall_User_Change_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Hall_User_Change_Ret"
+],
+"SC_TopTeam_Hall_Users_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Hall_Users_Ret"
+],
+"SC_TopTeam_Icon_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Icon_Ret"
+],
+"SC_TopTeam_In_Hall_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_In_Hall_Ret"
+],
+"SC_TopTeam_Invite_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_TopTeam_Invite_Ret"
+],
+"SC_TopTeam_Join_Room_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Join_Room_Ret"
+],
+"SC_TopTeam_Leave_Room_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Leave_Room_Ret"
+],
+"SC_TopTeam_Left_Btl_Cnt_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Left_Btl_Cnt_Ret"
+],
+"SC_TopTeam_LoadPointShopInfo_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_TopTeam_LoadPointShopInfo_Ret"
+],
+"SC_TopTeam_Match_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Match_Ret"
+],
+"SC_TopTeam_Room_Data_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Room_Data_Ret"
+],
+"SC_TopTeam_Room_Leave_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Room_Leave_Ret"
+],
+"SC_TopTeam_Set_Captain_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Set_Captain_Ret"
+],
+"SC_TopTeam_Set_Password_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Set_Password_Ret"
+],
+"SC_TopTeam_Shortcut_Invite_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Shortcut_Invite_Ret"
+],
+"SC_TopTeam_Sys_Open_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Sys_Open_Ret"
+],
+"SC_TopTeam_TUser_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_TUser_Ret"
+],
+"SC_TopTeam_T_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_T_Ret"
+],
+"SC_TopTeam_Top_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_Top_Ret"
+],
+"SC_TopTeam_User_Top_No_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_User_Top_No_Ret"
+],
+"SC_TopTeam_World_Invite_Ret": [
+"TProcessorTopTeam.PerformPacket_SC_World_Invite_Ret"
+],
+"SC_TowerLottery_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Tower_AutoBattle_Ret": [
+"TProcessorTower.PacketPerform_SC_AutoBattle_Ret"
+],
+"SC_Tower_BuyPlayerHP_Ret": [
+"TProcessorTower.PacketPerform_SC_BuyPlayerHP_Ret"
+],
+"SC_Tower_Challenge_Ret": [
+"TProcessorTower.PacketPerform_SC_Challenge_Ret"
+],
+"SC_Tower_LoadInfo_Ret": [
+"TProcessorTower.PacketPerform_SC_LoadInfo_Ret"
+],
+"SC_TrainSoulResponse": [
+"TProcessorPet.PerformPacket_SC_TrainSoulResponse"
+],
+"SC_TraitorAttack_BattleRet": [
+"TProcessorTraitorAttack.PacketPerform_SC_BattleRet"
+],
+"SC_TraitorAttack_DeathNotify": [
+"TProcessorTraitorAttack.PacketPerform_SC_DeathNotify"
+],
+"SC_TraitorAttack_MonsterInfo": [
+"TProcessorTraitorAttack.PacketPerform_SC_MonsterInfo"
+],
+"SC_TraitorAttack_PlayerCount": [
+"TProcessorTraitorAttack.PacketPerform_SC_PlayerCount"
+],
+"SC_TraitorAttack_RankUpdate": [
+"TProcessorTraitorAttack.PacketPerform_SC_RankUpdate"
+],
+"SC_TraitorAttack_RebornNotify": [
+"TProcessorTraitorAttack.PacketPerform_SC_RebornNotify"
+],
+"SC_TraitorAttack_ReviveRet": [
+"TProcessorTraitorAttack.PacketPerform_SC_ReviveRet"
+],
+"SC_TraitorAttack_RoundUpdate": [
+"TProcessorTraitorAttack.PacketPerform_SC_RoundUpdate"
+],
+"SC_TraitorAttack_ScoreUpdate": [
+"TProcessorTraitorAttack.PacketPerform_SC_ScoreUpdate"
+],
+"SC_TransmigrationGetSkill_Ret": [
+"TProcessorNinJaPractice.PerformPacket_SC_TransmigrationGetSkill_Ret"
+],
+"SC_TransmigrationTrial_EquipGodCast_Ret": [
+"TProcessorSmithy.PerformPacket_SC_Upgrade"
+],
+"SC_TransmigrationWashReplace_Ret": [
+"TProcessorNinJaPractice.PerformPacket_SC_TransmigrationWashReplace_Ret"
+],
+"SC_TreasureBox_GetSmallBoxRet": [
+"TProcessorActivityManager.PerformPacket_SC_NationDay_GetStoneRet"
+],
+"SC_TreasureBox_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_TreasureMap_AddReportData": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_AddReportData"
+],
+"SC_TreasureMap_FastRet": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_FastRet"
+],
+"SC_TreasureMap_FightOk": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_FightOk"
+],
+"SC_TreasureMap_FightRet": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_FightRet"
+],
+"SC_TreasureMap_NewProof": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_New"
+],
+"SC_TreasureMap_OldProof": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_Old"
+],
+"SC_TreasureMap_OpenMapRet": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_OpenMapRet"
+],
+"SC_TreasureMap_RefreshRet": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_RefreshRet"
+],
+"SC_TreasureMap_StartRet": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_StartRet"
+],
+"SC_TreasureMap_UpdataMapHero": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_UpdataMapHero"
+],
+"SC_TreasureMap_UpdataUserBaseInfo": [
+"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_UpdataUserBaseInfo"
+],
+"SC_UnLuckResponse": [
+"TProcessorPet.PerformPacket_SC_UnLuckResponse"
+],
+"SC_UpdateList_LoadInfo_Ret": [
+"TProcessorUpdateList.PerformPacket_SC_LoadInfoRet"
+],
+"SC_VIPFreeBuy_BuyBoxRet": [
+"TProcessorVIPFreeBuy.PerformPacket_SC_BuyBoxRet"
+],
+"SC_VIPFreeBuy_ChangeStatusRet": [
+"TProcessorVIPFreeBuy.PerformPacket_SC_ChangeStatusRet"
+],
+"SC_VIPFreeBuy_GetRewardRet": [
+"TProcessorVIPFreeBuy.PerformPacket_SC_GetRewardRet"
+],
+"SC_VIPFreeBuy_LoadInfoRet": [
+"TProcessorVIPFreeBuy.PerformPacket_SC_LoadInfoRet"
+],
+"SC_VIPFreeBuy_OpenActivityRet": [
+"TProcessorVIPFreeBuy.PerformPacket_SC_OpenActiveRet"
+],
+"SC_VIPShop_BuyBoxRet": [
+"TProcessorVipShop.PerformPacket_SC_BuyBoxRet"
+],
+"SC_VIPShop_LoadInfoRet": [
+"TProcessorVipShop.PerformPacket_SC_LoadInfoRet"
+],
+"SC_VIPShop_OpenActivityRet": [
+"TProcessorVipShop.PerformPacket_SC_OpenActiveRet"
+],
+"SC_ValentineDay1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ValentineDay2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ValentineDay3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_ValentineDay4_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_VipTreasure_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Vip_ReceiveRet": [
+"TProcessorVIP.PerformPacket_SC_Vip_ReceiveRet"
+],
+"SC_WanSheng2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_WanSheng_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_Warehouse_List_Ret": [
+"TProcessorWarehouse.PerformPacket_SC_ListRet"
+],
+"SC_Warehouse_Save_Ret": [
+"TProcessorWarehouse.PerformPacket_SC_SaveThings"
+],
+"SC_Warehouse_Take_Ret": [
+"TProcessorWarehouse.PerformPacket_SC_TakeThings"
+],
+"SC_WashBeastConfirm_Ret": [
+"TPressorWindowTongLing.OnWashBeastConfirmRet"
+],
+"SC_WashBeast_Ret": [
+"TPressorWindowTongLing.OnWashBeastRet"
+],
+"SC_Wing_CommonRet": [
+"TProcessorWing.ProcessorOnCommonRet"
+],
+"SC_Wing_LoadInfoRet": [
+"TProcessorWing.ProcessorOnLoadInfoRet"
+],
+"SC_WishTree_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_WitchProving_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_WorldCup1_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_WorldCup2_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_WorldCup3_LoadInfoRet": [
+"TProcessorActivityManager.PerformPacket_SC_LoadInfoRet"
+],
+"SC_WorldMatchStreak_Info": [
+"TProcessorWorldMatchStreak.PerformPacket_SC_WorldMatchStreak_Info"
+],
+"SC_WorldMatchStreak_Reward": [
+"TProcessorWorldMatchStreak.PerformPacket_SC_WorldMatchStreak_Reward"
+],
+"SC_WorldMatch_AddCount": [
+"TProcessorWorldMatch.PerformPacket_SC_AddCount"
+],
+"SC_WorldMatch_Battle": [
+"TProcessorWorldMatch.PerformPacket_SC_Battle"
+],
+"SC_WorldMatch_Buy": [
+"TProcessorWorldMatch.PerformPacket_SC_Buy"
+],
+"SC_WorldMatch_Info": [
+"TProcessorWorldMatch.PerformPacket_SC_Info"
+],
+"SC_WorldMatch_Rank": [
+"TProcessorWorldMatch.PerformPacket_SC_Rank"
+],
+"SC_WorldMatch_Reward": [
+"TProcessorWorldMatch.PerformPacket_SC_Reward"
+],
+"SC_WorldMatch_UserInfo": [
+"TProcessorWorldMatch.PerformPacket_SC_UserInfo"
+],
+"SocketConnect": [
+"TProcessorLogin.PacketPerform_SocketConnect"
+],
+"SocketDisconnect": [
+"TProcessorLogin.PacketPerform_SocketDisconnect"
+],
+"SocketError": [
+"TProcessorLogin.PacketPerform_SocketError"
+]
+}

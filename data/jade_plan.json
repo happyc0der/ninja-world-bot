@@ -1,0 +1,6 @@
+{
+ "_about": "Jade roles for modules/jades.py (jadeplan.py). Copy to data/jade_plan.local.json to override. When null/empty, the main character is auto-detected (row 0) and the top 2 fielded Force/Chakra ninjas become carries.",
+ "main": null,
+ "carries": [],
+ "fastest": null
+}

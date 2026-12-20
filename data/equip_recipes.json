@@ -1,0 +1,4229 @@
+{
+ "_about": "Make Equip recipes (TEquipGenerate, IsEpic 0, 01000000.bin 2026101414): template = recipe id = the piece made. materials = [[template, count]]; the client wants silver > `silver`. Base stats from TBaseEquip. docs/makeequip.md section 2.",
+ "recipes": {
+  "14200031": {
+   "name": "Snow Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 30,
+   "quality": 3,
+   "open_level": 30,
+   "silver": 1000,
+   "materials": [
+    [
+     14300001,
+     3
+    ],
+    [
+     14300002,
+     1
+    ]
+   ],
+   "main_value": 480,
+   "holes": 4,
+   "suit": 331,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200032": {
+   "name": "Snow Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 30,
+   "quality": 3,
+   "open_level": 30,
+   "silver": 1000,
+   "materials": [
+    [
+     14300001,
+     3
+    ],
+    [
+     14300002,
+     1
+    ]
+   ],
+   "main_value": 480,
+   "holes": 4,
+   "suit": 331,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200033": {
+   "name": "Snow Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 30,
+   "quality": 3,
+   "open_level": 30,
+   "silver": 1000,
+   "materials": [
+    [
+     14300001,
+     3
+    ],
+    [
+     14300002,
+     1
+    ]
+   ],
+   "main_value": 480,
+   "holes": 4,
+   "suit": 331,
+   "classes": "3_5",
+   "enchant": 0.0
+  },
+  "14200034": {
+   "name": "Snow Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 30,
+   "quality": 3,
+   "open_level": 30,
+   "silver": 1000,
+   "materials": [
+    [
+     14300001,
+     3
+    ],
+    [
+     14300003,
+     1
+    ]
+   ],
+   "main_value": 160,
+   "holes": 4,
+   "suit": 331,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200035": {
+   "name": "Snow Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 30,
+   "quality": 3,
+   "open_level": 30,
+   "silver": 1000,
+   "materials": [
+    [
+     14300001,
+     3
+    ],
+    [
+     14300004,
+     1
+    ]
+   ],
+   "main_value": 160,
+   "holes": 4,
+   "suit": 331,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200036": {
+   "name": "Snow Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 30,
+   "quality": 3,
+   "open_level": 30,
+   "silver": 1000,
+   "materials": [
+    [
+     14300001,
+     3
+    ],
+    [
+     14300005,
+     1
+    ]
+   ],
+   "main_value": 320,
+   "holes": 4,
+   "suit": 331,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200037": {
+   "name": "Snow Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 30,
+   "quality": 3,
+   "open_level": 30,
+   "silver": 1000,
+   "materials": [
+    [
+     14300001,
+     3
+    ],
+    [
+     14300006,
+     1
+    ]
+   ],
+   "main_value": 480,
+   "holes": 4,
+   "suit": 331,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200038": {
+   "name": "Snow Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 30,
+   "quality": 3,
+   "open_level": 30,
+   "silver": 1000,
+   "materials": [
+    [
+     14300001,
+     3
+    ],
+    [
+     14300007,
+     1
+    ]
+   ],
+   "main_value": 1200,
+   "holes": 4,
+   "suit": 331,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200041": {
+   "name": "Blazing Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 30,
+   "quality": 4,
+   "open_level": 30,
+   "silver": 2000,
+   "materials": [
+    [
+     14300001,
+     6
+    ],
+    [
+     14300011,
+     2
+    ]
+   ],
+   "main_value": 600,
+   "holes": 6,
+   "suit": 342,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200042": {
+   "name": "BlazingShuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 30,
+   "quality": 4,
+   "open_level": 30,
+   "silver": 2000,
+   "materials": [
+    [
+     14300001,
+     6
+    ],
+    [
+     14300012,
+     2
+    ]
+   ],
+   "main_value": 600,
+   "holes": 6,
+   "suit": 342,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200043": {
+   "name": "BlazingScroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 30,
+   "quality": 4,
+   "open_level": 30,
+   "silver": 2000,
+   "materials": [
+    [
+     14300001,
+     6
+    ],
+    [
+     14300013,
+     2
+    ]
+   ],
+   "main_value": 600,
+   "holes": 6,
+   "suit": 342,
+   "classes": "3_5",
+   "enchant": 0.0
+  },
+  "14200044": {
+   "name": "Blazing Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 30,
+   "quality": 4,
+   "open_level": 30,
+   "silver": 2000,
+   "materials": [
+    [
+     14300001,
+     6
+    ],
+    [
+     14300014,
+     2
+    ]
+   ],
+   "main_value": 200,
+   "holes": 6,
+   "suit": 342,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200045": {
+   "name": "Blazing Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 30,
+   "quality": 4,
+   "open_level": 30,
+   "silver": 2000,
+   "materials": [
+    [
+     14300001,
+     6
+    ],
+    [
+     14300015,
+     2
+    ]
+   ],
+   "main_value": 200,
+   "holes": 6,
+   "suit": 342,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200046": {
+   "name": "Blazing Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 30,
+   "quality": 4,
+   "open_level": 30,
+   "silver": 2000,
+   "materials": [
+    [
+     14300001,
+     6
+    ],
+    [
+     14300016,
+     2
+    ]
+   ],
+   "main_value": 400,
+   "holes": 6,
+   "suit": 342,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200047": {
+   "name": "Blazing Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 30,
+   "quality": 4,
+   "open_level": 30,
+   "silver": 2000,
+   "materials": [
+    [
+     14300001,
+     6
+    ],
+    [
+     14300017,
+     2
+    ]
+   ],
+   "main_value": 600,
+   "holes": 6,
+   "suit": 342,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200048": {
+   "name": "Blazing Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 30,
+   "quality": 4,
+   "open_level": 30,
+   "silver": 2000,
+   "materials": [
+    [
+     14300001,
+     6
+    ],
+    [
+     14300018,
+     2
+    ]
+   ],
+   "main_value": 1500,
+   "holes": 6,
+   "suit": 342,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200051": {
+   "name": "Mist Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 50,
+   "quality": 3,
+   "open_level": 49,
+   "silver": 1500,
+   "materials": [
+    [
+     14300021,
+     10
+    ],
+    [
+     14300022,
+     3
+    ]
+   ],
+   "main_value": 600,
+   "holes": 4,
+   "suit": 531,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200052": {
+   "name": "Mist Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 50,
+   "quality": 3,
+   "open_level": 49,
+   "silver": 1500,
+   "materials": [
+    [
+     14300021,
+     10
+    ],
+    [
+     14300023,
+     3
+    ]
+   ],
+   "main_value": 600,
+   "holes": 4,
+   "suit": 531,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200053": {
+   "name": "Mist Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 50,
+   "quality": 3,
+   "open_level": 49,
+   "silver": 1500,
+   "materials": [
+    [
+     14300021,
+     10
+    ],
+    [
+     14300024,
+     3
+    ]
+   ],
+   "main_value": 600,
+   "holes": 4,
+   "suit": 531,
+   "classes": "3_5",
+   "enchant": 0.0
+  },
+  "14200054": {
+   "name": "Mist Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 50,
+   "quality": 3,
+   "open_level": 49,
+   "silver": 1500,
+   "materials": [
+    [
+     14300021,
+     10
+    ],
+    [
+     14300025,
+     3
+    ]
+   ],
+   "main_value": 200,
+   "holes": 4,
+   "suit": 531,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200055": {
+   "name": "Mist Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 50,
+   "quality": 3,
+   "open_level": 49,
+   "silver": 1500,
+   "materials": [
+    [
+     14300021,
+     10
+    ],
+    [
+     14300026,
+     3
+    ]
+   ],
+   "main_value": 200,
+   "holes": 4,
+   "suit": 531,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200056": {
+   "name": "Mist Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 50,
+   "quality": 3,
+   "open_level": 49,
+   "silver": 1500,
+   "materials": [
+    [
+     14300021,
+     10
+    ],
+    [
+     14300027,
+     3
+    ]
+   ],
+   "main_value": 400,
+   "holes": 4,
+   "suit": 531,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200057": {
+   "name": "Mist Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 50,
+   "quality": 3,
+   "open_level": 49,
+   "silver": 1500,
+   "materials": [
+    [
+     14300021,
+     10
+    ],
+    [
+     14300028,
+     3
+    ]
+   ],
+   "main_value": 600,
+   "holes": 4,
+   "suit": 531,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200058": {
+   "name": "Mist Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 50,
+   "quality": 3,
+   "open_level": 49,
+   "silver": 1500,
+   "materials": [
+    [
+     14300021,
+     10
+    ],
+    [
+     14300029,
+     3
+    ]
+   ],
+   "main_value": 1500,
+   "holes": 4,
+   "suit": 531,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200061": {
+   "name": "Spring Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 50,
+   "quality": 4,
+   "open_level": 49,
+   "silver": 3000,
+   "materials": [
+    [
+     14300021,
+     20
+    ],
+    [
+     14300031,
+     5
+    ]
+   ],
+   "main_value": 800,
+   "holes": 6,
+   "suit": 544,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200062": {
+   "name": "Spring Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 50,
+   "quality": 4,
+   "open_level": 49,
+   "silver": 3000,
+   "materials": [
+    [
+     14300021,
+     20
+    ],
+    [
+     14300032,
+     5
+    ]
+   ],
+   "main_value": 800,
+   "holes": 6,
+   "suit": 544,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200063": {
+   "name": "Spring Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 50,
+   "quality": 4,
+   "open_level": 49,
+   "silver": 3000,
+   "materials": [
+    [
+     14300021,
+     20
+    ],
+    [
+     14300033,
+     5
+    ]
+   ],
+   "main_value": 800,
+   "holes": 6,
+   "suit": 544,
+   "classes": "3_5",
+   "enchant": 0.0
+  },
+  "14200064": {
+   "name": "Spring Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 50,
+   "quality": 4,
+   "open_level": 49,
+   "silver": 3000,
+   "materials": [
+    [
+     14300021,
+     20
+    ],
+    [
+     14300034,
+     5
+    ]
+   ],
+   "main_value": 270,
+   "holes": 6,
+   "suit": 544,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200065": {
+   "name": "Spring Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 50,
+   "quality": 4,
+   "open_level": 49,
+   "silver": 3000,
+   "materials": [
+    [
+     14300021,
+     20
+    ],
+    [
+     14300035,
+     5
+    ]
+   ],
+   "main_value": 270,
+   "holes": 6,
+   "suit": 544,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200066": {
+   "name": "Spring Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 50,
+   "quality": 4,
+   "open_level": 49,
+   "silver": 3000,
+   "materials": [
+    [
+     14300021,
+     20
+    ],
+    [
+     14300036,
+     5
+    ]
+   ],
+   "main_value": 530,
+   "holes": 6,
+   "suit": 544,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200067": {
+   "name": "Spring Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 50,
+   "quality": 4,
+   "open_level": 49,
+   "silver": 3000,
+   "materials": [
+    [
+     14300021,
+     20
+    ],
+    [
+     14300037,
+     5
+    ]
+   ],
+   "main_value": 800,
+   "holes": 6,
+   "suit": 544,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200068": {
+   "name": "Spring Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 50,
+   "quality": 4,
+   "open_level": 49,
+   "silver": 3000,
+   "materials": [
+    [
+     14300021,
+     20
+    ],
+    [
+     14300038,
+     5
+    ]
+   ],
+   "main_value": 2000,
+   "holes": 6,
+   "suit": 544,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200081": {
+   "name": "Blood  Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 70,
+   "quality": 4,
+   "open_level": 69,
+   "silver": 2500,
+   "materials": [
+    [
+     14300041,
+     20
+    ],
+    [
+     14300042,
+     5
+    ]
+   ],
+   "main_value": 1000,
+   "holes": 6,
+   "suit": 741,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200082": {
+   "name": "Blood Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 70,
+   "quality": 4,
+   "open_level": 69,
+   "silver": 2500,
+   "materials": [
+    [
+     14300041,
+     20
+    ],
+    [
+     14300043,
+     5
+    ]
+   ],
+   "main_value": 1000,
+   "holes": 6,
+   "suit": 741,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200083": {
+   "name": "Blood Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 70,
+   "quality": 4,
+   "open_level": 69,
+   "silver": 2500,
+   "materials": [
+    [
+     14300041,
+     20
+    ],
+    [
+     14300044,
+     5
+    ]
+   ],
+   "main_value": 1000,
+   "holes": 6,
+   "suit": 741,
+   "classes": "3_5",
+   "enchant": 0.0
+  },
+  "14200084": {
+   "name": "Blood Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 70,
+   "quality": 4,
+   "open_level": 69,
+   "silver": 2500,
+   "materials": [
+    [
+     14300041,
+     20
+    ],
+    [
+     14300045,
+     5
+    ]
+   ],
+   "main_value": 330,
+   "holes": 6,
+   "suit": 741,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200085": {
+   "name": "Blood-Forged Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 70,
+   "quality": 4,
+   "open_level": 69,
+   "silver": 2500,
+   "materials": [
+    [
+     14300041,
+     20
+    ],
+    [
+     14300046,
+     5
+    ]
+   ],
+   "main_value": 330,
+   "holes": 6,
+   "suit": 741,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200086": {
+   "name": "Blood-Forged Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 70,
+   "quality": 4,
+   "open_level": 69,
+   "silver": 2500,
+   "materials": [
+    [
+     14300041,
+     20
+    ],
+    [
+     14300047,
+     5
+    ]
+   ],
+   "main_value": 670,
+   "holes": 6,
+   "suit": 741,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200087": {
+   "name": "Blood-Forged  Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 70,
+   "quality": 4,
+   "open_level": 69,
+   "silver": 2500,
+   "materials": [
+    [
+     14300041,
+     20
+    ],
+    [
+     14300048,
+     5
+    ]
+   ],
+   "main_value": 1000,
+   "holes": 6,
+   "suit": 741,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200088": {
+   "name": "Blood-Forged  Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 70,
+   "quality": 4,
+   "open_level": 69,
+   "silver": 2500,
+   "materials": [
+    [
+     14300041,
+     20
+    ],
+    [
+     14300049,
+     5
+    ]
+   ],
+   "main_value": 2500,
+   "holes": 6,
+   "suit": 741,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200091": {
+   "name": "Rock Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 70,
+   "quality": 5,
+   "open_level": 69,
+   "silver": 4000,
+   "materials": [
+    [
+     14300041,
+     40
+    ],
+    [
+     14300051,
+     10
+    ]
+   ],
+   "main_value": 1250,
+   "holes": 6,
+   "suit": 754,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200092": {
+   "name": "Rock Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 70,
+   "quality": 5,
+   "open_level": 69,
+   "silver": 4000,
+   "materials": [
+    [
+     14300041,
+     40
+    ],
+    [
+     14300052,
+     10
+    ]
+   ],
+   "main_value": 1250,
+   "holes": 6,
+   "suit": 754,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200093": {
+   "name": "Rock Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 70,
+   "quality": 5,
+   "open_level": 69,
+   "silver": 4000,
+   "materials": [
+    [
+     14300041,
+     40
+    ],
+    [
+     14300053,
+     10
+    ]
+   ],
+   "main_value": 1250,
+   "holes": 6,
+   "suit": 754,
+   "classes": "3_5",
+   "enchant": 0.0
+  },
+  "14200094": {
+   "name": "Rock Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 70,
+   "quality": 5,
+   "open_level": 69,
+   "silver": 4000,
+   "materials": [
+    [
+     14300041,
+     40
+    ],
+    [
+     14300054,
+     10
+    ]
+   ],
+   "main_value": 420,
+   "holes": 6,
+   "suit": 754,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200095": {
+   "name": "Rock Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 70,
+   "quality": 5,
+   "open_level": 69,
+   "silver": 4000,
+   "materials": [
+    [
+     14300041,
+     40
+    ],
+    [
+     14300055,
+     10
+    ]
+   ],
+   "main_value": 420,
+   "holes": 6,
+   "suit": 754,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200096": {
+   "name": "Rock Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 70,
+   "quality": 5,
+   "open_level": 69,
+   "silver": 4000,
+   "materials": [
+    [
+     14300041,
+     40
+    ],
+    [
+     14300056,
+     10
+    ]
+   ],
+   "main_value": 830,
+   "holes": 6,
+   "suit": 754,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200097": {
+   "name": "Rock Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 70,
+   "quality": 5,
+   "open_level": 69,
+   "silver": 4000,
+   "materials": [
+    [
+     14300041,
+     40
+    ],
+    [
+     14300057,
+     10
+    ]
+   ],
+   "main_value": 1250,
+   "holes": 6,
+   "suit": 754,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200098": {
+   "name": "Rock Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 70,
+   "quality": 5,
+   "open_level": 69,
+   "silver": 4000,
+   "materials": [
+    [
+     14300041,
+     40
+    ],
+    [
+     14300058,
+     10
+    ]
+   ],
+   "main_value": 3130,
+   "holes": 6,
+   "suit": 754,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200111": {
+   "name": "Fire-Forged Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 80,
+   "quality": 4,
+   "open_level": 79,
+   "silver": 3500,
+   "materials": [
+    [
+     14300061,
+     30
+    ],
+    [
+     14300062,
+     8
+    ]
+   ],
+   "main_value": 1200,
+   "holes": 6,
+   "suit": 841,
+   "classes": "2_4_1",
+   "enchant": 1.5
+  },
+  "14200112": {
+   "name": "Fire-Forged Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 80,
+   "quality": 4,
+   "open_level": 79,
+   "silver": 3500,
+   "materials": [
+    [
+     14300061,
+     30
+    ],
+    [
+     14300063,
+     8
+    ]
+   ],
+   "main_value": 1200,
+   "holes": 6,
+   "suit": 841,
+   "classes": "2_4_1",
+   "enchant": 1.5
+  },
+  "14200113": {
+   "name": "Fire-Forged Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 80,
+   "quality": 4,
+   "open_level": 79,
+   "silver": 3500,
+   "materials": [
+    [
+     14300061,
+     30
+    ],
+    [
+     14300064,
+     8
+    ]
+   ],
+   "main_value": 1200,
+   "holes": 6,
+   "suit": 841,
+   "classes": "3_5",
+   "enchant": 1.5
+  },
+  "14200114": {
+   "name": "Fire-Forged Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 80,
+   "quality": 4,
+   "open_level": 79,
+   "silver": 3500,
+   "materials": [
+    [
+     14300061,
+     30
+    ],
+    [
+     14300065,
+     8
+    ]
+   ],
+   "main_value": 400,
+   "holes": 6,
+   "suit": 841,
+   "classes": "0.0",
+   "enchant": 1.5
+  },
+  "14200115": {
+   "name": "Fire-Forged Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 80,
+   "quality": 4,
+   "open_level": 79,
+   "silver": 3500,
+   "materials": [
+    [
+     14300061,
+     30
+    ],
+    [
+     14300066,
+     8
+    ]
+   ],
+   "main_value": 400,
+   "holes": 6,
+   "suit": 841,
+   "classes": "0.0",
+   "enchant": 1.5
+  },
+  "14200116": {
+   "name": "Fire-Forged Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 80,
+   "quality": 4,
+   "open_level": 79,
+   "silver": 3500,
+   "materials": [
+    [
+     14300061,
+     30
+    ],
+    [
+     14300067,
+     8
+    ]
+   ],
+   "main_value": 800,
+   "holes": 6,
+   "suit": 841,
+   "classes": "0.0",
+   "enchant": 1.5
+  },
+  "14200117": {
+   "name": "Fire-Forged Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 80,
+   "quality": 4,
+   "open_level": 79,
+   "silver": 3500,
+   "materials": [
+    [
+     14300061,
+     30
+    ],
+    [
+     14300068,
+     8
+    ]
+   ],
+   "main_value": 1200,
+   "holes": 6,
+   "suit": 841,
+   "classes": "0.0",
+   "enchant": 1.5
+  },
+  "14200118": {
+   "name": "Fire-Forged Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 80,
+   "quality": 4,
+   "open_level": 79,
+   "silver": 3500,
+   "materials": [
+    [
+     14300061,
+     30
+    ],
+    [
+     14300069,
+     8
+    ]
+   ],
+   "main_value": 3000,
+   "holes": 6,
+   "suit": 841,
+   "classes": "0.0",
+   "enchant": 1.5
+  },
+  "14200121": {
+   "name": "Water Spirit Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 80,
+   "quality": 5,
+   "open_level": 79,
+   "silver": 5000,
+   "materials": [
+    [
+     14300061,
+     60
+    ],
+    [
+     14300071,
+     15
+    ]
+   ],
+   "main_value": 1500,
+   "holes": 6,
+   "suit": 854,
+   "classes": "2_4_1",
+   "enchant": 1.899999976158142
+  },
+  "14200122": {
+   "name": "Water Spirit Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 80,
+   "quality": 5,
+   "open_level": 79,
+   "silver": 5000,
+   "materials": [
+    [
+     14300061,
+     60
+    ],
+    [
+     14300072,
+     15
+    ]
+   ],
+   "main_value": 1500,
+   "holes": 6,
+   "suit": 854,
+   "classes": "2_4_1",
+   "enchant": 1.899999976158142
+  },
+  "14200123": {
+   "name": "Water Spirit Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 80,
+   "quality": 5,
+   "open_level": 79,
+   "silver": 5000,
+   "materials": [
+    [
+     14300061,
+     60
+    ],
+    [
+     14300073,
+     15
+    ]
+   ],
+   "main_value": 1500,
+   "holes": 6,
+   "suit": 854,
+   "classes": "3_5",
+   "enchant": 1.899999976158142
+  },
+  "14200124": {
+   "name": "Water Spirit Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 80,
+   "quality": 5,
+   "open_level": 79,
+   "silver": 5000,
+   "materials": [
+    [
+     14300061,
+     60
+    ],
+    [
+     14300074,
+     15
+    ]
+   ],
+   "main_value": 500,
+   "holes": 6,
+   "suit": 854,
+   "classes": "0.0",
+   "enchant": 1.899999976158142
+  },
+  "14200125": {
+   "name": "Water Spirit Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 80,
+   "quality": 5,
+   "open_level": 79,
+   "silver": 5000,
+   "materials": [
+    [
+     14300061,
+     60
+    ],
+    [
+     14300075,
+     15
+    ]
+   ],
+   "main_value": 500,
+   "holes": 6,
+   "suit": 854,
+   "classes": "0.0",
+   "enchant": 1.899999976158142
+  },
+  "14200126": {
+   "name": "Water Spirit Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 80,
+   "quality": 5,
+   "open_level": 79,
+   "silver": 5000,
+   "materials": [
+    [
+     14300061,
+     60
+    ],
+    [
+     14300076,
+     15
+    ]
+   ],
+   "main_value": 1000,
+   "holes": 6,
+   "suit": 854,
+   "classes": "0.0",
+   "enchant": 1.899999976158142
+  },
+  "14200127": {
+   "name": "Water Spirit Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 80,
+   "quality": 5,
+   "open_level": 79,
+   "silver": 5000,
+   "materials": [
+    [
+     14300061,
+     60
+    ],
+    [
+     14300077,
+     15
+    ]
+   ],
+   "main_value": 1500,
+   "holes": 6,
+   "suit": 854,
+   "classes": "0.0",
+   "enchant": 1.899999976158142
+  },
+  "14200128": {
+   "name": "Water Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 80,
+   "quality": 5,
+   "open_level": 79,
+   "silver": 5000,
+   "materials": [
+    [
+     14300061,
+     60
+    ],
+    [
+     14300078,
+     15
+    ]
+   ],
+   "main_value": 3750,
+   "holes": 6,
+   "suit": 854,
+   "classes": "0.0",
+   "enchant": 1.899999976158142
+  },
+  "14200141": {
+   "name": "Wind Spirit Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 90,
+   "quality": 4,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300080,
+     12
+    ]
+   ],
+   "main_value": 1500,
+   "holes": 6,
+   "suit": 941,
+   "classes": "2_4_1",
+   "enchant": 1.899999976158142
+  },
+  "14200142": {
+   "name": "Wind Spirit Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 90,
+   "quality": 4,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300081,
+     12
+    ]
+   ],
+   "main_value": 1500,
+   "holes": 6,
+   "suit": 941,
+   "classes": "2_4_1",
+   "enchant": 1.899999976158142
+  },
+  "14200143": {
+   "name": "Wind Spirit Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 90,
+   "quality": 4,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300082,
+     12
+    ]
+   ],
+   "main_value": 1500,
+   "holes": 6,
+   "suit": 941,
+   "classes": "3_5",
+   "enchant": 1.899999976158142
+  },
+  "14200144": {
+   "name": "Wind Spirit Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 90,
+   "quality": 4,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300083,
+     12
+    ]
+   ],
+   "main_value": 500,
+   "holes": 6,
+   "suit": 941,
+   "classes": "0.0",
+   "enchant": 1.899999976158142
+  },
+  "14200145": {
+   "name": "Wind Spirit Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 90,
+   "quality": 4,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300084,
+     12
+    ]
+   ],
+   "main_value": 500,
+   "holes": 6,
+   "suit": 941,
+   "classes": "0.0",
+   "enchant": 1.899999976158142
+  },
+  "14200146": {
+   "name": "Wind Spirit Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 90,
+   "quality": 4,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300085,
+     12
+    ]
+   ],
+   "main_value": 1000,
+   "holes": 6,
+   "suit": 941,
+   "classes": "0.0",
+   "enchant": 1.899999976158142
+  },
+  "14200147": {
+   "name": "Wind Spirit Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 90,
+   "quality": 4,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300086,
+     12
+    ]
+   ],
+   "main_value": 1500,
+   "holes": 6,
+   "suit": 941,
+   "classes": "0.0",
+   "enchant": 1.899999976158142
+  },
+  "14200148": {
+   "name": "Wind Spirit Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 90,
+   "quality": 4,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300087,
+     12
+    ]
+   ],
+   "main_value": 3750,
+   "holes": 6,
+   "suit": 941,
+   "classes": "0.0",
+   "enchant": 1.899999976158142
+  },
+  "14200151": {
+   "name": "Thunder Spirit Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 90,
+   "quality": 5,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300088,
+     20
+    ]
+   ],
+   "main_value": 1800,
+   "holes": 6,
+   "suit": 952,
+   "classes": "2_4_1",
+   "enchant": 2.4000000953674316
+  },
+  "14200152": {
+   "name": "Thunder Spirit Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 90,
+   "quality": 5,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300089,
+     20
+    ]
+   ],
+   "main_value": 1800,
+   "holes": 6,
+   "suit": 952,
+   "classes": "2_4_1",
+   "enchant": 2.4000000953674316
+  },
+  "14200153": {
+   "name": "Thunder Spirit Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 90,
+   "quality": 5,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300090,
+     20
+    ]
+   ],
+   "main_value": 1800,
+   "holes": 6,
+   "suit": 952,
+   "classes": "3_5",
+   "enchant": 2.4000000953674316
+  },
+  "14200154": {
+   "name": "Thunder Spirit Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 90,
+   "quality": 5,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300091,
+     20
+    ]
+   ],
+   "main_value": 600,
+   "holes": 6,
+   "suit": 952,
+   "classes": "0.0",
+   "enchant": 2.4000000953674316
+  },
+  "14200155": {
+   "name": "Thunder Spirit Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 90,
+   "quality": 5,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300092,
+     20
+    ]
+   ],
+   "main_value": 600,
+   "holes": 6,
+   "suit": 952,
+   "classes": "0.0",
+   "enchant": 2.4000000953674316
+  },
+  "14200156": {
+   "name": "Thunder Spirit Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 90,
+   "quality": 5,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300093,
+     20
+    ]
+   ],
+   "main_value": 1200,
+   "holes": 6,
+   "suit": 952,
+   "classes": "0.0",
+   "enchant": 2.4000000953674316
+  },
+  "14200157": {
+   "name": "Thunder Spirit Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 90,
+   "quality": 5,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300094,
+     20
+    ]
+   ],
+   "main_value": 1800,
+   "holes": 6,
+   "suit": 952,
+   "classes": "0.0",
+   "enchant": 2.4000000953674316
+  },
+  "14200158": {
+   "name": "Thunder Spirit Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 90,
+   "quality": 5,
+   "open_level": 89,
+   "silver": 8000,
+   "materials": [
+    [
+     14300079,
+     100
+    ],
+    [
+     14300095,
+     20
+    ]
+   ],
+   "main_value": 4500,
+   "holes": 6,
+   "suit": 952,
+   "classes": "0.0",
+   "enchant": 2.4000000953674316
+  },
+  "14200171": {
+   "name": "Hunting Spirit Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 100,
+   "quality": 4,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300097,
+     15
+    ]
+   ],
+   "main_value": 1800,
+   "holes": 6,
+   "suit": 1041,
+   "classes": "2_4_1",
+   "enchant": 2.4000000953674316
+  },
+  "14200172": {
+   "name": "Hunting Spirit Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 100,
+   "quality": 4,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300098,
+     15
+    ]
+   ],
+   "main_value": 1800,
+   "holes": 6,
+   "suit": 1041,
+   "classes": "2_4_1",
+   "enchant": 2.4000000953674316
+  },
+  "14200173": {
+   "name": "Hunting Spirit Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 100,
+   "quality": 4,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300099,
+     15
+    ]
+   ],
+   "main_value": 1800,
+   "holes": 6,
+   "suit": 1041,
+   "classes": "3_5",
+   "enchant": 2.4000000953674316
+  },
+  "14200174": {
+   "name": "Hunting Spirit Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 100,
+   "quality": 4,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300100,
+     15
+    ]
+   ],
+   "main_value": 600,
+   "holes": 6,
+   "suit": 1041,
+   "classes": "0.0",
+   "enchant": 2.4000000953674316
+  },
+  "14200175": {
+   "name": "Hunting Spirit Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 100,
+   "quality": 4,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300101,
+     15
+    ]
+   ],
+   "main_value": 600,
+   "holes": 6,
+   "suit": 1041,
+   "classes": "0.0",
+   "enchant": 2.4000000953674316
+  },
+  "14200176": {
+   "name": "Hunting Spirit Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 100,
+   "quality": 4,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300102,
+     15
+    ]
+   ],
+   "main_value": 1200,
+   "holes": 6,
+   "suit": 1041,
+   "classes": "0.0",
+   "enchant": 2.4000000953674316
+  },
+  "14200177": {
+   "name": "Hunting Spirit Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 100,
+   "quality": 4,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300103,
+     15
+    ]
+   ],
+   "main_value": 1800,
+   "holes": 6,
+   "suit": 1041,
+   "classes": "0.0",
+   "enchant": 2.4000000953674316
+  },
+  "14200178": {
+   "name": "Hunting Spirit Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 100,
+   "quality": 4,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300104,
+     15
+    ]
+   ],
+   "main_value": 4500,
+   "holes": 6,
+   "suit": 1041,
+   "classes": "0.0",
+   "enchant": 2.4000000953674316
+  },
+  "14200181": {
+   "name": "Hunting Soul Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 100,
+   "quality": 5,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300105,
+     25
+    ]
+   ],
+   "main_value": 2100,
+   "holes": 6,
+   "suit": 1052,
+   "classes": "2_4_1",
+   "enchant": 3.0
+  },
+  "14200182": {
+   "name": "Hunting Soul Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 100,
+   "quality": 5,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300106,
+     25
+    ]
+   ],
+   "main_value": 2100,
+   "holes": 6,
+   "suit": 1052,
+   "classes": "2_4_1",
+   "enchant": 3.0
+  },
+  "14200183": {
+   "name": "Hunting Soul Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 100,
+   "quality": 5,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300107,
+     25
+    ]
+   ],
+   "main_value": 2100,
+   "holes": 6,
+   "suit": 1052,
+   "classes": "3_5",
+   "enchant": 3.0
+  },
+  "14200184": {
+   "name": "Hunting Soul Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 100,
+   "quality": 5,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300108,
+     25
+    ]
+   ],
+   "main_value": 700,
+   "holes": 6,
+   "suit": 1052,
+   "classes": "0.0",
+   "enchant": 3.0
+  },
+  "14200185": {
+   "name": "Hunting Soul Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 100,
+   "quality": 5,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300109,
+     25
+    ]
+   ],
+   "main_value": 700,
+   "holes": 6,
+   "suit": 1052,
+   "classes": "0.0",
+   "enchant": 3.0
+  },
+  "14200186": {
+   "name": "Hunting Soul Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 100,
+   "quality": 5,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300110,
+     25
+    ]
+   ],
+   "main_value": 1400,
+   "holes": 6,
+   "suit": 1052,
+   "classes": "0.0",
+   "enchant": 3.0
+  },
+  "14200187": {
+   "name": "Hunting Soul Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 100,
+   "quality": 5,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300111,
+     25
+    ]
+   ],
+   "main_value": 2100,
+   "holes": 6,
+   "suit": 1052,
+   "classes": "0.0",
+   "enchant": 3.0
+  },
+  "14200188": {
+   "name": "Hunting Soul Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 100,
+   "quality": 5,
+   "open_level": 99,
+   "silver": 10000,
+   "materials": [
+    [
+     14300096,
+     125
+    ],
+    [
+     14300112,
+     25
+    ]
+   ],
+   "main_value": 5250,
+   "holes": 6,
+   "suit": 1052,
+   "classes": "0.0",
+   "enchant": 3.0
+  },
+  "14200201": {
+   "name": "Water Fog Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 110,
+   "quality": 4,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300114,
+     20
+    ]
+   ],
+   "main_value": 2200,
+   "holes": 6,
+   "suit": 1141,
+   "classes": "2_4_1",
+   "enchant": 3.0
+  },
+  "14200202": {
+   "name": "Water Fog Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 110,
+   "quality": 4,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300115,
+     20
+    ]
+   ],
+   "main_value": 2050,
+   "holes": 6,
+   "suit": 1141,
+   "classes": "2_4_1",
+   "enchant": 3.0
+  },
+  "14200203": {
+   "name": "Water Fog Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 110,
+   "quality": 4,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300116,
+     20
+    ]
+   ],
+   "main_value": 2050,
+   "holes": 6,
+   "suit": 1141,
+   "classes": "3_5",
+   "enchant": 3.0
+  },
+  "14200204": {
+   "name": "Water Fog Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 110,
+   "quality": 4,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300117,
+     20
+    ]
+   ],
+   "main_value": 680,
+   "holes": 6,
+   "suit": 1141,
+   "classes": "0.0",
+   "enchant": 3.0
+  },
+  "14200205": {
+   "name": "Water Fog Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 110,
+   "quality": 4,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300118,
+     20
+    ]
+   ],
+   "main_value": 680,
+   "holes": 6,
+   "suit": 1141,
+   "classes": "0.0",
+   "enchant": 3.0
+  },
+  "14200206": {
+   "name": "Water Fog Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 110,
+   "quality": 4,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300119,
+     20
+    ]
+   ],
+   "main_value": 1370,
+   "holes": 6,
+   "suit": 1141,
+   "classes": "0.0",
+   "enchant": 3.0
+  },
+  "14200207": {
+   "name": "Water Fog Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 110,
+   "quality": 4,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300120,
+     20
+    ]
+   ],
+   "main_value": 2050,
+   "holes": 6,
+   "suit": 1141,
+   "classes": "0.0",
+   "enchant": 3.0
+  },
+  "14200208": {
+   "name": "Water Fog Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 110,
+   "quality": 4,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300121,
+     20
+    ]
+   ],
+   "main_value": 5130,
+   "holes": 6,
+   "suit": 1141,
+   "classes": "0.0",
+   "enchant": 3.0
+  },
+  "14200211": {
+   "name": "Purple Flame Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 110,
+   "quality": 5,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300122,
+     30
+    ]
+   ],
+   "main_value": 2400,
+   "holes": 6,
+   "suit": 1152,
+   "classes": "2_4_1",
+   "enchant": 3.630000114440918
+  },
+  "14200212": {
+   "name": "Purple Flame Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 110,
+   "quality": 5,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300123,
+     30
+    ]
+   ],
+   "main_value": 2400,
+   "holes": 6,
+   "suit": 1152,
+   "classes": "2_4_1",
+   "enchant": 3.630000114440918
+  },
+  "14200213": {
+   "name": "Purple Flame Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 110,
+   "quality": 5,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300124,
+     30
+    ]
+   ],
+   "main_value": 2400,
+   "holes": 6,
+   "suit": 1152,
+   "classes": "3_5",
+   "enchant": 3.630000114440918
+  },
+  "14200214": {
+   "name": "Purple Flame Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 110,
+   "quality": 5,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300125,
+     30
+    ]
+   ],
+   "main_value": 800,
+   "holes": 6,
+   "suit": 1152,
+   "classes": "0.0",
+   "enchant": 3.630000114440918
+  },
+  "14200215": {
+   "name": "Purple Flame Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 110,
+   "quality": 5,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300126,
+     30
+    ]
+   ],
+   "main_value": 800,
+   "holes": 6,
+   "suit": 1152,
+   "classes": "0.0",
+   "enchant": 3.630000114440918
+  },
+  "14200216": {
+   "name": "Purple Flame Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 110,
+   "quality": 5,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300127,
+     30
+    ]
+   ],
+   "main_value": 1600,
+   "holes": 6,
+   "suit": 1152,
+   "classes": "0.0",
+   "enchant": 3.630000114440918
+  },
+  "14200217": {
+   "name": "Purple Flame Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 110,
+   "quality": 5,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300128,
+     30
+    ]
+   ],
+   "main_value": 2400,
+   "holes": 6,
+   "suit": 1152,
+   "classes": "0.0",
+   "enchant": 3.630000114440918
+  },
+  "14200218": {
+   "name": "Purple Flame Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 110,
+   "quality": 5,
+   "open_level": 109,
+   "silver": 12000,
+   "materials": [
+    [
+     14300113,
+     150
+    ],
+    [
+     14300129,
+     30
+    ]
+   ],
+   "main_value": 6000,
+   "holes": 6,
+   "suit": 1152,
+   "classes": "0.0",
+   "enchant": 3.630000114440918
+  },
+  "14200231": {
+   "name": "Violet Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 120,
+   "quality": 4,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300131,
+     24
+    ]
+   ],
+   "main_value": 2400,
+   "holes": 6,
+   "suit": 1241,
+   "classes": "2_4_1",
+   "enchant": 3.630000114440918
+  },
+  "14200232": {
+   "name": "Violet Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 120,
+   "quality": 4,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300132,
+     24
+    ]
+   ],
+   "main_value": 2400,
+   "holes": 6,
+   "suit": 1241,
+   "classes": "2_4_1",
+   "enchant": 3.630000114440918
+  },
+  "14200233": {
+   "name": "Violet Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 120,
+   "quality": 4,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300133,
+     24
+    ]
+   ],
+   "main_value": 2400,
+   "holes": 6,
+   "suit": 1241,
+   "classes": "3_5",
+   "enchant": 3.630000114440918
+  },
+  "14200234": {
+   "name": "Violet Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 120,
+   "quality": 4,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300134,
+     24
+    ]
+   ],
+   "main_value": 800,
+   "holes": 6,
+   "suit": 1241,
+   "classes": "0.0",
+   "enchant": 3.630000114440918
+  },
+  "14200235": {
+   "name": "Violet Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 120,
+   "quality": 4,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300135,
+     24
+    ]
+   ],
+   "main_value": 800,
+   "holes": 6,
+   "suit": 1241,
+   "classes": "0.0",
+   "enchant": 3.630000114440918
+  },
+  "14200236": {
+   "name": "Violet Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 120,
+   "quality": 4,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300136,
+     24
+    ]
+   ],
+   "main_value": 1600,
+   "holes": 6,
+   "suit": 1241,
+   "classes": "0.0",
+   "enchant": 3.630000114440918
+  },
+  "14200237": {
+   "name": "Violet Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 120,
+   "quality": 4,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300137,
+     24
+    ]
+   ],
+   "main_value": 2400,
+   "holes": 6,
+   "suit": 1241,
+   "classes": "0.0",
+   "enchant": 3.630000114440918
+  },
+  "14200238": {
+   "name": "Violet Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 120,
+   "quality": 4,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300138,
+     24
+    ]
+   ],
+   "main_value": 6000,
+   "holes": 6,
+   "suit": 1241,
+   "classes": "0.0",
+   "enchant": 3.630000114440918
+  },
+  "14200241": {
+   "name": "Demonic Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 120,
+   "quality": 5,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300139,
+     35
+    ]
+   ],
+   "main_value": 2750,
+   "holes": 6,
+   "suit": 1252,
+   "classes": "2_4_1",
+   "enchant": 3.9000000953674316
+  },
+  "14200242": {
+   "name": "Demonic Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 120,
+   "quality": 5,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300140,
+     35
+    ]
+   ],
+   "main_value": 2750,
+   "holes": 6,
+   "suit": 1252,
+   "classes": "2_4_1",
+   "enchant": 3.9000000953674316
+  },
+  "14200243": {
+   "name": "Demonic Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 120,
+   "quality": 5,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300141,
+     35
+    ]
+   ],
+   "main_value": 2750,
+   "holes": 6,
+   "suit": 1252,
+   "classes": "3_5",
+   "enchant": 3.9000000953674316
+  },
+  "14200244": {
+   "name": "Demonic Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 120,
+   "quality": 5,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300142,
+     35
+    ]
+   ],
+   "main_value": 920,
+   "holes": 6,
+   "suit": 1252,
+   "classes": "0.0",
+   "enchant": 3.9000000953674316
+  },
+  "14200245": {
+   "name": "Demonic Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 120,
+   "quality": 5,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300143,
+     35
+    ]
+   ],
+   "main_value": 920,
+   "holes": 6,
+   "suit": 1252,
+   "classes": "0.0",
+   "enchant": 3.9000000953674316
+  },
+  "14200246": {
+   "name": "Demonic Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 120,
+   "quality": 5,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300144,
+     35
+    ]
+   ],
+   "main_value": 1830,
+   "holes": 6,
+   "suit": 1252,
+   "classes": "0.0",
+   "enchant": 3.9000000953674316
+  },
+  "14200247": {
+   "name": "Demonic Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 120,
+   "quality": 5,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300145,
+     35
+    ]
+   ],
+   "main_value": 2750,
+   "holes": 6,
+   "suit": 1252,
+   "classes": "0.0",
+   "enchant": 3.9000000953674316
+  },
+  "14200248": {
+   "name": "Demonic Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 120,
+   "quality": 5,
+   "open_level": 119,
+   "silver": 15000,
+   "materials": [
+    [
+     14300130,
+     175
+    ],
+    [
+     14300146,
+     35
+    ]
+   ],
+   "main_value": 6880,
+   "holes": 6,
+   "suit": 1252,
+   "classes": "0.0",
+   "enchant": 3.9000000953674316
+  },
+  "14200261": {
+   "name": "Demon Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 130,
+   "quality": 4,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300148,
+     28
+    ]
+   ],
+   "main_value": 3200,
+   "holes": 6,
+   "suit": 1341,
+   "classes": "2_4_1",
+   "enchant": 4.619999885559082
+  },
+  "14200262": {
+   "name": "Demon Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 130,
+   "quality": 4,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300149,
+     28
+    ]
+   ],
+   "main_value": 3200,
+   "holes": 6,
+   "suit": 1341,
+   "classes": "2_4_1",
+   "enchant": 4.619999885559082
+  },
+  "14200263": {
+   "name": "Demon Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 130,
+   "quality": 4,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300150,
+     28
+    ]
+   ],
+   "main_value": 3200,
+   "holes": 6,
+   "suit": 1341,
+   "classes": "3_5",
+   "enchant": 4.619999885559082
+  },
+  "14200264": {
+   "name": "Demon Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 130,
+   "quality": 4,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300151,
+     28
+    ]
+   ],
+   "main_value": 1070,
+   "holes": 6,
+   "suit": 1341,
+   "classes": "0.0",
+   "enchant": 4.619999885559082
+  },
+  "14200265": {
+   "name": "Demon Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 130,
+   "quality": 4,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300152,
+     28
+    ]
+   ],
+   "main_value": 1070,
+   "holes": 6,
+   "suit": 1341,
+   "classes": "0.0",
+   "enchant": 4.619999885559082
+  },
+  "14200266": {
+   "name": "Demon Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 130,
+   "quality": 4,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300153,
+     28
+    ]
+   ],
+   "main_value": 2130,
+   "holes": 6,
+   "suit": 1341,
+   "classes": "0.0",
+   "enchant": 4.619999885559082
+  },
+  "14200267": {
+   "name": "Demon Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 130,
+   "quality": 4,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300154,
+     28
+    ]
+   ],
+   "main_value": 3200,
+   "holes": 6,
+   "suit": 1341,
+   "classes": "0.0",
+   "enchant": 4.619999885559082
+  },
+  "14200268": {
+   "name": "Demon Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 130,
+   "quality": 4,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300155,
+     28
+    ]
+   ],
+   "main_value": 8000,
+   "holes": 6,
+   "suit": 1341,
+   "classes": "0.0",
+   "enchant": 4.619999885559082
+  },
+  "14200271": {
+   "name": "Insanity Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 130,
+   "quality": 5,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300156,
+     40
+    ]
+   ],
+   "main_value": 3750,
+   "holes": 6,
+   "suit": 1352,
+   "classes": "2_4_1",
+   "enchant": 4.71999979019165
+  },
+  "14200272": {
+   "name": "Insanity Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 130,
+   "quality": 5,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300157,
+     40
+    ]
+   ],
+   "main_value": 3750,
+   "holes": 6,
+   "suit": 1352,
+   "classes": "2_4_1",
+   "enchant": 4.71999979019165
+  },
+  "14200273": {
+   "name": "Insanity Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 130,
+   "quality": 5,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300158,
+     40
+    ]
+   ],
+   "main_value": 3750,
+   "holes": 6,
+   "suit": 1352,
+   "classes": "3_5",
+   "enchant": 4.71999979019165
+  },
+  "14200274": {
+   "name": "Insanity Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 130,
+   "quality": 5,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300159,
+     40
+    ]
+   ],
+   "main_value": 1250,
+   "holes": 6,
+   "suit": 1352,
+   "classes": "0.0",
+   "enchant": 4.71999979019165
+  },
+  "14200275": {
+   "name": "Insanity Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 130,
+   "quality": 5,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300160,
+     40
+    ]
+   ],
+   "main_value": 1250,
+   "holes": 6,
+   "suit": 1352,
+   "classes": "0.0",
+   "enchant": 4.71999979019165
+  },
+  "14200276": {
+   "name": "Insanity Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 130,
+   "quality": 5,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300161,
+     40
+    ]
+   ],
+   "main_value": 2500,
+   "holes": 6,
+   "suit": 1352,
+   "classes": "0.0",
+   "enchant": 4.71999979019165
+  },
+  "14200277": {
+   "name": "Insanity Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 130,
+   "quality": 5,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300162,
+     40
+    ]
+   ],
+   "main_value": 3750,
+   "holes": 6,
+   "suit": 1352,
+   "classes": "0.0",
+   "enchant": 4.71999979019165
+  },
+  "14200278": {
+   "name": "Insanity Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 130,
+   "quality": 5,
+   "open_level": 129,
+   "silver": 18000,
+   "materials": [
+    [
+     14300147,
+     200
+    ],
+    [
+     14300163,
+     40
+    ]
+   ],
+   "main_value": 9380,
+   "holes": 6,
+   "suit": 1352,
+   "classes": "0.0",
+   "enchant": 4.71999979019165
+  },
+  "14200291": {
+   "name": "Red Devil Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 140,
+   "quality": 4,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300165,
+     36
+    ]
+   ],
+   "main_value": 3750,
+   "holes": 6,
+   "suit": 1441,
+   "classes": "2_4_1",
+   "enchant": 4.619999885559082
+  },
+  "14200292": {
+   "name": "Red Devil Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 140,
+   "quality": 4,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300166,
+     36
+    ]
+   ],
+   "main_value": 3750,
+   "holes": 6,
+   "suit": 1441,
+   "classes": "2_4_1",
+   "enchant": 4.619999885559082
+  },
+  "14200293": {
+   "name": "Red Devil Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 140,
+   "quality": 4,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300167,
+     36
+    ]
+   ],
+   "main_value": 3750,
+   "holes": 6,
+   "suit": 1441,
+   "classes": "3_5",
+   "enchant": 4.619999885559082
+  },
+  "14200294": {
+   "name": "Red Devil Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 140,
+   "quality": 4,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300168,
+     36
+    ]
+   ],
+   "main_value": 1250,
+   "holes": 6,
+   "suit": 1441,
+   "classes": "0.0",
+   "enchant": 4.619999885559082
+  },
+  "14200295": {
+   "name": "Red Devil Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 140,
+   "quality": 4,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300169,
+     36
+    ]
+   ],
+   "main_value": 1250,
+   "holes": 6,
+   "suit": 1441,
+   "classes": "0.0",
+   "enchant": 4.619999885559082
+  },
+  "14200296": {
+   "name": "Red Devil Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 140,
+   "quality": 4,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300170,
+     36
+    ]
+   ],
+   "main_value": 2500,
+   "holes": 6,
+   "suit": 1441,
+   "classes": "0.0",
+   "enchant": 4.619999885559082
+  },
+  "14200297": {
+   "name": "Red Devil Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 140,
+   "quality": 4,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300171,
+     36
+    ]
+   ],
+   "main_value": 3750,
+   "holes": 6,
+   "suit": 1441,
+   "classes": "0.0",
+   "enchant": 4.619999885559082
+  },
+  "14200298": {
+   "name": "Red Devil Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 140,
+   "quality": 4,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300172,
+     36
+    ]
+   ],
+   "main_value": 9380,
+   "holes": 6,
+   "suit": 1441,
+   "classes": "0.0",
+   "enchant": 4.619999885559082
+  },
+  "14200301": {
+   "name": "Crescent Moon Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 140,
+   "quality": 5,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300173,
+     50
+    ]
+   ],
+   "main_value": 4250,
+   "holes": 6,
+   "suit": 1452,
+   "classes": "2_4_1",
+   "enchant": 4.71999979019165
+  },
+  "14200302": {
+   "name": "Crescent Moon Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 140,
+   "quality": 5,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300174,
+     50
+    ]
+   ],
+   "main_value": 4250,
+   "holes": 6,
+   "suit": 1452,
+   "classes": "2_4_1",
+   "enchant": 4.71999979019165
+  },
+  "14200303": {
+   "name": "Crescent Moon Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 140,
+   "quality": 5,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300175,
+     50
+    ]
+   ],
+   "main_value": 4250,
+   "holes": 6,
+   "suit": 1452,
+   "classes": "3_5",
+   "enchant": 4.71999979019165
+  },
+  "14200304": {
+   "name": "Crescent Moon Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 140,
+   "quality": 5,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300176,
+     50
+    ]
+   ],
+   "main_value": 1420,
+   "holes": 6,
+   "suit": 1452,
+   "classes": "0.0",
+   "enchant": 4.71999979019165
+  },
+  "14200305": {
+   "name": "Crescent Moon Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 140,
+   "quality": 5,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300177,
+     50
+    ]
+   ],
+   "main_value": 1420,
+   "holes": 6,
+   "suit": 1452,
+   "classes": "0.0",
+   "enchant": 4.71999979019165
+  },
+  "14200306": {
+   "name": "Crescent Moon Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 140,
+   "quality": 5,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300178,
+     50
+    ]
+   ],
+   "main_value": 2830,
+   "holes": 6,
+   "suit": 1452,
+   "classes": "0.0",
+   "enchant": 4.71999979019165
+  },
+  "14200307": {
+   "name": "Crescent Moon Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 140,
+   "quality": 5,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300179,
+     50
+    ]
+   ],
+   "main_value": 4250,
+   "holes": 6,
+   "suit": 1452,
+   "classes": "0.0",
+   "enchant": 4.71999979019165
+  },
+  "14200308": {
+   "name": "Crescent Moon Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 140,
+   "quality": 5,
+   "open_level": 139,
+   "silver": 21000,
+   "materials": [
+    [
+     14300164,
+     250
+    ],
+    [
+     14300180,
+     50
+    ]
+   ],
+   "main_value": 10630,
+   "holes": 6,
+   "suit": 1452,
+   "classes": "0.0",
+   "enchant": 4.71999979019165
+  },
+  "14200321": {
+   "name": "Glitter Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 150,
+   "quality": 4,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300182,
+     45
+    ]
+   ],
+   "main_value": 4250,
+   "holes": 6,
+   "suit": 1541,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200322": {
+   "name": "Glitter Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 150,
+   "quality": 4,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300183,
+     45
+    ]
+   ],
+   "main_value": 4250,
+   "holes": 6,
+   "suit": 1541,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200323": {
+   "name": "Glitter Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 150,
+   "quality": 4,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300184,
+     45
+    ]
+   ],
+   "main_value": 4250,
+   "holes": 6,
+   "suit": 1541,
+   "classes": "3_5",
+   "enchant": 0.0
+  },
+  "14200324": {
+   "name": "Glitter Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 150,
+   "quality": 4,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300185,
+     45
+    ]
+   ],
+   "main_value": 1420,
+   "holes": 6,
+   "suit": 1541,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200325": {
+   "name": "Glitter Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 150,
+   "quality": 4,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300186,
+     45
+    ]
+   ],
+   "main_value": 1420,
+   "holes": 6,
+   "suit": 1541,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200326": {
+   "name": "Glitter Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 150,
+   "quality": 4,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300187,
+     45
+    ]
+   ],
+   "main_value": 2830,
+   "holes": 6,
+   "suit": 1541,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200327": {
+   "name": "Glitter Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 150,
+   "quality": 4,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300188,
+     45
+    ]
+   ],
+   "main_value": 4250,
+   "holes": 6,
+   "suit": 1541,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200328": {
+   "name": "Glitter Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 150,
+   "quality": 4,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300189,
+     45
+    ]
+   ],
+   "main_value": 10630,
+   "holes": 6,
+   "suit": 1541,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200331": {
+   "name": "Sky Kunai",
+   "slot": "Kunai",
+   "minor": 1,
+   "level": 150,
+   "quality": 5,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300190,
+     60
+    ]
+   ],
+   "main_value": 5000,
+   "holes": 6,
+   "suit": 1552,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200332": {
+   "name": "Sky Shuriken",
+   "slot": "Shuriken",
+   "minor": 1,
+   "level": 150,
+   "quality": 5,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300191,
+     60
+    ]
+   ],
+   "main_value": 5000,
+   "holes": 6,
+   "suit": 1552,
+   "classes": "2_4_1",
+   "enchant": 0.0
+  },
+  "14200333": {
+   "name": "Sky Scroll",
+   "slot": "Scroll",
+   "minor": 1,
+   "level": 150,
+   "quality": 5,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300192,
+     60
+    ]
+   ],
+   "main_value": 5000,
+   "holes": 6,
+   "suit": 1552,
+   "classes": "3_5",
+   "enchant": 0.0
+  },
+  "14200334": {
+   "name": "Sky Headband",
+   "slot": "Headband",
+   "minor": 2,
+   "level": 150,
+   "quality": 5,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300193,
+     60
+    ]
+   ],
+   "main_value": 1670,
+   "holes": 6,
+   "suit": 1552,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200335": {
+   "name": "Sky Armor",
+   "slot": "Armor",
+   "minor": 3,
+   "level": 150,
+   "quality": 5,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300194,
+     60
+    ]
+   ],
+   "main_value": 1670,
+   "holes": 6,
+   "suit": 1552,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200336": {
+   "name": "Sky Coat",
+   "slot": "Coat",
+   "minor": 4,
+   "level": 150,
+   "quality": 5,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300195,
+     60
+    ]
+   ],
+   "main_value": 3330,
+   "holes": 6,
+   "suit": 1552,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200337": {
+   "name": "Sky Boots",
+   "slot": "Boots",
+   "minor": 5,
+   "level": 150,
+   "quality": 5,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300196,
+     60
+    ]
+   ],
+   "main_value": 5000,
+   "holes": 6,
+   "suit": 1552,
+   "classes": "0.0",
+   "enchant": 0.0
+  },
+  "14200338": {
+   "name": "Sky Belt",
+   "slot": "Belt",
+   "minor": 6,
+   "level": 150,
+   "quality": 5,
+   "open_level": 149,
+   "silver": 30000,
+   "materials": [
+    [
+     14300181,
+     300
+    ],
+    [
+     14300197,
+     60
+    ]
+   ],
+   "main_value": 12500,
+   "holes": 6,
+   "suit": 1552,
+   "classes": "0.0",
+   "enchant": 0.0
+  }
+ }
+}

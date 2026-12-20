@@ -1,0 +1,781 @@
+{
+"_source": "01000000.bin TBaseEquip (MainType 1 Force / 2 Agility / 3 Chakra / 4 Power, MainValue) for every piece in accessory_enhance.json; minor/level/quality from items.json",
+"accessories": {
+"14850001": {
+"name": "Sand Headwear",
+"minor": 11,
+"level": 40,
+"quality": 1,
+"stat": "Force",
+"base": 170
+},
+"14850002": {
+"name": "Sand Jade Pendant",
+"minor": 12,
+"level": 40,
+"quality": 1,
+"stat": "Chakra",
+"base": 170
+},
+"14850003": {
+"name": "Sand Bracelet",
+"minor": 13,
+"level": 40,
+"quality": 1,
+"stat": "Agility",
+"base": 170
+},
+"14850004": {
+"name": "Sand Gloves",
+"minor": 14,
+"level": 40,
+"quality": 1,
+"stat": "Power",
+"base": 680
+},
+"14850005": {
+"name": "Sand Necklace",
+"minor": 15,
+"level": 40,
+"quality": 1,
+"stat": "Force",
+"base": 170
+},
+"14850006": {
+"name": "Sand Amulet",
+"minor": 16,
+"level": 40,
+"quality": 1,
+"stat": "Chakra",
+"base": 170
+},
+"14850007": {
+"name": "Sand Bracelet",
+"minor": 17,
+"level": 40,
+"quality": 1,
+"stat": "Agility",
+"base": 170
+},
+"14850008": {
+"name": "Sand Ring",
+"minor": 18,
+"level": 40,
+"quality": 1,
+"stat": "Power",
+"base": 680
+},
+"14850011": {
+"name": "Flame Headwear",
+"minor": 11,
+"level": 40,
+"quality": 2,
+"stat": "Force",
+"base": 525
+},
+"14850012": {
+"name": "Flame Jade Pendant",
+"minor": 12,
+"level": 40,
+"quality": 2,
+"stat": "Chakra",
+"base": 525
+},
+"14850013": {
+"name": "Flame Bracelet",
+"minor": 13,
+"level": 40,
+"quality": 2,
+"stat": "Agility",
+"base": 525
+},
+"14850014": {
+"name": "Flame Gloves",
+"minor": 14,
+"level": 40,
+"quality": 2,
+"stat": "Power",
+"base": 2100
+},
+"14850015": {
+"name": "Flame Necklace",
+"minor": 15,
+"level": 40,
+"quality": 2,
+"stat": "Force",
+"base": 525
+},
+"14850016": {
+"name": "Flame Amulet",
+"minor": 16,
+"level": 40,
+"quality": 2,
+"stat": "Chakra",
+"base": 525
+},
+"14850017": {
+"name": "Flame Bracelet",
+"minor": 17,
+"level": 40,
+"quality": 2,
+"stat": "Agility",
+"base": 525
+},
+"14850018": {
+"name": "Flame Ring",
+"minor": 18,
+"level": 40,
+"quality": 2,
+"stat": "Power",
+"base": 2100
+},
+"14850021": {
+"name": "Mist Headwear",
+"minor": 11,
+"level": 60,
+"quality": 3,
+"stat": "Force",
+"base": 255
+},
+"14850022": {
+"name": "Mist Jade Pendant",
+"minor": 12,
+"level": 60,
+"quality": 3,
+"stat": "Chakra",
+"base": 255
+},
+"14850023": {
+"name": "Mist Bracelet",
+"minor": 13,
+"level": 60,
+"quality": 3,
+"stat": "Agility",
+"base": 255
+},
+"14850024": {
+"name": "Mist Gloves",
+"minor": 14,
+"level": 60,
+"quality": 3,
+"stat": "Power",
+"base": 1020
+},
+"14850025": {
+"name": "Mist Necklace",
+"minor": 15,
+"level": 60,
+"quality": 3,
+"stat": "Force",
+"base": 255
+},
+"14850026": {
+"name": "Mist Amulet",
+"minor": 16,
+"level": 60,
+"quality": 3,
+"stat": "Chakra",
+"base": 255
+},
+"14850027": {
+"name": "Mist Bracelet",
+"minor": 17,
+"level": 60,
+"quality": 3,
+"stat": "Agility",
+"base": 255
+},
+"14850028": {
+"name": "Mist Ring",
+"minor": 18,
+"level": 60,
+"quality": 3,
+"stat": "Power",
+"base": 1020
+},
+"14850031": {
+"name": "Demon Headwear",
+"minor": 11,
+"level": 60,
+"quality": 4,
+"stat": "Force",
+"base": 700
+},
+"14850032": {
+"name": "Demon Jade Pendant",
+"minor": 12,
+"level": 60,
+"quality": 4,
+"stat": "Chakra",
+"base": 700
+},
+"14850033": {
+"name": "Demon Bracelet",
+"minor": 13,
+"level": 60,
+"quality": 4,
+"stat": "Agility",
+"base": 700
+},
+"14850034": {
+"name": "Demon Gloves",
+"minor": 14,
+"level": 60,
+"quality": 4,
+"stat": "Power",
+"base": 2800
+},
+"14850035": {
+"name": "Demon Necklace",
+"minor": 15,
+"level": 60,
+"quality": 4,
+"stat": "Force",
+"base": 700
+},
+"14850036": {
+"name": "Demon Amulet",
+"minor": 16,
+"level": 60,
+"quality": 4,
+"stat": "Chakra",
+"base": 700
+},
+"14850037": {
+"name": "Demon Bracelet",
+"minor": 17,
+"level": 60,
+"quality": 4,
+"stat": "Agility",
+"base": 700
+},
+"14850038": {
+"name": "Demon Ring",
+"minor": 18,
+"level": 60,
+"quality": 4,
+"stat": "Power",
+"base": 2800
+},
+"14850041": {
+"name": "Violet Headwear",
+"minor": 11,
+"level": 80,
+"quality": 4,
+"stat": "Force",
+"base": 383
+},
+"14850042": {
+"name": "Violet Jade Pendant",
+"minor": 12,
+"level": 80,
+"quality": 4,
+"stat": "Chakra",
+"base": 383
+},
+"14850043": {
+"name": "Violet Bracelet",
+"minor": 13,
+"level": 80,
+"quality": 4,
+"stat": "Agility",
+"base": 383
+},
+"14850044": {
+"name": "Violet Gloves",
+"minor": 14,
+"level": 80,
+"quality": 4,
+"stat": "Power",
+"base": 1532
+},
+"14850045": {
+"name": "Violet Necklace",
+"minor": 15,
+"level": 80,
+"quality": 4,
+"stat": "Force",
+"base": 383
+},
+"14850046": {
+"name": "Violet Amulet",
+"minor": 16,
+"level": 80,
+"quality": 4,
+"stat": "Chakra",
+"base": 383
+},
+"14850047": {
+"name": "Violet Bracelet",
+"minor": 17,
+"level": 80,
+"quality": 4,
+"stat": "Agility",
+"base": 383
+},
+"14850048": {
+"name": "Violet Ring",
+"minor": 18,
+"level": 80,
+"quality": 4,
+"stat": "Power",
+"base": 1532
+},
+"14850051": {
+"name": "Snow Headwear",
+"minor": 11,
+"level": 80,
+"quality": 5,
+"stat": "Force",
+"base": 950
+},
+"14850052": {
+"name": "Snow Jade Pendant",
+"minor": 12,
+"level": 80,
+"quality": 5,
+"stat": "Chakra",
+"base": 950
+},
+"14850053": {
+"name": "Snow Bracelet",
+"minor": 13,
+"level": 80,
+"quality": 5,
+"stat": "Agility",
+"base": 950
+},
+"14850054": {
+"name": "Snow Gloves",
+"minor": 14,
+"level": 80,
+"quality": 5,
+"stat": "Power",
+"base": 3800
+},
+"14850055": {
+"name": "Snow Necklace",
+"minor": 15,
+"level": 80,
+"quality": 5,
+"stat": "Force",
+"base": 950
+},
+"14850056": {
+"name": "Snow Amulet",
+"minor": 16,
+"level": 80,
+"quality": 5,
+"stat": "Chakra",
+"base": 950
+},
+"14850057": {
+"name": "Snow Bracelet",
+"minor": 17,
+"level": 80,
+"quality": 5,
+"stat": "Agility",
+"base": 950
+},
+"14850058": {
+"name": "Snow Ring",
+"minor": 18,
+"level": 80,
+"quality": 5,
+"stat": "Power",
+"base": 3800
+},
+"14850061": {
+"name": "Shadow Headwear",
+"minor": 11,
+"level": 100,
+"quality": 5,
+"stat": "Force",
+"base": 535
+},
+"14850062": {
+"name": "Shadow Jade Pendant",
+"minor": 12,
+"level": 100,
+"quality": 5,
+"stat": "Chakra",
+"base": 535
+},
+"14850063": {
+"name": "Shadow Bracelet",
+"minor": 13,
+"level": 100,
+"quality": 5,
+"stat": "Agility",
+"base": 535
+},
+"14850064": {
+"name": "Shadow Gloves",
+"minor": 14,
+"level": 100,
+"quality": 5,
+"stat": "Power",
+"base": 2140
+},
+"14850065": {
+"name": "Shadow Necklace",
+"minor": 15,
+"level": 100,
+"quality": 5,
+"stat": "Force",
+"base": 535
+},
+"14850066": {
+"name": "Shadow Amulet",
+"minor": 16,
+"level": 100,
+"quality": 5,
+"stat": "Chakra",
+"base": 535
+},
+"14850067": {
+"name": "Shadow Bracelet",
+"minor": 17,
+"level": 100,
+"quality": 5,
+"stat": "Agility",
+"base": 535
+},
+"14850068": {
+"name": "Shadow Ring",
+"minor": 18,
+"level": 100,
+"quality": 5,
+"stat": "Power",
+"base": 2140
+},
+"14850071": {
+"name": "Frost Headwear",
+"minor": 11,
+"level": 100,
+"quality": 6,
+"stat": "Force",
+"base": 1400
+},
+"14850072": {
+"name": "Frost Jade Pendant",
+"minor": 12,
+"level": 100,
+"quality": 6,
+"stat": "Chakra",
+"base": 1400
+},
+"14850073": {
+"name": "Frost Bracelet",
+"minor": 13,
+"level": 100,
+"quality": 6,
+"stat": "Agility",
+"base": 1400
+},
+"14850074": {
+"name": "Frost Gloves",
+"minor": 14,
+"level": 100,
+"quality": 6,
+"stat": "Power",
+"base": 5600
+},
+"14850075": {
+"name": "Frost Necklace",
+"minor": 15,
+"level": 100,
+"quality": 6,
+"stat": "Force",
+"base": 1400
+},
+"14850076": {
+"name": "Frost Amulet",
+"minor": 16,
+"level": 100,
+"quality": 6,
+"stat": "Chakra",
+"base": 1400
+},
+"14850077": {
+"name": "Frost Bracelet",
+"minor": 17,
+"level": 100,
+"quality": 6,
+"stat": "Agility",
+"base": 1400
+},
+"14850078": {
+"name": "Frost Ring",
+"minor": 18,
+"level": 100,
+"quality": 6,
+"stat": "Power",
+"base": 5600
+},
+"14850081": {
+"name": "Lightning Headwear",
+"minor": 11,
+"level": 120,
+"quality": 6,
+"stat": "Force",
+"base": 723
+},
+"14850082": {
+"name": "Lightning Jade Pendant",
+"minor": 12,
+"level": 120,
+"quality": 6,
+"stat": "Chakra",
+"base": 723
+},
+"14850083": {
+"name": "Lightning Bracelet",
+"minor": 13,
+"level": 120,
+"quality": 6,
+"stat": "Agility",
+"base": 723
+},
+"14850084": {
+"name": "Lightning Gloves",
+"minor": 14,
+"level": 120,
+"quality": 6,
+"stat": "Power",
+"base": 2892
+},
+"14850085": {
+"name": "Lightning Necklace",
+"minor": 15,
+"level": 120,
+"quality": 6,
+"stat": "Force",
+"base": 723
+},
+"14850086": {
+"name": "Lightning Amulet",
+"minor": 16,
+"level": 120,
+"quality": 6,
+"stat": "Chakra",
+"base": 723
+},
+"14850087": {
+"name": "Lightning Bracelet",
+"minor": 17,
+"level": 120,
+"quality": 6,
+"stat": "Agility",
+"base": 723
+},
+"14850088": {
+"name": "Lightning Ring",
+"minor": 18,
+"level": 120,
+"quality": 6,
+"stat": "Power",
+"base": 2892
+},
+"14850091": {
+"name": "Rainbow Headwear",
+"minor": 11,
+"level": 120,
+"quality": 7,
+"stat": "Force",
+"base": 1650
+},
+"14850092": {
+"name": "Rainbow Jade Pendant",
+"minor": 12,
+"level": 120,
+"quality": 7,
+"stat": "Chakra",
+"base": 1650
+},
+"14850093": {
+"name": "Rainbow Bracelet",
+"minor": 13,
+"level": 120,
+"quality": 7,
+"stat": "Agility",
+"base": 1650
+},
+"14850094": {
+"name": "Rainbow Gloves",
+"minor": 14,
+"level": 120,
+"quality": 7,
+"stat": "Power",
+"base": 6600
+},
+"14850095": {
+"name": "Rainbow Necklace",
+"minor": 15,
+"level": 120,
+"quality": 7,
+"stat": "Force",
+"base": 1650
+},
+"14850096": {
+"name": "Rainbow Amulet",
+"minor": 16,
+"level": 120,
+"quality": 7,
+"stat": "Chakra",
+"base": 1650
+},
+"14850097": {
+"name": "Rainbow Bracelet",
+"minor": 17,
+"level": 120,
+"quality": 7,
+"stat": "Agility",
+"base": 1650
+},
+"14850098": {
+"name": "Rainbow Ring",
+"minor": 18,
+"level": 120,
+"quality": 7,
+"stat": "Power",
+"base": 6600
+},
+"14850101": {
+"name": "Rakshasa Headwear",
+"minor": 11,
+"level": 140,
+"quality": 7,
+"stat": "Force",
+"base": 975
+},
+"14850102": {
+"name": "Rakshasa Jade Pendant",
+"minor": 12,
+"level": 140,
+"quality": 7,
+"stat": "Chakra",
+"base": 975
+},
+"14850103": {
+"name": "Rakshasa Bracelet",
+"minor": 13,
+"level": 140,
+"quality": 7,
+"stat": "Agility",
+"base": 975
+},
+"14850104": {
+"name": "Rakshasa Gloves",
+"minor": 14,
+"level": 140,
+"quality": 7,
+"stat": "Power",
+"base": 3900
+},
+"14850105": {
+"name": "Rakshasa Necklace",
+"minor": 15,
+"level": 140,
+"quality": 7,
+"stat": "Force",
+"base": 975
+},
+"14850106": {
+"name": "Rakshasa Amulet",
+"minor": 16,
+"level": 140,
+"quality": 7,
+"stat": "Chakra",
+"base": 975
+},
+"14850107": {
+"name": "Rakshasa Bracelet",
+"minor": 17,
+"level": 140,
+"quality": 7,
+"stat": "Agility",
+"base": 975
+},
+"14850108": {
+"name": "Rakshasa Ring",
+"minor": 18,
+"level": 140,
+"quality": 7,
+"stat": "Power",
+"base": 3900
+},
+"14850111": {
+"name": "Divine Headwear",
+"minor": 11,
+"level": 140,
+"quality": 7,
+"stat": "Force",
+"base": 2100
+},
+"14850112": {
+"name": "Divine Jade Pendant",
+"minor": 12,
+"level": 140,
+"quality": 7,
+"stat": "Chakra",
+"base": 2100
+},
+"14850113": {
+"name": "Divine Bracelet",
+"minor": 13,
+"level": 140,
+"quality": 7,
+"stat": "Agility",
+"base": 2100
+},
+"14850114": {
+"name": "Divine Gloves",
+"minor": 14,
+"level": 140,
+"quality": 7,
+"stat": "Power",
+"base": 8400
+},
+"14850214": {
+"name": "Crimson Gloves",
+"minor": 14,
+"level": 106,
+"quality": 7,
+"stat": "Power",
+"base": 70000
+},
+"14850115": {
+"name": "Divine Necklace",
+"minor": 15,
+"level": 140,
+"quality": 7,
+"stat": "Force",
+"base": 2100
+},
+"14850116": {
+"name": "Divine Amulet",
+"minor": 16,
+"level": 140,
+"quality": 7,
+"stat": "Chakra",
+"base": 2100
+},
+"14850117": {
+"name": "Divine Bracelet",
+"minor": 17,
+"level": 140,
+"quality": 7,
+"stat": "Agility",
+"base": 2100
+},
+"14850118": {
+"name": "Divine Ring",
+"minor": 18,
+"level": 140,
+"quality": 7,
+"stat": "Power",
+"base": 8400
+}
+}
+}

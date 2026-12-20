@@ -1,0 +1,1221 @@
+[
+ {
+  "q": "What's the Fourth Raikage's clan?",
+  "a": "The Yotsuki clan",
+  "source": "bank"
+ },
+ {
+  "q": "When did Itachi graduate from the Academy?",
+  "a": "When he was 7",
+  "source": "bank"
+ },
+ {
+  "q": "When did Itachi become an ANBU member?",
+  "a": "When he was 11",
+  "source": "bank"
+ },
+ {
+  "q": "Which of the following cursed seals is used on Anko?",
+  "a": "Cursed Seal of Heaven",
+  "source": "bank"
+ },
+ {
+  "q": "Where did Akatsuki hide the White Zetsu Troops?",
+  "a": "Mountains' Graveyard",
+  "source": "claude"
+ },
+ {
+  "q": "The Fourth Kazekage has three kids, Temari, Gaara and ?",
+  "a": "Kankurou.",
+  "source": "gamedata",
+  "level": 1,
+  "options": [
+   "Kankurou.",
+   "Kazekage.",
+   "Kanjyurou."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What tailed Jinchuuriki is Gaara?",
+  "a": "1-Tail Jinchuuriki.",
+  "source": "gamedata",
+  "level": 2,
+  "options": [
+   "3-Tail Jinchuuriki.",
+   "6-Tail Jinchuuriki.",
+   "1-Tail Jinchuuriki."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Who is Naruto's father?",
+  "a": "Namikaze Minato.",
+  "source": "gamedata",
+  "level": 3,
+  "options": [
+   "Namikaze Naruto.",
+   "Uzumaki Minato.",
+   "Namikaze Minato."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "What is the name of Jiraiya's spiritual beast?",
+  "a": "Bunta.",
+  "source": "gamedata",
+  "level": 4,
+  "options": [
+   "Little toad.",
+   "Bunta.",
+   "Little B."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Who gave Sasuke the cursed seal?",
+  "a": "Orochimaru.",
+  "source": "gamedata",
+  "level": 5,
+  "options": [
+   "Uzumaki Naruto.",
+   "The Third Hokage.",
+   "Orochimaru."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Who killed Asuma?",
+  "a": "Hidan.",
+  "source": "gamedata",
+  "level": 6,
+  "options": [
+   "Hidan.",
+   "Uchiha Itachi.",
+   "Orochimaru."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which clan uses Gentle Fist?",
+  "a": "Hyuga Clan.",
+  "source": "gamedata",
+  "level": 7,
+  "options": [
+   "Hyuga Clan.",
+   "Uchiha Clan.",
+   "Namikaze Clan."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which skill did the Third Hokage use to seal Orochimaru's hands?",
+  "a": "Dead Demon Consuming Seal.",
+  "source": "gamedata",
+  "level": 8,
+  "options": [
+   "Dead Demon Consuming Seal.",
+   "Triple Rashomon.",
+   "Great Fireball."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What is the bloodline limit of the Uchiha Clan?",
+  "a": "Sharingan",
+  "source": "gamedata",
+  "level": 9,
+  "options": [
+   "Byakugan.",
+   "Sharingan",
+   "Rinnegan."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Who massacred the Uchiha Clan?",
+  "a": "Akatsuki",
+  "source": "gamedata",
+  "level": 10,
+  "options": [
+   "Uchiha Itachi.",
+   "Orochimaru",
+   "Akatsuki"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Who sealed the demon fox inside Naruto?",
+  "a": "The 4th Hokage.",
+  "source": "gamedata",
+  "level": 11,
+  "options": [
+   "The Third Hokage.",
+   "The Second Hokage.",
+   "The 4th Hokage."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which is not a fire release ninjutsu?",
+  "a": "Flame Storm.",
+  "source": "gamedata",
+  "level": 12,
+  "options": [
+   "Great Fireball.",
+   "Flame Storm.",
+   "Phoenix Fire."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "What is the name of the puppet wrapped around Sasori?",
+  "a": "Hiruko.",
+  "source": "gamedata",
+  "level": 13,
+  "options": [
+   "Devil Scorpion.",
+   "Hiruko.",
+   "King of Scorpion."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which organization is led by Danzo and is as famous as ANBU?",
+  "a": "Root.",
+  "source": "gamedata",
+  "level": 14,
+  "options": [
+   "Akatsuki.",
+   "Snake.",
+   "Root."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which skill did Gai use to defeat Kisame's clone of 30% power?",
+  "a": "Morning Peacock.",
+  "source": "gamedata",
+  "level": 15,
+  "options": [
+   "Morning Peacock.",
+   "Great Fireball.",
+   "Hidden Lotus."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What is Zabuza's weapon called?",
+  "a": "Decapitating Carving Knife.",
+  "source": "gamedata",
+  "level": 16,
+  "options": [
+   "Decapitating Carving Knife.",
+   "Zanbakutou.",
+   "Soul Breaker"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What is the name of the first forbidden jutsu Naruto learned?",
+  "a": "Multiple Shadow Clone.",
+  "source": "gamedata",
+  "level": 17,
+  "options": [
+   "Multiple Shadow Clone.",
+   "Rasengan.",
+   "Giant Rasengan."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What is a puppeteers' weakness?",
+  "a": "Taijutsu",
+  "source": "gamedata",
+  "level": 18,
+  "options": [
+   "Dojutsu.",
+   "Gejutsu.",
+   "Taijutsu"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "What is the cursed seal on Sasuke's body called?",
+  "a": "Cursed Seal of Heaven.",
+  "source": "gamedata",
+  "level": 19,
+  "options": [
+   "Cursed Seal of Heaven.",
+   "Cursed Seal of Snake.",
+   "Cursed Seal of Earth."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What type of ninja is Sakura?",
+  "a": "Medical Ninja.",
+  "source": "gamedata",
+  "level": 20,
+  "options": [
+   "Raid ninja.",
+   "Medical Ninja.",
+   "Taijutsu ninja."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "What is Orochimaru's best defensive ninjutsu?",
+  "a": "Triple Rashomon.",
+  "source": "gamedata",
+  "level": 21,
+  "options": [
+   "Sextuple Rashomon.",
+   "Triple Hell Gate.",
+   "Triple Rashomon."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Naruto failed to graduate from ninja school several times. What ninjutsu was tested in the exam?",
+  "a": "Shadow Clone.",
+  "source": "gamedata",
+  "level": 22,
+  "options": [
+   "Multiple Shadow Clone.",
+   "Shadow Clone.",
+   "Great Fireball."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "What was Orochimaru's code name in Akatsuki?",
+  "a": "Void.",
+  "source": "gamedata",
+  "level": 23,
+  "options": [
+   "Illusion.",
+   "Serpent.",
+   "Void."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Who was promoted to chunin in the chunin exam?",
+  "a": "Shikamaru.",
+  "source": "gamedata",
+  "level": 24,
+  "options": [
+   "Shikamaru.",
+   "Naruto.",
+   "Sakura."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What is the first condition to be a medical ninja?",
+  "a": "Have a great control of Chakra.",
+  "source": "gamedata",
+  "level": 25,
+  "options": [
+   "Having medical Chakra.",
+   "Have a great control of Chakra.",
+   "Having a great amount of Chakra."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "What is the name of the genjutsu Kakashi used on Sakura in the bell test?",
+  "a": "Death Mirage Jutsu.",
+  "source": "gamedata",
+  "level": 26,
+  "options": [
+   "Death Mirage Jutsu.",
+   "Rainmaker Jutsu.",
+   "Bird in the Cage."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "How many magatamas did Sasuke have when he unlocked Sharingan for the first time?",
+  "a": "3 magatamas for two eyes.",
+  "source": "gamedata",
+  "level": 27,
+  "options": [
+   "3 magatamas for one eye.",
+   "4 magatamas for two eyes.",
+   "3 magatamas for two eyes."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which of the following is not the wind release ninjutsu?",
+  "a": "Wind Blade.",
+  "source": "gamedata",
+  "level": 28,
+  "options": [
+   "Wind Scythe Jutsu.",
+   "Wind Blade.",
+   "Great Breakthrough."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which of the following is the ninjutsu Nagato used to revive people in the Konoha Village?",
+  "a": "Outer Path -Art of Rinne Rebirth.",
+  "source": "gamedata",
+  "level": 29,
+  "options": [
+   "Outer Path -Art of Rinne Rebirth.",
+   "Great Revival Jutsu.",
+   "Space–Time Migration."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which of the following is not Kankurou's puppet?",
+  "a": "Wasp.",
+  "source": "gamedata",
+  "level": 30,
+  "options": [
+   "Wasp.",
+   "Crow.",
+   "Black Ant."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which two energies comprise the Chakra?",
+  "a": "Physical energy + spiritual energy.",
+  "source": "gamedata",
+  "level": 31,
+  "options": [
+   "Magical energy + spiritual energy.",
+   "Aura energy + magical energy.",
+   "Physical energy + spiritual energy."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "What is the time interval for the Almighty Push?",
+  "a": "5 seconds.",
+  "source": "gamedata",
+  "level": 32,
+  "options": [
+   "1 minute.",
+   "5 seconds.",
+   "10 seconds."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "How long should Danzo close one eye after using Izanagi?",
+  "a": "1 minute.",
+  "source": "gamedata",
+  "level": 33,
+  "options": [
+   "5 minutes.",
+   "1 minute.",
+   "2 minutes."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "What is the weakness of Neji's Byakugan?",
+  "a": "There is a dead angle that Neji's Byakugan cannot reach.",
+  "source": "gamedata",
+  "level": 34,
+  "options": [
+   "It damages eyes if it is used too many times.",
+   "There is a dead angle that Neji's Byakugan cannot reach.",
+   "It cannot be used for a long time."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "What is the name of the barrier the Sound Four used in the venue of the chunin exam?",
+  "a": "Four Flames Formation.",
+  "source": "gamedata",
+  "level": 35,
+  "options": [
+   "Four Flames Formation.",
+   "Tetragram Sealing Jutsu.",
+   "Golden Lock."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Why does not Orochimaru use Kimimaro's body as the container?",
+  "a": "Kimimaro is very sick.",
+  "source": "gamedata",
+  "level": 36,
+  "options": [
+   "Kimimaro is too weak.",
+   "Kimimaro is too old.",
+   "Kimimaro is very sick."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which path of pain is able to revive?",
+  "a": "Naraka Path.",
+  "source": "gamedata",
+  "level": 37,
+  "options": [
+   "Naraka Path.",
+   "Preta Path.",
+   "Human Path."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which generation of Kazekage is Gaara's father?",
+  "a": "The Forth Kazekage.",
+  "source": "gamedata",
+  "level": 38,
+  "options": [
+   "The Forth Kazekage.",
+   "The Third Kazekage.",
+   "The Second Kazekage."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "From which person was the cursed seal jutsu developed?",
+  "a": "Jugo.",
+  "source": "gamedata",
+  "level": 39,
+  "options": [
+   "Sasuke.",
+   "The 1st Hokage.",
+   "Jugo."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which is Sasori's zodiac code in the Akatsuki?",
+  "a": "Jade.",
+  "source": "gamedata",
+  "level": 40,
+  "options": [
+   "Gemini.",
+   "Jade.",
+   "Scorpio"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Who owns the most Chakra in Akatsuki?",
+  "a": "Kisame.",
+  "source": "gamedata",
+  "level": 41,
+  "options": [
+   "Uchiha Itachi.",
+   "Kisame.",
+   "Sasori."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which ninjutsu does Pain use for detection?",
+  "a": "Rainmaker Jutsu.",
+  "source": "gamedata",
+  "level": 42,
+  "options": [
+   "Rainmaker Jutsu.",
+   "Vision Jutsu.",
+   "Death Mirage Jutsu."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Who is the author of Naruto?",
+  "a": "Kishimoto Masashi.",
+  "source": "gamedata",
+  "level": 43,
+  "options": [
+   "Eiichiro Oda.",
+   "Kishimoto Naruto.",
+   "Kishimoto Masashi."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "In which year was Naruto first published in Shonen Jump in Japan?",
+  "a": "In 1999.",
+  "source": "gamedata",
+  "level": 44,
+  "options": [
+   "In 1997.",
+   "In 1999.",
+   "In 1998."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Who is the chief examiner of the first exam of the chunin tryout?",
+  "a": "Morino Ibiki.",
+  "source": "gamedata",
+  "level": 45,
+  "options": [
+   "Morino Ibiki.",
+   "The Third Hokage.",
+   "Asuma."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What is the name of the toad Bunda's second son?",
+  "a": "Gamatatsu.",
+  "source": "gamedata",
+  "level": 46,
+  "options": [
+   "Gamatatsu.",
+   "Gama Futali.",
+   "Gama Bunji"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which character is called Tsunade in Naruto?",
+  "a": "The Fifth Hokage.",
+  "source": "gamedata",
+  "level": 47,
+  "options": [
+   "Sasuke.",
+   "The Third Hokage.",
+   "The Fifth Hokage."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "What's the name of Tsunade's brother?",
+  "a": "Nawaki.",
+  "source": "gamedata",
+  "level": 48,
+  "options": [
+   "Sasuke.",
+   "Nawaki.",
+   "Ayashiki."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Who is called the Yellow Flash?",
+  "a": "The 4th Hokage.",
+  "source": "gamedata",
+  "level": 49,
+  "options": [
+   "The Second Hokage.",
+   "The Third Hokage.",
+   "The 4th Hokage."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which of the following ninjas is not one of the Sound Four?",
+  "a": "Kimimaro.",
+  "source": "gamedata",
+  "level": 50,
+  "options": [
+   "Kidomaru.",
+   "Kimimaro.",
+   "Tayuya."
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which of the following ninja possesses a bloodline ability?",
+  "a": "Sakon．Ukon",
+  "source": "gamedata",
+  "level": 51,
+  "options": [
+   "Sakon．Ukon",
+   "Tayuya",
+   "Nara Shikamaru"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "In which Ninja World War did Kakashi obtain his Sharingan?",
+  "a": "The Fourth Ninja World War",
+  "source": "gamedata",
+  "level": 52,
+  "options": [
+   "The Second Ninja World War",
+   "The Fourth Ninja World War",
+   "The Third Ninja World War"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which generation descendant of the Akimichi is Choji?",
+  "a": "16th",
+  "source": "gamedata",
+  "level": 53,
+  "options": [
+   "10th",
+   "16th",
+   "15th"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which Chinese characters are tattooed on Darui's right and left shoulders respectively?",
+  "a": "(Lightning) on the left and(Water) on the right",
+  "source": "gamedata",
+  "level": 54,
+  "options": [
+   "(Lightning) on the left and(Water) on the right",
+   "(Wind) on the left and(Fire) on the right",
+   "(Lightning) on the left and(Cloud) on the right"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which of the following places is not one of the three legendary places?",
+  "a": "Konoha Village",
+  "source": "gamedata",
+  "level": 55,
+  "options": [
+   "Ryuchi Cave",
+   "Mount Myoboku",
+   "Konoha Village"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "When did Kakashi graduate from the Academy?",
+  "a": "When he was 5.",
+  "source": "gamedata",
+  "level": 56,
+  "options": [
+   "When he was 5.",
+   "When he was 6.",
+   "When he was 7."
+  ],
+  "correct": 0
+ },
+ {
+  "q": "When did Kakashi become a Jonin?",
+  "a": "When he was 12.",
+  "source": "gamedata",
+  "level": 57
+ },
+ {
+  "q": "How many gates of the Eight Gates can Might Guy open?",
+  "a": "8 gates",
+  "source": "gamedata",
+  "level": 58,
+  "options": [
+   "7 gates",
+   "8 gates",
+   "5 gates"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which of the following hand seals is used for the technique, One Thousand Years of Death?",
+  "a": "Two-Handed Tiger Seal",
+  "source": "gamedata",
+  "level": 59,
+  "options": [
+   "Five Elements Unseal",
+   "Nine Phantom Dragons",
+   "Two-Handed Tiger Seal"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "What is the name of Tsunade's Spiritual Beast?",
+  "a": "Katsuyu",
+  "source": "gamedata",
+  "level": 60,
+  "options": [
+   "Katsuyu",
+   "Slug",
+   "Glutton"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which of the following shadow techniques is developed by Shikamaru after he inherited Asuma's Chakra Blades?",
+  "a": "Shadow Imitation Shuriken",
+  "source": "gamedata",
+  "level": 61,
+  "options": [
+   "Shadow Imitation Great Fireball",
+   "Shadow Imitation Water Dragon",
+   "Shadow Imitation Shuriken"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "What is the name of the cursed seal used by the  Hyuga clan to control its branch house?",
+  "a": "Caged Bird",
+  "source": "gamedata",
+  "level": 62,
+  "options": [
+   "Caged Chicken",
+   "Caged Bird",
+   "Caged crane"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "How long can Tobi's intangibility last for?",
+  "a": "5 minutes",
+  "source": "gamedata",
+  "level": 63,
+  "options": [
+   "10 minutes",
+   "3 minutes",
+   "5 minutes"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which ring did Orochimaru wear when he was a member of Akatsuki?",
+  "a": "Sky",
+  "source": "gamedata",
+  "level": 64,
+  "options": [
+   "Sky",
+   "Color",
+   "None"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which finger did Orochimaru wear the Akatsuki Ring on?",
+  "a": "Left little finger",
+  "source": "gamedata",
+  "level": 65,
+  "options": [
+   "Left middle finger",
+   "Right little finger",
+   "Left little finger"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which technique did Gaara use when he had the one-tailed status?",
+  "a": "Feigning Sleep Technique",
+  "source": "gamedata",
+  "level": 66,
+  "options": [
+   "Feigning Sleep Technique",
+   "Body Flicker Technique",
+   "Jinchuriki Unlashed"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which of the following occult techniques belongs to the Hozuki clan?",
+  "a": "Water Style: Great Cannon Ball Jutsu",
+  "source": "gamedata",
+  "level": 67,
+  "options": [
+   "Suika",
+   "Water Style: Great Cannon Ball Jutsu",
+   "Water Dragon"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Where does Hidan come from?",
+  "a": "Yugakure",
+  "source": "gamedata",
+  "level": 68,
+  "options": [
+   "Konohagakure",
+   "Iwagakure",
+   "Yugakure"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "What is the name of the technique the third Hokage used to watch Naruto?",
+  "a": "Telescope Technique",
+  "source": "gamedata",
+  "level": 69,
+  "options": [
+   "Telescope Technique",
+   "Far Sight",
+   "Rain Tiger at Will Technique"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What is Kakashi's first mission when he became a jonin?",
+  "a": "Destroy Kannabi Bridge",
+  "source": "gamedata",
+  "level": 70,
+  "options": [
+   "Destroy Kannabi Bridge",
+   "Destroy Hannabi Bridge",
+   "Destroy Mannabi Bridge"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which eye of AohasByakugan?",
+  "a": "Left eye",
+  "source": "gamedata",
+  "level": 71,
+  "options": [
+   "Left eye",
+   "Right eye",
+   "Both eyes"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which of the following pills can boost Choji's power a hundred times?",
+  "a": "Red Chilli Pill",
+  "source": "gamedata",
+  "level": 72,
+  "options": [
+   "Yellow Curry Pill",
+   "Green Spinach Pill",
+   "Red Chilli Pill"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "The body that Jiraiya managed to take to Konoha is the _____?",
+  "a": "Animal Path",
+  "source": "gamedata",
+  "level": 73,
+  "options": [
+   "Animal Path",
+   "Human Path",
+   "Hell Path"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Which of the following books is not written by Jiraiya?",
+  "a": "Icha Hell",
+  "source": "gamedata",
+  "level": 74,
+  "options": [
+   "Tales of a Gutsy Ninja",
+   "Icha Hell",
+   "Icha Icha"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which metal element can the Executioner's Blade absorb from the blood of those it cuts down?",
+  "a": "Iron",
+  "source": "gamedata",
+  "level": 75,
+  "options": [
+   "Manganese",
+   "Copper",
+   "Iron"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which of the following ninjas is called the Demigod?",
+  "a": "Hanzo",
+  "source": "gamedata",
+  "level": 76,
+  "options": [
+   "Third Hokage",
+   "Hanzo",
+   "Fourth Hokage"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which of the following swordsmanship styles did Mifune master?",
+  "a": "Iaido",
+  "source": "gamedata",
+  "level": 77,
+  "options": [
+   "Momentary Slash",
+   "Two-sword style",
+   "Iaido"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "What is the name of Mifune's sword?",
+  "a": "Kurosawa",
+  "source": "gamedata",
+  "level": 78,
+  "options": [
+   "Kurosawa",
+   "Kiku-ichimonji",
+   "Kokuto"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What is the name of Karin's sensory technique?",
+  "a": "Mind's Eye of the Kagura",
+  "source": "gamedata",
+  "level": 79,
+  "options": [
+   "Mind's Eye of the Karin",
+   "Mind's Eye of the Kagura",
+   "View of the Kagura"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which village did Karin belong to when she attended the Chunin Exams?",
+  "a": "Kusagakure",
+  "source": "gamedata",
+  "level": 80,
+  "options": [
+   "Kusagakure",
+   "Sunagakure",
+   "Konohagakure"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Before a duel begins, two academy students have to make a hand seal first, what is the hand seal?",
+  "a": "Seal of Confrontation",
+  "source": "gamedata",
+  "level": 81,
+  "options": [
+   "Seal of Duel",
+   "Seal of Fight",
+   "Seal of Confrontation"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "When the duel is over, the two academy students have to make a hand seal, what is the hand seal?",
+  "a": "Seal of Reconciliation",
+  "source": "gamedata",
+  "level": 82,
+  "options": [
+   "Seal of Duel",
+   "Seal of Reconciliation",
+   "Seal of Peace"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "What is the second Mizukage's most powerful technique?",
+  "a": "The Steam Imp",
+  "source": "gamedata",
+  "level": 83,
+  "options": [
+   "The Steam Imp",
+   "Giant Rasengan",
+   "Reaper Death Seal"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Who is reputed as the Second Coming of the Demon?",
+  "a": "Mangetsu Hozuki",
+  "source": "gamedata",
+  "level": 84,
+  "options": [
+   "Mangetsu Hozuki",
+   "Tsunade",
+   "Kisame Hoshigaki"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What is the 25th rule of the Shinobi?",
+  "a": "A shinobi must never show their tears.",
+  "source": "gamedata",
+  "level": 85,
+  "options": [
+   "A shinobi must never laugh.",
+   "A shinobi must never betray his master.",
+   "A shinobi must never show their tears."
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which of the following sealing techniques is used by Killer B?",
+  "a": "Sealing Technique: Octopus Hold",
+  "source": "gamedata",
+  "level": 86,
+  "options": [
+   "Iron Seal",
+   "Sealing Technique: Octopus Hold",
+   "Diamond Seal"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "What percentage of chakra can the copy that created the Shapeshifting Technique occupy?",
+  "a": "30% of the real body",
+  "source": "gamedata",
+  "level": 87,
+  "options": [
+   "20% of the real body",
+   "30% of the real body",
+   "40% of the real body"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "What is the rank of the technique, Lightning Blade?",
+  "a": "S",
+  "source": "gamedata",
+  "level": 88,
+  "options": [
+   "A",
+   "S",
+   "B"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which eye did Deidara wear a scope on?",
+  "a": "Left eye",
+  "source": "gamedata",
+  "level": 89,
+  "options": [
+   "Left eye",
+   "Right eye",
+   "Both eyes"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What's the Fourth Raikage's clan?",
+  "a": "The Yotsuki clan",
+  "source": "gamedata",
+  "level": 90,
+  "options": [
+   "The Hyuga Clan",
+   "The Yotsuki clan",
+   "The Hozuki Clan"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "When did Itachi graduate from the Academy?",
+  "a": "When he was 7",
+  "source": "gamedata",
+  "level": 91,
+  "options": [
+   "When he was 7",
+   "When he was 8",
+   "When he was 9"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "When did Itachi become an ANBU member?",
+  "a": "When he was 13",
+  "source": "gamedata",
+  "level": 92,
+  "options": [
+   "When he was 11",
+   "When he was 12",
+   "When he was 13"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which of the following cursed seals is used on Anko?",
+  "a": "Cursed Seal of Heaven",
+  "source": "gamedata",
+  "level": 93,
+  "options": [
+   "Cursed Seal of Fire",
+   "Cursed Seal of Heaven",
+   "Cursed Seal of Water"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Where did Akatsuki hide the White Zetsu Troops?",
+  "a": "Mountains' Graveyard",
+  "source": "gamedata",
+  "level": 94,
+  "options": [
+   "Mountains' Graveyard",
+   "Mountains' Gate",
+   "Mountains' Bridge"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "What is Nara Shikamaru's father's position in Konoha?",
+  "a": "Leader of a Jonin team",
+  "source": "gamedata",
+  "level": 95,
+  "options": [
+   "Leader of a Jonin team",
+   "Leader of a Chunin team",
+   "A member of a Jonin team"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "Where is the tablet that records the secret of the Uchiha clan?",
+  "a": "Under Konoha Village",
+  "source": "gamedata",
+  "level": 96,
+  "options": [
+   "North Shrine",
+   "Under Konoha Village",
+   "East Shrine"
+  ],
+  "correct": 1
+ },
+ {
+  "q": "Which hand does Sasuke use the Lightning Blade with?",
+  "a": "Left hand",
+  "source": "gamedata",
+  "level": 97,
+  "options": [
+   "Both hands",
+   "Right hand",
+   "Left hand"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Which of the following genjutsu did Kabuto use to hypnotize the audiences during the Chunin Exams?",
+  "a": "Temple of Nirvana Technique",
+  "source": "gamedata",
+  "level": 98,
+  "options": [
+   "Sly Mind Affect Technique",
+   "Iron Seal",
+   "Temple of Nirvana Technique"
+  ],
+  "correct": 2
+ },
+ {
+  "q": "Who is the user of the Dance of the Crescent Moon?",
+  "a": "The Second Hokage",
+  "source": "gamedata",
+  "level": 99,
+  "options": [
+   "The Second Hokage",
+   "The First Hokage",
+   "The Third Hokage"
+  ],
+  "correct": 0
+ },
+ {
+  "q": "How many hearts does Kakuzu have?",
+  "a": "5.0",
+  "source": "gamedata",
+  "level": 100,
+  "options": [
+   "4.0",
+   "5.0",
+   "6.0"
+  ],
+  "correct": 1
+ }
+]

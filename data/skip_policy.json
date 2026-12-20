@@ -1,0 +1,16 @@
+{
+ "event_uchiha_beast": "costs",
+ "event_uzumaki_beast": "costs",
+ "event_senju_beast": "costs",
+ "note": "Beast-event SKIP asks to consume a skip card (VIP4 skips free). Crusade, arena and realm SKIP are free. Runtime-detected 'costs' entries are saved to data/skip_policy.local.json.",
+ "realm": "free",
+ "arena": "free",
+ "crusade": "free",
+ "event_konoha_defense": "costs",
+ "event_rebels_attack": "costs",
+ "lost_tower": "costs",
+ "samsara": "costs",
+ "sixpaths": "costs",
+ "jutsulab": "costs",
+ "tournament": "costs"
+}

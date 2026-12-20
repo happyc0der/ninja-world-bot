@@ -1,0 +1,321 @@
+"""Direct sends: call one of the client's own sender methods instead of clicking (Keshav 2026-10-23:
+"optimize the whole bot module for speed with these new clicks"; tested 10-22 on Chakra Practice,
+docs/state-hook.md).
+
+statehook.SENDERS lists which client methods the patched game exposes to the page; this file is
+the only way the bot calls them. Every callback has an entry in ALLOWED with a check for each
+argument; anything else is refused before it reaches the page. A missing callback (a game load
+without the patch) returns None, so callers fall back to their click flow.
+
+    if direct.call("__nwDipInfo") is None: ...click instead...
+    r = direct.call_and_wait("__nwDipOne", (), "SC_BigDipper_UpgradeStartsInfoRet")
+"""
+import time
+
+import statehook
+
+# callback -> one check per argument (each returns True for an allowed value)
+def _u32(v):
+    return 0 <= v < 2 ** 32
+
+
+def _i32(v):
+    return -2 ** 31 <= v < 2 ** 31 and v == int(v)
+
+
+ALLOWED = {
+    "__nwDipInfo": (),          # CS_BigDipper_StartsInfoReq: read-only, what opening Chakra Practice sends
+    "__nwDipOne": (),           # one Chakra practice, type 1 (never the x50)
+    "__nwSmithyCD": (),         # CS_SmithyRequestColdTime: read-only, what opening Fortify sends
+    "__nwStarPoint": (),        # S.Ability: the empty CS_GeneralStar_PointReq a click on the glowing point sends
+    "__nwMem": (),              # Flash's own memory counters (no packet)
+    "__nwGC": (),               # finish Flash's garbage collection now, then the counters (no packet)
+    "__nwRes": (),              # how many resources each client cache holds (no packet; statehook.RES_REPOS)
+    "__nwDisp": (),             # the display tree: objects, hidden ones, clips still playing, enterFrame listeners (no packet)
+    "__nwHoldSet": (lambda v: v in (0, 1),),   # hidden windows' animations held (1) or all resumed (0); no packet
+    "__nwHoldInfo": (),         # "on,held clips,frames,ms" (no packet)
+    # Dynamic runtime FPS / stage quality scaling (no packet)
+    "__nwSetFps": (lambda f: isinstance(f, int) and not isinstance(f, bool) and 4 <= f <= 30,),
+    "__nwSetQuality": (lambda q: q in ("low", "medium"),),
+    # Main Ninja Level free normal rewards (GIFTS_NORMAL = 1 only; NEVER GIFTS_TOPUP = 2)
+    "__nwLeadGiftClaim": (lambda i: isinstance(i, int) and 11000000 <= i <= 42000000, lambda t: t == 1),
+    # Summoned Beast Gold Soul Refine (channeling.py strictly caps batch to main-bag 14100021 pills)
+    "__nwPetTrainSoul": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 50,),
+    # Spiritual Beast refresh, deploy, claim, & silver-only stat wash (mode=0 hardcoded in AS3)
+    "__nwBeastLoad": (),
+    "__nwBeastPut": (_u32, _u32, lambda p: p in (1, 2)),
+    "__nwBeastTake": (_u32, _u32),
+    "__nwBeastClaim": (_u32, _u32),
+    "__nwBeastWash": (_u32, _u32),
+    "__nwBeastWashConfirm": (_u32, _u32, lambda s: isinstance(s, int) and not isinstance(s, bool) and s in (0, 1)),
+    # Wave I: Tavern F2P Bond recruits (0-gold soul-only warrior IDs allowlisted in AS3 too)
+    "__nwTavernRecruit": (lambda wid: isinstance(wid, int) and not isinstance(wid, bool) and wid in (
+        30150006, 30150028, 30150046, 30150004, 30150007, 30150002, 30150005, 30150010),),
+    # Wave I: Ninja Bond (1<=soulType<=4 ONLY, NEVER 5=GoldCoin; batches = 10-soul units)
+    "__nwOpenNinjaBond": (lambda x: x is None, lambda x: x is None),
+    "__nwCloseNinjaBond": (lambda x: x is None,),
+    "__nwNinjaBondInfo": (),
+    "__nwNinjaBondAddExp": (
+        lambda tid: isinstance(tid, int) and not isinstance(tid, bool) and 1 <= tid <= 70,
+        lambda st: isinstance(st, int) and not isinstance(st, bool) and st in (1, 2, 3, 4),
+        lambda n: isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= 9999,
+    ),
+    # Wave I: Reincarnation (main starters 11100001..11100024 only; never Sophistication_Req)
+    "__nwReincarnate": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11100001 <= h <= 11100024,),
+    # Wave I: Badge / Medal enchant & refine (FIsResourcesLoadCompleted + null-guard patched)
+    "__nwMedalUpgrade": (_u32, _u32),
+    "__nwMedalRefine": (
+        _u32, _u32,
+        lambda op: isinstance(op, int) and not isinstance(op, bool) and op in (1, 2),
+        lambda sl: isinstance(sl, int) and not isinstance(sl, bool) and 1 <= sl <= 4,
+    ),
+    # Wave I: Clan Badge / Emblem (allowlisted 100100001 Akimichi RI1 free)
+    "__nwEmblemInfo": (),
+    "__nwEmblemUnlock": (lambda eid: isinstance(eid, int) and not isinstance(eid, bool) and eid == 100100001,),
+    "__nwEmblemSet": (lambda eid: isinstance(eid, int) and not isinstance(eid, bool) and eid == 100100001,),
+    # Seek Truth / Truth-Seeker Ball (idx 0 silver or 2 frag; NEVER 1 or 3)
+    "__nwOpenSpecialJade": (lambda x: x is None, lambda x: x is None),
+    "__nwJadeLoad": (),
+    "__nwJadeLevelUp": (lambda t: t in (0, 2),),
+    "__nwJadeActive": (),
+    # Ninja Wings & Firewing Cave (exact pairs enforced in ALLOWED_PAIR & AS3 bytecode)
+    "__nwWingLoad": (),
+    "__nwWingAct": (lambda op: op in (1, 2, 7, 8), lambda a: a in (0, 10001)),
+    # Collections (nwCollUpgrade hardcodes free type=1 in AS3 bytecode)
+    "__nwOpenIllustrated": (lambda x: x is None, lambda x: x is None),
+    "__nwCollLoad": (),
+    "__nwCollUpgrade": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 999,),
+    "__nwCollExchange": (_u32, _u32),
+    # Awaken dust -> Exploration Card (0 gold)
+    "__nwAwakenExchange": (lambda t: t in (1, 2, 3),),
+    # Guild Mystic Fruit #5 pick (no currency)
+    "__nwGuildFruitPick": (),
+    "__nwFortify": (_u32, _u32),  # nwFortify(uid hi, uid lo): the free press only (empty options)
+    "__nwPunchHole": (_u32, _u32),  # Socket Jade + silver drill (SmithyWindowPunch: zero gold)
+    # nwEnterStage(city, story stage): CS_Enter_Hurdle as a card click sends it; fights.py only
+    # calls it for cleared replays whose city the server confirmed on a click entry
+    "__nwEnterStage": (lambda c: 15100000 <= c < 15200000, lambda st: 15110000 <= st < 15200000),
+    # nwDailyFinish(task): the free Finish (op 3) only; dailytask.py calls it for the server's
+    # current task when its progress has reached the need
+    "__nwDailyFinish": (lambda t: 16300000 <= t < 16400000,),
+    "__nwDailyAccept": (lambda t: 16300000 <= t < 16400000,),    # Accept (op 1)
+    "__nwDailyAbandon": (lambda t: 16300000 <= t < 16400000,),   # Give Up (op 2, free)
+    "__nwOnlineClaim": (),      # the Online Pack chest's own claim, sent only when the server's timer says ready
+    # nwEnlist(type, hero): the Name Hall confirm's OK, Recruit (0) or Upgrade (1) of a base ninja in
+    # ninjagoals.GOALS; namehall.py sends it only when the bag alone covers the cost (never gold)
+    "__nwEnlist": (lambda t: t in (0, 1), lambda h: h in _name_hall()),
+    # Guild Vault: its listing (read-only, what the Vault tab sends) and nwVaultTake(uid0, uid1, template,
+    # qty): one Vault stack to this character only (the member id is the client's own); guildvault.py
+    # passes stacks the server listed, in full, while Pajeet is the guild's only member
+    "__nwVaultLoad": (),
+    "__nwVaultTake": (_u32, _u32, lambda t: 14000000 <= t < 15000000, lambda q: 1 <= q <= 99999),
+    # Guild Camp upgrade (Assets only, buildings 1 Main / 2 Defense / 4 Conquest; type 3 has no upgrade)
+    "__nwOrgUpgrade": (lambda t: t in (1, 2, 4),),
+    "__nwOrgTech": (lambda t: t in (1, 2, 3, 4, 5),),
+    # Perform_CS_MountEquipment(sender, hero, uid0, uid1): sender is unused (always null); swpn.py
+    # only passes a formation hero and a bag S.Wpn the server listed, of quality <= the hero's
+    "__nwMount": (lambda x: x is None, lambda h: 11100000 <= h < 11700000, _u32, _u32),
+    # the Ninjas window's unequip-all for one ninja (every piece to the bag): before a Name Hall advance
+    "__nwUnloadAll": (lambda h: 11100000 <= h < 11700000,),
+    # Cumulative Check-In (100% UI-null-safe; zero gold path)
+    "__nwSignNewInfo": (),
+    "__nwSignNewGet": (lambda i: isinstance(i, int) and not isinstance(i, bool) and 10000001 <= i <= 10001000,),
+    # Daily Benefit free retrieve all (int32(1) hardcoded in AS3)
+    "__nwDailyRetrieveFree": (),
+    # Micro-Client daily online gift (100% UI-null-safe; zero gold path)
+    "__nwMicroOnlineInfo": (),
+    "__nwMicroOnlineClaim": (),
+    # Mail receive & read-one (no window needed)
+    "__nwMailReceive": (_u32, _u32),
+    "__nwMailRead": (_u32, _u32),
+    "__nwOpenShop": (lambda x: x is None, lambda x: x is None),   # the exchange shop; no purchase
+    "__nwShopBuy": (lambda i: i in (14500041, 14300434, 14300442, 14300450, 14300451),),   # Crimson Accessories Pack (18 shards); Super Potency Pill x10 (70 Sept/Nov/Dec Collections); 2 Nov -> 1 Dec: no currency in any
+    "__nwOrangeFree": (),       # Weapon Guide: the free box's Get, only while the event's free draws > 0
+    "__nwOrangeFreeTimes": (),  # Weapon Guide: free draws left (-1 = no event data yet); read-only
+    # Five Kages: 1 attack (free path only), 2 kill box, 3 Kage Shop item; index 0-49. Read-only info.
+    "__nwKage": (lambda op: op in (1, 2, 3), lambda i: 0 <= i < 50),
+    "__nwKageInfo": (),
+    # nwSWpnEnhance(uid0, uid1): Enhance type 0 only; swpn.py checks the copies cover the step
+    "__nwSWpnEnhance": (_u32, _u32),
+    # nwSellItem(uid0, uid1, qty): one main-bag stack through the client's own sell (silver only);
+    # bagspace.py picks the stacks from server data and its keep rules
+    "__nwSellItem": (_u32, _u32, lambda q: 1 <= q <= 9999),
+    # nwDepotToBag(uid0, uid1): one Temp Vault stack into the bag, as a click on its slot
+    "__nwDepotToBag": (_u32, _u32),
+    # nwRamenSend(uid0, uid1): the Ramen Shop friend panel's Send to one friend; ramen.py passes only
+    # the uids the server listed in SC_Ramen_QueryInfoRet friends
+    "__nwRamenSend": (_u32, _u32),
+    # nwWorldMatchBuy(template, qty): the Global Arena shop for Arena Tokens; the Super Potency Pill
+    # (1 token) only (docs/shops.md: the other rows are traps or Keshav's call)
+    "__nwWorldMatchBuy": (lambda t: t == 14107022, lambda q: 1 <= q <= 999),
+    # nwEnchant(uid hi, uid lo): one Enchant press on a fielded piece; enchant.py checks the spar first
+    "__nwEnchant": (_u32, _u32),
+    # Friends: the recommend list (read-only request) and adding one recommended player
+    # Ninja Gacha (docs/gacha.md): read-only info; a standard-tab draw of 1 or 10 (gacha.py checks the
+    # main bag holds that many Common recruit scrolls); Activate / Ascend of a card the server lists
+    # as ready; a normal-track milestone gift; the shop's Common recruit scroll for shop points only
+    "__nwRecruitInfo": (),
+    "__nwRecruitDraw": (lambda c: c in (1, 10),),
+    "__nwRecruitActivate": (lambda h: 11000000 <= h < 12000000,),
+    "__nwRecruitUpStar": (lambda h: 11000000 <= h < 12000000,),
+    "__nwRecruitGift": (lambda g: 20000001 <= g <= 20000010,),
+    "__nwRecruitBuy": (lambda t: t == 14111471, lambda q: 1 <= q <= 99),
+    # Tournament Ninja Badge shop: Jinchuriki Practice Pills only (shops-plan: the steady buy); its
+    # read-only balance request. Jinchuriki Battle Mall: Colorful Spar, then Jade of Sage (Keshav 10-25)
+    # (this shop's buy names its PvpMall row, not the item: 11101006 = Jinchuriki Practice Pill)
+    "__nwTopTeamBuy": (lambda row: row == 11101006, lambda q: 1 <= q <= 999),
+    "__nwTopTeamPoints": (),
+    "__nwSummonBuy": (lambda t: t in (14107010, 14107119), lambda q: 1 <= q <= 999),
+    # Jinchuriki Awakening: bag (read-only), synth (op 0, skills), or decompose (op 1, q2 Basic only; paired check below)
+    "__nwAwakenBag": (),
+    "__nwAwakenSynth": (lambda op: op in (0, 1), lambda i: isinstance(i, int) and not isinstance(i, bool),
+                        lambda c: 1 <= c <= 99, lambda g: g == 0),
+    # nwAwakenEquip(hero, skill, off): the Awaken panel's own click, equip (0) or take off (1);
+    # awaken.py passes formation ninjas only, and skills the awaken bag or that ninja's slot holds
+    "__nwAwakenEquip": (lambda h: 11100000 <= h < 11700000, lambda i: 20001001 <= i <= 20002612,
+                        lambda f: f in (0, 1)),
+    "__nwAwakenSkills": (),     # the slot table (read-only, what the login asks for)
+    # Jades: nwJadeOn(hero, jade0, jade1, gear0, gear1) / nwJadeOff(hero, gear0, gear1, hole), the Jade
+    # window's own clicks; jades.py passes a fielded ninja, a piece it wears and a bag jade stack /
+    # the index of that jade in the piece, all from the tap
+    "__nwJadeOn": (lambda h: 11100000 <= h < 11700000, _u32, _u32, _u32, _u32),
+    "__nwJadeOff": (lambda h: 11100000 <= h < 11700000, _u32, _u32, lambda k: 0 <= k < 8),
+    # Senjutsu: type 4 (Fairy) only, index 0-2, count within the Fairy held (checked by myoboku)
+    "__nwMagicPractice": (lambda o: o is None, lambda i: 0 <= i <= 2, lambda t: t == 4, lambda n: 1 <= n <= 999),
+    "__nwRankUp": (),
+    "__nwReceiveSalary": (),
+    "__nwClearSalaryFlag": (),
+    # quest accept (0) / hand-in (1), never abandon (2); quests.py passes only a quest the server
+    # lists as available (accept) or completable (hand-in), and it must be in the quest table
+    "__nwQuestAction": (lambda a: a in (0, 1), lambda q: isinstance(q, int) and statehook.task(q) is not None),
+    # jade Synth, one stack only: (0, uid0, uid1, count, 0); 100 (One-Key) can't pass
+    "__nwJadeCombine": (lambda m: m == 0, _u32, _u32, lambda n: 1 <= n <= 500, lambda z: z == 0),
+    "__nwFriendRecommend": (),
+    "__nwFriendAdd": (_u32, _u32),
+    # the Friend window's Add-by-name for a player on the server's own lists (Battle Points ranking,
+    # arena board): friends.py adds them for Vitality gifts (Keshav 12-03 "yes, build it")
+    # Christmas Match (statehook __nwXmas): activity 2, op 5 exchange / 6 accept / 7 finish, never 1
+    # (a heart open the server charges gold for without free opens); a = task id or shop position
+    "__nwXmas": (lambda a: a == 2, lambda op: op in (5, 6, 7), lambda x: isinstance(x, int) and 1 <= x <= 60,
+                 lambda z: z == 0),
+    "__nwFriendAddByName": (lambda n: isinstance(n, str) and 0 < len(n) <= 32 and n in statehook.server_players(),),
+    # nwMakeEquip(template): one Make Equip craft of a normal (non-epic) recipe; makeequip.py sends it
+    # only with every material in the main bag in full (a shortfall is filled with gold)
+    "__nwMakeEquip": (lambda t: isinstance(t, int) and str(t) in _recipes(),),
+    # nwInherit(old uid0, uid1, new uid0, uid1, jades 0/1): the free Smithy Inherit
+    "__nwInherit": (_u32, _u32, _u32, _u32, lambda j: j in (0, 1)),
+    # nwUseItem(uid0, uid1, qty): the bag's Use on one Item-tab stack; useitems.py picks only silver /
+    # coupon cards (USE_TEMPLATES there) from the server's bag
+    "__nwUseItem": (_u32, _u32, lambda q: 1 <= q <= 999),
+    # Mall rows bought with coupons (modules/couponshop.py): only listed rows, a few at a time
+    "__nwMallBuy": (lambda r: r in (11101008, 11101011), lambda n: 1 <= n <= 10),   # Primary / Epic Recruit Proof
+    # NWW shop: Colorful Spar / Super Potency Pill (2 pts), or 1x Badge Box (Low Rank, 14111342, 60 pts)
+    "__nwKingWarBuy": (lambda t: t in (14107010, 14107022, 14111342), lambda n: 1 <= n <= 500),
+    # Proof Redeem, upward steps only: Primary -> Mid, Mid -> Advanced, Advanced -> Epic
+    "__nwProofChange": (lambda f: f in (14107059, 14107060, 14107061),
+                        lambda t: t in (14107060, 14107061, 14107062)),
+    # a pick-one box with the client's own option string: exactly {"k":"k"} for one option k
+    "__nwUsePick": (_u32, _u32, lambda q: 1 <= q <= 999,
+                    lambda o: isinstance(o, str) and len(o) == 9 and o[2] == o[6] and o[2].isdigit()
+                    and o == '{"%s":"%s"}' % (o[2], o[2])),
+    # nwUseExp(template, qty, hero): ninja EXP scrolls (Large / Epic: not the main character) and the
+    # main character's Rare EXP Book, as the Team window uses them
+    "__nwUseExp": (lambda t: t in _EXP_ITEMS, lambda q: 1 <= q <= 99,
+                   lambda h: 11100000 <= h < 11700000),
+}
+
+
+_AWAKEN_Q2_CACHE = None
+
+
+def _awaken_q2_ids():
+    global _AWAKEN_Q2_CACHE
+    if _AWAKEN_Q2_CACHE is None:
+        import json, os
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "awaken_skills.json")
+        d = json.load(open(p, encoding="utf-8"))
+        s = {int(k) for k, v in d.get("skills", {}).items() if v.get("quality") == 2}
+        pc = {int(k) for k, v in d.get("pieces", {}).items() if v.get("quality") == 2}
+        _AWAKEN_Q2_CACHE = s | pc
+    return _AWAKEN_Q2_CACHE
+
+
+def _pair_ok(name, args):
+    if name == "__nwProofChange":
+        return (args[0], args[1]) in ((14107059, 14107060), (14107060, 14107061), (14107061, 14107062))
+    if name == "__nwKingWarBuy":
+        return (args[0] == 14111342 and args[1] == 1) or (args[0] in (14107010, 14107022) and 1 <= args[1] <= 500)
+    if name == "__nwWingAct":
+        return (args[0], args[1]) in ((1, 0), (2, 0), (7, 10001), (8, 10001))
+    if name == "__nwAwakenSynth":
+        op, item_id = args[0], args[1]
+        if op == 0:
+            return 20001001 <= item_id <= 20002612
+        if op == 1:
+            return item_id in _awaken_q2_ids()
+        return False
+    return True
+
+
+def _name_hall():
+    import ninjagoals
+    return {g["hero"] for g in ninjagoals.GOALS}
+
+
+# EXP scrolls (ninjas) and books (main character) from TArticle minor 90 / 91 (modules/useitems.py)
+_EXP_ITEMS = {14100001, 14100002, 14100003, 14100004, 14100005, 14107124, 14111470, 14126314,
+              14104001, 14101108, 14101109, 14101110, 14101111, 14101112}
+
+
+def _recipes():
+    import json
+    import os
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "equip_recipes.json"),
+              encoding="utf-8") as f:
+        return json.load(f)["recipes"]
+
+_FIND = ("var es=document.querySelectorAll('object,embed'),f=null;"
+         "for(var i=0;i<es.length;i++){if(typeof es[i].%s=='function'){f=es[i];break}}")
+
+
+def _js(v):
+    if v is None:
+        return "null"
+    if isinstance(v, str):                      # only after ALLOWED's exact-form check (the pick string)
+        import json
+        return json.dumps(v)
+    if isinstance(v, bool) or not isinstance(v, int):
+        raise ValueError(f"direct: only integer and checked string arguments are passed, not {v!r}")
+    return str(v)
+
+
+def available(name):
+    tap = statehook._get_tap()
+    if tap is None or name not in ALLOWED:
+        return False
+    return bool(tap.eval("(function(){" + _FIND % name + "return !!f})()"))
+
+
+def call(name, *args):
+    """Call allowed callback `name` with `args`: its return value (True for a void sender), or None
+    when this game load lacks it or the tap is down (use the click flow). Raises ValueError for
+    anything not allowed."""
+    checks = ALLOWED.get(name)
+    if checks is None:
+        raise ValueError(f"direct: {name} isn't an allowed sender")
+    if len(args) != len(checks) or not all(ok(a) for ok, a in zip(checks, args)) or not _pair_ok(name, args):
+        raise ValueError(f"direct: {name}{args} fails its argument checks")
+    tap = statehook._get_tap()
+    if tap is None:
+        return None
+    js = "(function(){" + _FIND % name + "if(!f)return null;var r=f.%s(%s);return r===undefined||r===null?true:r})()" % (
+        name, ",".join(_js(a) for a in args))
+    return tap.eval(js)
+
+
+def call_and_wait(name, args, reply, timeout=5.0):
+    """call() then wait for `reply`; (decoded reply or None, seconds), or None when not callable."""
+    t = time.time()
+    if call(name, *args) is None:
+        return None
+    return statehook.wait_for(reply, t, timeout=timeout), time.time() - t

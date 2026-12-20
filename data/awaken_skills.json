@@ -1,0 +1,4412 @@
+{
+"_source": "game DB TAwakenSkillConfig / TAwakenConfig, 10-26 (docs/awaken-skills.md)",
+"skills": {
+"20001001": {
+"name": "Lv.1 Basic Beheading",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+10000001,
+1
+],
+[
+10000002,
+1
+],
+[
+10000003,
+1
+]
+],
+"silver": 100000,
+"next": 20001002,
+"desc": "Add 3% damage when the enemy HP is less than 10%."
+},
+"20001002": {
+"name": "Lv.2 Basic Beheading",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20001001,
+3
+]
+],
+"silver": 200000,
+"next": 20001003,
+"desc": "Add 4% damage when the enemy HP is less than 15%."
+},
+"20001003": {
+"name": "Lv.3 Basic Beheading",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20001002,
+3
+]
+],
+"silver": 400000,
+"next": 0,
+"desc": "Add 5% damage when the enemy HP is less than 20%."
+},
+"20001004": {
+"name": "Lv.1 Middle Beheading",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10000101,
+2
+],
+[
+10000102,
+2
+],
+[
+10000103,
+2
+]
+],
+"silver": 500000,
+"next": 20001005,
+"desc": "Add 6% damage when the enemy HP is less than 25%."
+},
+"20001005": {
+"name": "Lv.2 Middle Beheading",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001004,
+3
+]
+],
+"silver": 1000000,
+"next": 20001006,
+"desc": "Add 8% damage when the enemy HP is less than 30%."
+},
+"20001006": {
+"name": "Lv.3 Middle Beheading",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001005,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Add 10% damage when the enemy HP is less than 35%."
+},
+"20001007": {
+"name": "Lv.1 Advanced Beheading",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10000201,
+5
+],
+[
+10000202,
+5
+],
+[
+10000203,
+5
+]
+],
+"silver": 2500000,
+"next": 20001008,
+"desc": "Add 12% damage when the enemy HP is less than 40%."
+},
+"20001008": {
+"name": "Lv.2 Advanced Beheading",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001007,
+3
+]
+],
+"silver": 5000000,
+"next": 20001009,
+"desc": "Add 15% damage when the enemy HP is less than 45%."
+},
+"20001009": {
+"name": "Lv.3 Advanced Beheading",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001008,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Add 18% damage when the enemy HP is less than 50%."
+},
+"20001010": {
+"name": "Lv.1 Top Beheading",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10000301,
+12
+],
+[
+10000302,
+12
+],
+[
+10000303,
+12
+]
+],
+"silver": 20000000,
+"next": 20001011,
+"desc": "Add 21% damage when the enemy HP is less than 55%."
+},
+"20001011": {
+"name": "Lv.2 Top Beheading",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001010,
+3
+]
+],
+"silver": 40000000,
+"next": 20001012,
+"desc": "Add 25% damage when the enemy HP is less than 60%."
+},
+"20001012": {
+"name": "Lv.3 Top Beheading",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001011,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Add 30% damage when the enemy HP is less than 65%."
+},
+"20001101": {
+"name": "Lv.1 Basic Hold Fast",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+10000401,
+1
+],
+[
+10000402,
+1
+],
+[
+10000403,
+1
+]
+],
+"silver": 100000,
+"next": 20001102,
+"desc": "Add 1% Defense after entering a battle."
+},
+"20001102": {
+"name": "Lv.2 Basic Hold Fast",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20001101,
+3
+]
+],
+"silver": 200000,
+"next": 20001103,
+"desc": "Add 2% Defense after entering a battle."
+},
+"20001103": {
+"name": "Lv.3 Basic Hold Fast",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20001102,
+3
+]
+],
+"silver": 400000,
+"next": 0,
+"desc": "Add 3% Defense after entering a battle."
+},
+"20001104": {
+"name": "Lv.1 Middle Hold Fast",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10000501,
+2
+],
+[
+10000502,
+2
+],
+[
+10000503,
+2
+]
+],
+"silver": 500000,
+"next": 20001105,
+"desc": "Add 4% Defense after entering a battle."
+},
+"20001105": {
+"name": "Lv.2 Middle Hold Fast",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001104,
+3
+]
+],
+"silver": 1000000,
+"next": 20001106,
+"desc": "Add 6% Defense after entering a battle."
+},
+"20001106": {
+"name": "Lv.3 Middle Hold Fast",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001105,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Add 8% Defense after entering a battle."
+},
+"20001107": {
+"name": "Lv.1 Advanced Hold Fast",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10000601,
+5
+],
+[
+10000602,
+5
+],
+[
+10000603,
+5
+]
+],
+"silver": 2500000,
+"next": 20001108,
+"desc": "Add 10% Defense after entering a battle."
+},
+"20001108": {
+"name": "Lv.2 Advanced Hold Fast",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001107,
+3
+]
+],
+"silver": 5000000,
+"next": 20001109,
+"desc": "Add 13% Defense after entering a battle."
+},
+"20001109": {
+"name": "Lv.3 Advanced Hold Fast",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001108,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Add 16% Defense after entering a battle."
+},
+"20001110": {
+"name": "Lv.1 Top Hold Fast",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10000701,
+12
+],
+[
+10000702,
+12
+],
+[
+10000703,
+12
+]
+],
+"silver": 20000000,
+"next": 20001111,
+"desc": "Add 19% Defense after entering a battle."
+},
+"20001111": {
+"name": "Lv.2 Top Hold Fast",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001110,
+3
+]
+],
+"silver": 40000000,
+"next": 20001112,
+"desc": "Add 23% Defense after entering a battle."
+},
+"20001112": {
+"name": "Lv.3 Top Hold Fast",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001111,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Add 27% Defense after entering a battle."
+},
+"20001301": {
+"name": "Lv.1 Basic Warpath",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+10001001,
+1
+],
+[
+10001002,
+1
+],
+[
+10001003,
+1
+]
+],
+"silver": 100000,
+"next": 20001302,
+"desc": "Add 3% Attack after entering a battle."
+},
+"20001302": {
+"name": "Lv.2 Basic Warpath",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20001301,
+3
+]
+],
+"silver": 200000,
+"next": 20001303,
+"desc": "Add 4% Attack after entering a battle."
+},
+"20001303": {
+"name": "Lv.3 Basic Warpath",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20001302,
+3
+]
+],
+"silver": 400000,
+"next": 0,
+"desc": "Add 5% Attack after entering a battle."
+},
+"20001304": {
+"name": "Lv.1 Middle Warpath",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10001101,
+2
+],
+[
+10001102,
+2
+],
+[
+10001103,
+2
+]
+],
+"silver": 500000,
+"next": 20001305,
+"desc": "Add 6% Attack after entering a battle."
+},
+"20001305": {
+"name": "Lv.2 Middle Warpath",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001304,
+3
+]
+],
+"silver": 1000000,
+"next": 20001306,
+"desc": "Add 8% Attack after entering a battle."
+},
+"20001306": {
+"name": "Lv.3 Middle Warpath",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001305,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Add 10% Attack after entering a battle."
+},
+"20001307": {
+"name": "Lv.1 Advanced Warpath",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10001201,
+5
+],
+[
+10001202,
+5
+],
+[
+10001203,
+5
+]
+],
+"silver": 2500000,
+"next": 20001308,
+"desc": "Add 12% Attack after entering a battle."
+},
+"20001308": {
+"name": "Lv.2 Advanced Warpath",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001307,
+3
+]
+],
+"silver": 5000000,
+"next": 20001309,
+"desc": "Add 15% Attack after entering a battle."
+},
+"20001309": {
+"name": "Lv.3 Advanced Warpath",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001308,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Add 18% Attack after entering a battle."
+},
+"20001310": {
+"name": "Lv.1 Top Warpath",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10001301,
+12
+],
+[
+10001302,
+12
+],
+[
+10001303,
+12
+]
+],
+"silver": 20000000,
+"next": 20001311,
+"desc": "Add 21% Attack after entering a battle."
+},
+"20001311": {
+"name": "Lv.2 Top Warpath",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001310,
+3
+]
+],
+"silver": 40000000,
+"next": 20001312,
+"desc": "Add 25% Attack after entering a battle."
+},
+"20001312": {
+"name": "Lv.3 Top Warpath",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001311,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Add 30% Attack after entering a battle."
+},
+"20001501": {
+"name": "Lv.1 Middle HP Absorption",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10001701,
+2
+],
+[
+10001702,
+2
+],
+[
+10001703,
+2
+]
+],
+"silver": 500000,
+"next": 20001502,
+"desc": "Recover HP equivalent to 1% damage dealt to enemies."
+},
+"20001502": {
+"name": "Lv.2 Middle HP Absorption",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001501,
+3
+]
+],
+"silver": 1000000,
+"next": 20001503,
+"desc": "Recover HP equivalent to 2% damage dealt to enemies."
+},
+"20001503": {
+"name": "Lv.3 Middle HP Absorption",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001502,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Recover HP equivalent to 3% damage dealt to enemies."
+},
+"20001504": {
+"name": "Lv.1 Advanced HP Absorption",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10001801,
+5
+],
+[
+10001802,
+5
+],
+[
+10001803,
+5
+]
+],
+"silver": 2500000,
+"next": 20001505,
+"desc": "Recover HP equivalent to 4% damage dealt to enemies."
+},
+"20001505": {
+"name": "Lv.2 Advanced HP Absorption",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001504,
+3
+]
+],
+"silver": 5000000,
+"next": 20001506,
+"desc": "Recover HP equivalent to 5% damage dealt to enemies."
+},
+"20001506": {
+"name": "Lv.3 Advanced HP Absorption",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001505,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Recover HP equivalent to 6% damage dealt to enemies."
+},
+"20001507": {
+"name": "Lv.1 Top HP Absorption",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10001901,
+12
+],
+[
+10001902,
+12
+],
+[
+10001903,
+12
+]
+],
+"silver": 20000000,
+"next": 20001508,
+"desc": "Recover HP equivalent to 7% damage dealt to enemies."
+},
+"20001508": {
+"name": "Lv.2 Top HP Absorption",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001507,
+3
+]
+],
+"silver": 40000000,
+"next": 20001509,
+"desc": "Recover HP equivalent to 8% damage dealt to enemies."
+},
+"20001509": {
+"name": "Lv.3 Top HP Absorption",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001508,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Recover HP equivalent to 9% damage dealt to enemies."
+},
+"20001601": {
+"name": "Lv.1 Middle Fury Absorption",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10002001,
+2
+],
+[
+10002002,
+2
+],
+[
+10002003,
+2
+]
+],
+"silver": 500000,
+"next": 20001602,
+"desc": "Absorb 1% enemy fury after attacking."
+},
+"20001602": {
+"name": "Lv.2 Middle Fury Absorption",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001601,
+3
+]
+],
+"silver": 1000000,
+"next": 20001603,
+"desc": "Absorb 2% enemy fury after attacking."
+},
+"20001603": {
+"name": "Lv.3 Middle Fury Absorption",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001602,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Absorb 3% enemy fury after attacking."
+},
+"20001604": {
+"name": "Lv.1 Advanced Fury Absorption",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10002101,
+5
+],
+[
+10002102,
+5
+],
+[
+10002103,
+5
+]
+],
+"silver": 2500000,
+"next": 20001605,
+"desc": "Absorb 4% enemy fury after attacking."
+},
+"20001605": {
+"name": "Lv.2 Advanced Fury Absorption",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001604,
+3
+]
+],
+"silver": 5000000,
+"next": 20001606,
+"desc": "Absorb 5% enemy fury after attacking."
+},
+"20001606": {
+"name": "Lv.3 Advanced Fury Absorption",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001605,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Absorb 6% enemy fury after attacking."
+},
+"20001607": {
+"name": "Lv.1 Top Fury Absorption",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10002201,
+12
+],
+[
+10002202,
+12
+],
+[
+10002203,
+12
+]
+],
+"silver": 20000000,
+"next": 20001608,
+"desc": "Absorb 7% enemy fury after attacking."
+},
+"20001608": {
+"name": "Lv.2 Top Fury Absorption",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001607,
+3
+]
+],
+"silver": 40000000,
+"next": 20001609,
+"desc": "Absorb 8% enemy fury after attacking."
+},
+"20001609": {
+"name": "Lv.3 Top Fury Absorption",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001608,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Absorb 9% enemy fury after attacking."
+},
+"20001701": {
+"name": "Lv.1 Middle Fury Reduction",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10002301,
+2
+],
+[
+10002302,
+2
+],
+[
+10002303,
+2
+]
+],
+"silver": 500000,
+"next": 20001702,
+"desc": "Reduce 3 enemy fury points after attacking."
+},
+"20001702": {
+"name": "Lv.2 Middle Fury Reduction",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001701,
+3
+]
+],
+"silver": 1000000,
+"next": 20001703,
+"desc": "Reduce 4 enemy fury points after attacking."
+},
+"20001703": {
+"name": "Lv.3 Middle Fury Reduction",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001702,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Reduce 5 enemy fury points after attacking."
+},
+"20001704": {
+"name": "Lv.1 Advanced Fury Reduction",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10002401,
+5
+],
+[
+10002402,
+5
+],
+[
+10002403,
+5
+]
+],
+"silver": 2500000,
+"next": 20001705,
+"desc": "Reduce 7 enemy fury points after attacking."
+},
+"20001705": {
+"name": "Lv.2 Advanced Fury Reduction",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001704,
+3
+]
+],
+"silver": 5000000,
+"next": 20001706,
+"desc": "Reduce 9 enemy fury points after attacking."
+},
+"20001706": {
+"name": "Lv.3 Advanced Fury Reduction",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001705,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Reduce 11 enemy fury points after attacking."
+},
+"20001707": {
+"name": "Lv.1 Top Fury Reduction",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10002501,
+12
+],
+[
+10002502,
+12
+],
+[
+10002503,
+12
+]
+],
+"silver": 20000000,
+"next": 20001708,
+"desc": "Reduce 14 enemy fury points after attacking."
+},
+"20001708": {
+"name": "Lv.2 Top Fury Reduction",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001707,
+3
+]
+],
+"silver": 40000000,
+"next": 20001709,
+"desc": "Reduce 17 enemy fury points after attacking."
+},
+"20001709": {
+"name": "Lv.3 Top Fury Reduction",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001708,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Reduce 20 enemy fury points after attacking."
+},
+"20001801": {
+"name": "Lv.1 Basic Challenge",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+10002601,
+1
+],
+[
+10002602,
+1
+],
+[
+10002603,
+1
+]
+],
+"silver": 100000,
+"next": 20001802,
+"desc": "Add 2% Damage Rate after entering a battle."
+},
+"20001802": {
+"name": "Lv.2 Basic Challenge",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20001801,
+3
+]
+],
+"silver": 200000,
+"next": 20001803,
+"desc": "Add 4% Damage Rate after entering a battle."
+},
+"20001803": {
+"name": "Lv.3 Basic Challenge",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20001802,
+3
+]
+],
+"silver": 400000,
+"next": 0,
+"desc": "Add 6% Damage Rate after entering a battle."
+},
+"20001804": {
+"name": "Lv.1 Middle Challenge",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10002701,
+2
+],
+[
+10002702,
+2
+],
+[
+10002703,
+2
+]
+],
+"silver": 500000,
+"next": 20001805,
+"desc": "Add 8% Damage Rate after entering a battle."
+},
+"20001805": {
+"name": "Lv.2 Middle Challenge",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001804,
+3
+]
+],
+"silver": 1000000,
+"next": 20001806,
+"desc": "Add 10% Damage Rate after entering a battle."
+},
+"20001806": {
+"name": "Lv.3 Middle Challenge",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001805,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Add 12% Damage Rate after entering a battle."
+},
+"20001807": {
+"name": "Lv.1 Advanced Challenge",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10002801,
+5
+],
+[
+10002802,
+5
+],
+[
+10002803,
+5
+]
+],
+"silver": 2500000,
+"next": 20001808,
+"desc": "Add 14% Damage Rate after entering a battle."
+},
+"20001808": {
+"name": "Lv.2 Advanced Challenge",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001807,
+3
+]
+],
+"silver": 5000000,
+"next": 20001809,
+"desc": "Add 16% Damage Rate after entering a battle."
+},
+"20001809": {
+"name": "Lv.3 Advanced Challenge",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001808,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Add 18% Damage Rate after entering a battle."
+},
+"20001810": {
+"name": "Lv.1 Top Challenge",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10002901,
+12
+],
+[
+10002902,
+12
+],
+[
+10002903,
+12
+]
+],
+"silver": 20000000,
+"next": 20001811,
+"desc": "Add 20% Damage Rate after entering a battle."
+},
+"20001811": {
+"name": "Lv.2 Top Challenge",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001810,
+3
+]
+],
+"silver": 40000000,
+"next": 20001812,
+"desc": "Add 22% Damage Rate after entering a battle."
+},
+"20001812": {
+"name": "Lv.3 Top Challenge",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001811,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Add 24% Damage Rate after entering a battle."
+},
+"20001901": {
+"name": "Lv.1 Basic Tenacity",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+10003001,
+1
+],
+[
+10003002,
+1
+],
+[
+10003003,
+1
+]
+],
+"silver": 100000,
+"next": 20001902,
+"desc": "Add 1% Avoid Injury Rate after entering a battle."
+},
+"20001902": {
+"name": "Lv.2 Basic Tenacity",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20001901,
+3
+]
+],
+"silver": 200000,
+"next": 20001903,
+"desc": "Add 2% Avoid Injury Rate after entering a battle."
+},
+"20001903": {
+"name": "Lv.3 Basic Tenacity",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20001902,
+3
+]
+],
+"silver": 400000,
+"next": 0,
+"desc": "Add 3% Avoid Injury Rate after entering a battle."
+},
+"20001904": {
+"name": "Lv.1 Middle Tenacity",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10003101,
+2
+],
+[
+10003102,
+2
+],
+[
+10003103,
+2
+]
+],
+"silver": 500000,
+"next": 20001905,
+"desc": "Add 4% Avoid Injury Rate after entering a battle."
+},
+"20001905": {
+"name": "Lv.2 Middle Tenacity",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001904,
+3
+]
+],
+"silver": 1000000,
+"next": 20001906,
+"desc": "Add 5% Avoid Injury Rate after entering a battle."
+},
+"20001906": {
+"name": "Lv.3 Middle Tenacity",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20001905,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Add 6% Avoid Injury Rate after entering a battle."
+},
+"20001907": {
+"name": "Lv.1 Advanced Tenacity",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10003201,
+5
+],
+[
+10003202,
+5
+],
+[
+10003203,
+5
+]
+],
+"silver": 2500000,
+"next": 20001908,
+"desc": "Add 7% Avoid Injury Rate after entering a battle."
+},
+"20001908": {
+"name": "Lv.2 Advanced Tenacity",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001907,
+3
+]
+],
+"silver": 5000000,
+"next": 20001909,
+"desc": "Add 8% Avoid Injury Rate after entering a battle."
+},
+"20001909": {
+"name": "Lv.3 Advanced Tenacity",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20001908,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Add 9% Avoid Injury Rate after entering a battle."
+},
+"20001910": {
+"name": "Lv.1 Top Tenacity",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10003301,
+12
+],
+[
+10003302,
+12
+],
+[
+10003303,
+12
+]
+],
+"silver": 20000000,
+"next": 20001911,
+"desc": "Add 10% Avoid Injury Rate after entering a battle."
+},
+"20001911": {
+"name": "Lv.2 Top Tenacity",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001910,
+3
+]
+],
+"silver": 40000000,
+"next": 20001912,
+"desc": "Add 11% Avoid Injury Rate after entering a battle."
+},
+"20001912": {
+"name": "Lv.3 Top Tenacity",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20001911,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Add 12% Avoid Injury Rate after entering a battle."
+},
+"20002001": {
+"name": "Lv.1 Middle Avoid Stun",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10003401,
+2
+],
+[
+10003402,
+2
+],
+[
+10003403,
+2
+]
+],
+"silver": 500000,
+"next": 20002002,
+"desc": "Avoid Stun + 4%"
+},
+"20002002": {
+"name": "Lv.2 Middle Avoid Stun",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20002001,
+3
+]
+],
+"silver": 1000000,
+"next": 20002003,
+"desc": "Avoid Stun + 6%"
+},
+"20002003": {
+"name": "Lv.3 Middle Avoid Stun",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20002002,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Avoid Stun + 8%"
+},
+"20002004": {
+"name": "Lv.1 Advanced Avoid Stun",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10003501,
+5
+],
+[
+10003502,
+5
+],
+[
+10003503,
+5
+]
+],
+"silver": 2500000,
+"next": 20002005,
+"desc": "Avoid Stun + 10%"
+},
+"20002005": {
+"name": "Lv.2 Advanced Avoid Stun",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20002004,
+3
+]
+],
+"silver": 5000000,
+"next": 20002006,
+"desc": "Avoid Stun + 12%"
+},
+"20002006": {
+"name": "Lv.3 Advanced Avoid Stun",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20002005,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Avoid Stun + 14%"
+},
+"20002007": {
+"name": "Lv.1 Top Avoid Stun",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10003601,
+12
+],
+[
+10003602,
+12
+],
+[
+10003603,
+12
+]
+],
+"silver": 20000000,
+"next": 20002008,
+"desc": "Avoid Stun + 16%"
+},
+"20002008": {
+"name": "Lv.2 Top Avoid Stun",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20002007,
+3
+]
+],
+"silver": 40000000,
+"next": 20002009,
+"desc": "Avoid Stun + 18%"
+},
+"20002009": {
+"name": "Lv.3 Top Avoid Stun",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20002008,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Avoid Stun + 20%"
+},
+"20002101": {
+"name": "Lv.1 Middle Defensing Bone",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10003701,
+2
+],
+[
+10003702,
+2
+],
+[
+10003703,
+2
+]
+],
+"silver": 500000,
+"next": 20002102,
+"desc": "Increase 4% reduction rate to reduce fury."
+},
+"20002102": {
+"name": "Lv.2 Middle Defensing Bone",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20002101,
+3
+]
+],
+"silver": 1000000,
+"next": 20002103,
+"desc": "Increase 6% reduction rate to reduce fury."
+},
+"20002103": {
+"name": "Lv.3 Middle Defensing Bone",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20002102,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Increase 8% reduction rate to reduce fury."
+},
+"20002104": {
+"name": "Lv.1 Advanced Defensing Bone",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10003801,
+5
+],
+[
+10003802,
+5
+],
+[
+10003803,
+5
+]
+],
+"silver": 2500000,
+"next": 20002105,
+"desc": "Increase 10% reduction rate to reduce fury."
+},
+"20002105": {
+"name": "Lv.2 Advanced Defensing Bone",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20002104,
+3
+]
+],
+"silver": 5000000,
+"next": 20002106,
+"desc": "Increase 12% reduction rate to reduce fury."
+},
+"20002106": {
+"name": "Lv.3 Advanced Defensing Bone",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20002105,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Increase 14% reduction rate to reduce fury."
+},
+"20002107": {
+"name": "Lv.1 Top Defensing Bone",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10003901,
+12
+],
+[
+10003902,
+12
+],
+[
+10003903,
+12
+]
+],
+"silver": 20000000,
+"next": 20002108,
+"desc": "Increase 16% reduction rate to reduce fury."
+},
+"20002108": {
+"name": "Lv.2 Top Defensing Bone",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20002107,
+3
+]
+],
+"silver": 40000000,
+"next": 20002109,
+"desc": "Increase 18% reduction rate to reduce fury."
+},
+"20002109": {
+"name": "Lv.3 Top Defensing Bone",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20002108,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Increase 20% reduction rate to reduce fury."
+},
+"20002201": {
+"name": "Lv.1 Basic Piercing Bone",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+10004001,
+1
+],
+[
+10004002,
+1
+],
+[
+10004003,
+1
+]
+],
+"silver": 100000,
+"next": 20002202,
+"desc": "Ignore 3% enemy DEF when attacking."
+},
+"20002202": {
+"name": "Lv.2 Basic Piercing Bone",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20002201,
+3
+]
+],
+"silver": 200000,
+"next": 20002203,
+"desc": "Ignore 4% enemy DEF when attacking."
+},
+"20002203": {
+"name": "Lv.3 Basic Piercing Bone",
+"type": 3,
+"quality": 2,
+"needs": [
+[
+20002202,
+3
+]
+],
+"silver": 400000,
+"next": 0,
+"desc": "Ignore 5% enemy DEF when attacking."
+},
+"20002204": {
+"name": "Lv.1 Middle Piercing Bone",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+10004101,
+2
+],
+[
+10004102,
+2
+],
+[
+10004103,
+2
+]
+],
+"silver": 500000,
+"next": 20002205,
+"desc": "Ignore 6% enemy DEF when attacking."
+},
+"20002205": {
+"name": "Lv.2 Middle Piercing Bone",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20002204,
+3
+]
+],
+"silver": 1000000,
+"next": 20002206,
+"desc": "Ignore 8% enemy DEF when attacking."
+},
+"20002206": {
+"name": "Lv.3 Middle Piercing Bone",
+"type": 3,
+"quality": 3,
+"needs": [
+[
+20002205,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Ignore 10% enemy DEF when attacking."
+},
+"20002207": {
+"name": "Lv.1 Advanced Piercing Bone",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+10004201,
+5
+],
+[
+10004202,
+5
+],
+[
+10004203,
+5
+]
+],
+"silver": 2500000,
+"next": 20002208,
+"desc": "Ignore 12% enemy DEF when attacking."
+},
+"20002208": {
+"name": "Lv.2 Advanced Piercing Bone",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20002207,
+3
+]
+],
+"silver": 5000000,
+"next": 20002209,
+"desc": "Ignore 15% enemy DEF when attacking."
+},
+"20002209": {
+"name": "Lv.3 Advanced Piercing Bone",
+"type": 3,
+"quality": 4,
+"needs": [
+[
+20002208,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Ignore 18% enemy DEF when attacking."
+},
+"20002210": {
+"name": "Lv.1 Top Piercing Bone",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+10004301,
+12
+],
+[
+10004302,
+12
+],
+[
+10004303,
+12
+]
+],
+"silver": 20000000,
+"next": 20002211,
+"desc": "Ignore 21% enemy DEF when attacking."
+},
+"20002211": {
+"name": "Lv.2 Top Piercing Bone",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20002210,
+3
+]
+],
+"silver": 40000000,
+"next": 20002212,
+"desc": "Ignore 25% enemy DEF when attacking."
+},
+"20002212": {
+"name": "Lv.3 Top Piercing Bone",
+"type": 3,
+"quality": 5,
+"needs": [
+[
+20002211,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Ignore 30% enemy DEF when attacking."
+},
+"20002301": {
+"name": "Lv.1 Basic Firm Will",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+10004401,
+1
+],
+[
+10004402,
+1
+],
+[
+10004403,
+1
+]
+],
+"silver": 100000,
+"next": 20002302,
+"desc": "HP + 15,000"
+},
+"20002302": {
+"name": "Lv.2 Basic Firm Will",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+20002301,
+3
+]
+],
+"silver": 200000,
+"next": 20002303,
+"desc": "HP + 30,000"
+},
+"20002303": {
+"name": "Lv.3 Basic Firm Will",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+20002302,
+3
+]
+],
+"silver": 400000,
+"next": 0,
+"desc": "HP + 45,000"
+},
+"20002304": {
+"name": "Lv.1 Middle Firm Will",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+10004501,
+2
+],
+[
+10004502,
+2
+],
+[
+10004503,
+2
+]
+],
+"silver": 500000,
+"next": 20002305,
+"desc": "HP + 60,000"
+},
+"20002305": {
+"name": "Lv.2 Middle Firm Will",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+20002304,
+3
+]
+],
+"silver": 1000000,
+"next": 20002306,
+"desc": "HP + 80,000"
+},
+"20002306": {
+"name": "Lv.3 Middle Firm Will",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+20002305,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "HP + 100,000"
+},
+"20002307": {
+"name": "Lv.1 Advanced Firm Will",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+10004601,
+5
+],
+[
+10004602,
+5
+],
+[
+10004603,
+5
+]
+],
+"silver": 2500000,
+"next": 20002308,
+"desc": "HP + 140,000"
+},
+"20002308": {
+"name": "Lv.2 Advanced Firm Will",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+20002307,
+3
+]
+],
+"silver": 5000000,
+"next": 20002309,
+"desc": "HP + 180,000"
+},
+"20002309": {
+"name": "Lv.3 Advanced Firm Will",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+20002308,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "HP + 220,000"
+},
+"20002310": {
+"name": "Lv.1 Top Firm Will",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+10004701,
+12
+],
+[
+10004702,
+12
+],
+[
+10004703,
+12
+]
+],
+"silver": 20000000,
+"next": 20002311,
+"desc": "HP + 300,000"
+},
+"20002311": {
+"name": "Lv.2 Top Firm Will",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+20002310,
+3
+]
+],
+"silver": 40000000,
+"next": 20002312,
+"desc": "HP + 380,000"
+},
+"20002312": {
+"name": "Lv.3 Top Firm Will",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+20002311,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "HP + 500,000"
+},
+"20002401": {
+"name": "Lv.1 Basic Wrath",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+10004801,
+1
+],
+[
+10004802,
+1
+],
+[
+10004803,
+1
+]
+],
+"silver": 100000,
+"next": 20002402,
+"desc": "Attack + 3,000"
+},
+"20002402": {
+"name": "Lv.2 Basic Wrath",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+20002401,
+3
+]
+],
+"silver": 200000,
+"next": 20002403,
+"desc": "Attack + 6,000"
+},
+"20002403": {
+"name": "Lv.3 Basic Wrath",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+20002402,
+3
+]
+],
+"silver": 400000,
+"next": 0,
+"desc": "Attack + 9,000"
+},
+"20002404": {
+"name": "Lv.1 Middle Wrath",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+10004901,
+2
+],
+[
+10004902,
+2
+],
+[
+10004903,
+2
+]
+],
+"silver": 500000,
+"next": 20002405,
+"desc": "Attack + 12,000"
+},
+"20002405": {
+"name": "Lv.2 Middle Wrath",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+20002404,
+3
+]
+],
+"silver": 1000000,
+"next": 20002406,
+"desc": "Attack + 15,000"
+},
+"20002406": {
+"name": "Lv.3 Middle Wrath",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+20002405,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Attack + 18,000"
+},
+"20002407": {
+"name": "Lv.1 Advanced Wrath",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+10005001,
+5
+],
+[
+10005002,
+5
+],
+[
+10005003,
+5
+]
+],
+"silver": 2500000,
+"next": 20002408,
+"desc": "Attack + 21,000"
+},
+"20002408": {
+"name": "Lv.2 Advanced Wrath",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+20002407,
+3
+]
+],
+"silver": 5000000,
+"next": 20002409,
+"desc": "Attack + 24,000"
+},
+"20002409": {
+"name": "Lv.3 Advanced Wrath",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+20002408,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Attack + 27,000"
+},
+"20002410": {
+"name": "Lv.1 Top Wrath",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+10005101,
+12
+],
+[
+10005102,
+12
+],
+[
+10005103,
+12
+]
+],
+"silver": 20000000,
+"next": 20002411,
+"desc": "Attack + 30,000"
+},
+"20002411": {
+"name": "Lv.2 Top Wrath",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+20002410,
+3
+]
+],
+"silver": 40000000,
+"next": 20002412,
+"desc": "Attack + 33,000"
+},
+"20002412": {
+"name": "Lv.3 Top Wrath",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+20002411,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Attack + 36,000"
+},
+"20002501": {
+"name": "Lv.1 Basic Firm Defense",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+10005201,
+1
+],
+[
+10005202,
+1
+],
+[
+10005203,
+1
+]
+],
+"silver": 100000,
+"next": 20002502,
+"desc": "Defense + 2,000"
+},
+"20002502": {
+"name": "Lv.2 Basic Firm Defense",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+20002501,
+3
+]
+],
+"silver": 200000,
+"next": 20002503,
+"desc": "Defense + 4,000"
+},
+"20002503": {
+"name": "Lv.3 Basic Firm Defense",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+20002502,
+3
+]
+],
+"silver": 400000,
+"next": 0,
+"desc": "Defense + 6,000"
+},
+"20002504": {
+"name": "Lv.1 Middle Firm Defense",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+10005301,
+2
+],
+[
+10005302,
+2
+],
+[
+10005303,
+2
+]
+],
+"silver": 500000,
+"next": 20002505,
+"desc": "Defense + 8,000"
+},
+"20002505": {
+"name": "Lv.2 Middle Firm Defense",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+20002504,
+3
+]
+],
+"silver": 1000000,
+"next": 20002506,
+"desc": "Defense + 10,000"
+},
+"20002506": {
+"name": "Lv.3 Middle Firm Defense",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+20002505,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Defense + 12,000"
+},
+"20002507": {
+"name": "Lv.1 Advanced Firm Defense",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+10005401,
+5
+],
+[
+10005402,
+5
+],
+[
+10005403,
+5
+]
+],
+"silver": 2500000,
+"next": 20002508,
+"desc": "Defense + 14,000"
+},
+"20002508": {
+"name": "Lv.2 Advanced Firm Defense",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+20002507,
+3
+]
+],
+"silver": 5000000,
+"next": 20002509,
+"desc": "Defense + 16,000"
+},
+"20002509": {
+"name": "Lv.3 Advanced Firm Defense",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+20002508,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Defense + 18,000"
+},
+"20002510": {
+"name": "Lv.1 Top Firm Defense",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+10005501,
+12
+],
+[
+10005502,
+12
+],
+[
+10005503,
+12
+]
+],
+"silver": 20000000,
+"next": 20002511,
+"desc": "Defense + 20,000"
+},
+"20002511": {
+"name": "Lv.2 Top Firm Defense",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+20002510,
+3
+]
+],
+"silver": 40000000,
+"next": 20002512,
+"desc": "Defense + 22,000"
+},
+"20002512": {
+"name": "Lv.3 Top Firm Defense",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+20002511,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Defense + 24,000"
+},
+"20002601": {
+"name": "Lv.1 Basic Resolution",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+10005601,
+1
+],
+[
+10005602,
+1
+],
+[
+10005603,
+1
+]
+],
+"silver": 100000,
+"next": 20002602,
+"desc": "Speed + 3,000"
+},
+"20002602": {
+"name": "Lv.2 Basic Resolution",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+20002601,
+3
+]
+],
+"silver": 200000,
+"next": 20002603,
+"desc": "Speed + 6,000"
+},
+"20002603": {
+"name": "Lv.3 Basic Resolution",
+"type": 4,
+"quality": 2,
+"needs": [
+[
+20002602,
+3
+]
+],
+"silver": 400000,
+"next": 0,
+"desc": "Speed + 9,000"
+},
+"20002604": {
+"name": "Lv.1 Middle Resolution",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+10005701,
+2
+],
+[
+10005702,
+2
+],
+[
+10005703,
+2
+]
+],
+"silver": 500000,
+"next": 20002605,
+"desc": "Speed + 12,000"
+},
+"20002605": {
+"name": "Lv.2 Middle Resolution",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+20002604,
+3
+]
+],
+"silver": 1000000,
+"next": 20002606,
+"desc": "Speed + 15,000"
+},
+"20002606": {
+"name": "Lv.3 Middle Resolution",
+"type": 4,
+"quality": 3,
+"needs": [
+[
+20002605,
+3
+]
+],
+"silver": 2000000,
+"next": 0,
+"desc": "Speed + 18,000"
+},
+"20002607": {
+"name": "Lv.1 Advanced Resolution",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+10005801,
+5
+],
+[
+10005802,
+5
+],
+[
+10005803,
+5
+]
+],
+"silver": 2500000,
+"next": 20002608,
+"desc": "Speed + 21,000"
+},
+"20002608": {
+"name": "Lv.2 Advanced Resolution",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+20002607,
+3
+]
+],
+"silver": 5000000,
+"next": 20002609,
+"desc": "Speed + 24,000"
+},
+"20002609": {
+"name": "Lv.3 Advanced Resolution",
+"type": 4,
+"quality": 4,
+"needs": [
+[
+20002608,
+3
+]
+],
+"silver": 10000000,
+"next": 0,
+"desc": "Speed + 27,000"
+},
+"20002610": {
+"name": "Lv.1 Top Resolution",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+10005901,
+12
+],
+[
+10005902,
+12
+],
+[
+10005903,
+12
+]
+],
+"silver": 20000000,
+"next": 20002611,
+"desc": "Speed + 30,000"
+},
+"20002611": {
+"name": "Lv.2 Top Resolution",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+20002610,
+3
+]
+],
+"silver": 40000000,
+"next": 20002612,
+"desc": "Speed + 33,000"
+},
+"20002612": {
+"name": "Lv.3 Top Resolution",
+"type": 4,
+"quality": 5,
+"needs": [
+[
+20002611,
+3
+]
+],
+"silver": 80000000,
+"next": 0,
+"desc": "Speed + 36,000"
+}
+},
+"pieces": {
+"10000001": {
+"name": "Basic Beheading Piece-1",
+"quality": 2,
+"dust": 1
+},
+"10000002": {
+"name": "Basic Beheading Piece-2",
+"quality": 2,
+"dust": 1
+},
+"10000003": {
+"name": "Basic Beheading Piece-3",
+"quality": 2,
+"dust": 1
+},
+"10000101": {
+"name": "Middle Beheading Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10000102": {
+"name": "Middle Beheading Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10000103": {
+"name": "Middle Beheading Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10000201": {
+"name": "Advanced Beheading Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10000202": {
+"name": "Advanced Beheading Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10000203": {
+"name": "Advanced Beheading Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10000301": {
+"name": "Top Beheading Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10000302": {
+"name": "Top Beheading Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10000303": {
+"name": "Top Beheading Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10000401": {
+"name": "Basic Hold Fast Piece-1",
+"quality": 2,
+"dust": 1
+},
+"10000402": {
+"name": "Basic Hold Fast Piece-2",
+"quality": 2,
+"dust": 1
+},
+"10000403": {
+"name": "Basic Hold Fast Piece-3",
+"quality": 2,
+"dust": 1
+},
+"10000501": {
+"name": "Middle Hold Fast Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10000502": {
+"name": "Middle Hold Fast Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10000503": {
+"name": "Middle Hold Fast Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10000601": {
+"name": "Advanced Hold Fast Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10000602": {
+"name": "Advanced Hold Fast Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10000603": {
+"name": "Advanced Hold Fast Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10000701": {
+"name": "Top Hold Fast Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10000702": {
+"name": "Top Hold Fast Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10000703": {
+"name": "Top Hold Fast Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10001001": {
+"name": "Basic Warpath Piece-1",
+"quality": 2,
+"dust": 1
+},
+"10001002": {
+"name": "Basic Warpath Piece-2",
+"quality": 2,
+"dust": 1
+},
+"10001003": {
+"name": "Basic Warpath Piece-3",
+"quality": 2,
+"dust": 1
+},
+"10001101": {
+"name": "Middle Warpath Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10001102": {
+"name": "Middle Warpath Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10001103": {
+"name": "Middle Warpath Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10001201": {
+"name": "Advanced Warpath Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10001202": {
+"name": "Advanced Warpath Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10001203": {
+"name": "Advanced Warpath Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10001301": {
+"name": "Top Warpath Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10001302": {
+"name": "Top Warpath Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10001303": {
+"name": "Top Warpath Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10001701": {
+"name": "Middle HP Absorption Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10001702": {
+"name": "Middle HP Absorption Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10001703": {
+"name": "Middle HP Absorption Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10001801": {
+"name": "Advanced HP Absorption Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10001802": {
+"name": "Advanced HP Absorption Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10001803": {
+"name": "Advanced HP Absorption Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10001901": {
+"name": "Top HP Absorption Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10001902": {
+"name": "Top HP Absorption Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10001903": {
+"name": "Top HP Absorption Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10002001": {
+"name": "Middle Fury Absorption Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10002002": {
+"name": "Middle Fury Absorption Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10002003": {
+"name": "Middle Fury Absorption Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10002101": {
+"name": "Advanced Fury Absorption Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10002102": {
+"name": "Advanced Fury Absorption Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10002103": {
+"name": "Advanced Fury Absorption Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10002201": {
+"name": "Top Fury Absorption Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10002202": {
+"name": "Top Fury Absorption Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10002203": {
+"name": "Top Fury Absorption Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10002301": {
+"name": "Middle Fury Reduction Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10002302": {
+"name": "Middle Fury Reduction Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10002303": {
+"name": "Middle Fury Reduction Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10002401": {
+"name": "Advanced Fury Reduction Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10002402": {
+"name": "Advanced Fury Reduction Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10002403": {
+"name": "Advanced Fury Reduction Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10002501": {
+"name": "Top Fury Reduction Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10002502": {
+"name": "Top Fury Reduction Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10002503": {
+"name": "Top Fury Reduction Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10002601": {
+"name": "Basic Challenge Piece-1",
+"quality": 2,
+"dust": 1
+},
+"10002602": {
+"name": "Basic Challenge Piece-2",
+"quality": 2,
+"dust": 1
+},
+"10002603": {
+"name": "Basic Challenge Piece-3",
+"quality": 2,
+"dust": 1
+},
+"10002701": {
+"name": "Middle Challenge Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10002702": {
+"name": "Middle Challenge Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10002703": {
+"name": "Middle Challenge Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10002801": {
+"name": "Advanced Challenge Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10002802": {
+"name": "Advanced Challenge Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10002803": {
+"name": "Advanced Challenge Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10002901": {
+"name": "Top Challenge Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10002902": {
+"name": "Top Challenge Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10002903": {
+"name": "Top Challenge Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10003001": {
+"name": "Basic Tenacity Piece-1",
+"quality": 2,
+"dust": 1
+},
+"10003002": {
+"name": "Basic Tenacity Piece-2",
+"quality": 2,
+"dust": 1
+},
+"10003003": {
+"name": "Basic Tenacity Piece-3",
+"quality": 2,
+"dust": 1
+},
+"10003101": {
+"name": "Middle Tenacity Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10003102": {
+"name": "Middle Tenacity Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10003103": {
+"name": "Middle Tenacity Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10003201": {
+"name": "Advanced Tenacity Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10003202": {
+"name": "Advanced Tenacity Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10003203": {
+"name": "Advanced Tenacity Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10003301": {
+"name": "Top Tenacity Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10003302": {
+"name": "Top Tenacity Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10003303": {
+"name": "Top Tenacity Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10003401": {
+"name": "Middle Avoid Stun Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10003402": {
+"name": "Middle Avoid Stun Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10003403": {
+"name": "Middle Avoid Stun Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10003501": {
+"name": "Advanced Avoid Stun Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10003502": {
+"name": "Advanced Avoid Stun Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10003503": {
+"name": "Advanced Avoid Stun Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10003601": {
+"name": "Top Avoid Stun Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10003602": {
+"name": "Top Avoid Stun Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10003603": {
+"name": "Top Avoid Stun Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10003701": {
+"name": "Middle Defensing Bone Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10003702": {
+"name": "Middle Defensing Bone Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10003703": {
+"name": "Middle Defensing Bone Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10003801": {
+"name": "Advanced Defensing Bone Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10003802": {
+"name": "Advanced Defensing Bone Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10003803": {
+"name": "Advanced Defensing Bone Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10003901": {
+"name": "Top Defensing Bone Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10003902": {
+"name": "Top Defensing Bone Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10003903": {
+"name": "Top Defensing Bone Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10004001": {
+"name": "Basic Piercing Bone Piece-1",
+"quality": 2,
+"dust": 1
+},
+"10004002": {
+"name": "Basic Piercing Bone Piece-2",
+"quality": 2,
+"dust": 1
+},
+"10004003": {
+"name": "Basic Piercing Bone Piece-3",
+"quality": 2,
+"dust": 1
+},
+"10004101": {
+"name": "Middle Piercing Bone Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10004102": {
+"name": "Middle Piercing Bone Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10004103": {
+"name": "Middle Piercing Bone Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10004201": {
+"name": "Advanced Piercing Bone Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10004202": {
+"name": "Advanced Piercing Bone Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10004203": {
+"name": "Advanced Piercing Bone Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10004301": {
+"name": "Top Piercing Bone Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10004302": {
+"name": "Top Piercing Bone Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10004303": {
+"name": "Top Piercing Bone Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10004401": {
+"name": "Basic Firm Will Piece-1",
+"quality": 2,
+"dust": 1
+},
+"10004402": {
+"name": "Basic Firm Will Piece-2",
+"quality": 2,
+"dust": 1
+},
+"10004403": {
+"name": "Basic Firm Will Piece-3",
+"quality": 2,
+"dust": 1
+},
+"10004501": {
+"name": "Middle Firm Will Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10004502": {
+"name": "Middle Firm Will Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10004503": {
+"name": "Middle Firm Will Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10004601": {
+"name": "Advanced Firm Will Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10004602": {
+"name": "Advanced Firm Will Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10004603": {
+"name": "Advanced Firm Will Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10004701": {
+"name": "Top Firm Will Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10004702": {
+"name": "Top Firm Will Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10004703": {
+"name": "Top Firm Will Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10004801": {
+"name": "Basic Wrath Piece-1",
+"quality": 2,
+"dust": 1
+},
+"10004802": {
+"name": "Basic Wrath Piece-2",
+"quality": 2,
+"dust": 1
+},
+"10004803": {
+"name": "Basic Wrath Piece-3",
+"quality": 2,
+"dust": 1
+},
+"10004901": {
+"name": "Middle Wrath Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10004902": {
+"name": "Middle Wrath Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10004903": {
+"name": "Middle Wrath Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10005001": {
+"name": "Advanced Wrath Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10005002": {
+"name": "Advanced Wrath Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10005003": {
+"name": "Advanced Wrath Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10005101": {
+"name": "Top Wrath Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10005102": {
+"name": "Top Wrath Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10005103": {
+"name": "Top Wrath Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10005201": {
+"name": "Basic Firm Defense Piece-1",
+"quality": 2,
+"dust": 1
+},
+"10005202": {
+"name": "Basic Firm Defense Piece-2",
+"quality": 2,
+"dust": 1
+},
+"10005203": {
+"name": "Basic Firm Defense Piece-3",
+"quality": 2,
+"dust": 1
+},
+"10005301": {
+"name": "Middle Firm Defense Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10005302": {
+"name": "Middle Firm Defense Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10005303": {
+"name": "Middle Firm Defense Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10005401": {
+"name": "Advanced Firm Defense Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10005402": {
+"name": "Advanced Firm Defense Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10005403": {
+"name": "Advanced Firm Defense Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10005501": {
+"name": "Top Firm Defense Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10005502": {
+"name": "Top Firm Defense Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10005503": {
+"name": "Top Firm Defense Piece-3",
+"quality": 5,
+"dust": 8
+},
+"10005601": {
+"name": "Basic Resolution Piece-1",
+"quality": 2,
+"dust": 1
+},
+"10005602": {
+"name": "Basic Resolution Piece-2",
+"quality": 2,
+"dust": 1
+},
+"10005603": {
+"name": "Basic Resolution Piece-3",
+"quality": 2,
+"dust": 1
+},
+"10005701": {
+"name": "Middle Resolution Piece-1",
+"quality": 3,
+"dust": 2
+},
+"10005702": {
+"name": "Middle Resolution Piece-2",
+"quality": 3,
+"dust": 2
+},
+"10005703": {
+"name": "Middle Resolution Piece-3",
+"quality": 3,
+"dust": 2
+},
+"10005801": {
+"name": "Advanced Resolution Piece-1",
+"quality": 4,
+"dust": 4
+},
+"10005802": {
+"name": "Advanced Resolution Piece-2",
+"quality": 4,
+"dust": 4
+},
+"10005803": {
+"name": "Advanced Resolution Piece-3",
+"quality": 4,
+"dust": 4
+},
+"10005901": {
+"name": "Top Resolution Piece-1",
+"quality": 5,
+"dust": 8
+},
+"10005902": {
+"name": "Top Resolution Piece-2",
+"quality": 5,
+"dust": 8
+},
+"10005903": {
+"name": "Top Resolution Piece-3",
+"quality": 5,
+"dust": 8
+},
+"11000001": {
+"name": "Piece Dust",
+"quality": 1,
+"dust": 1
+},
+"20001001": {
+"name": "Lv.1 Basic Beheading",
+"quality": 2,
+"dust": 3
+},
+"20001002": {
+"name": "Lv.2 Basic Beheading",
+"quality": 2,
+"dust": 9
+},
+"20001003": {
+"name": "Lv.3 Basic Beheading",
+"quality": 2,
+"dust": 27
+},
+"20001004": {
+"name": "Lv.1 Middle Beheading",
+"quality": 3,
+"dust": 12
+},
+"20001005": {
+"name": "Lv.2 Middle Beheading",
+"quality": 3,
+"dust": 36
+},
+"20001006": {
+"name": "Lv.3 Middle Beheading",
+"quality": 3,
+"dust": 108
+},
+"20001007": {
+"name": "Lv.1 Advanced Beheading",
+"quality": 4,
+"dust": 36
+},
+"20001008": {
+"name": "Lv.2 Advanced Beheading",
+"quality": 4,
+"dust": 108
+},
+"20001009": {
+"name": "Lv.3 Advanced Beheading",
+"quality": 4,
+"dust": 324
+},
+"20001010": {
+"name": "Lv.1 Top Beheading",
+"quality": 5,
+"dust": 96
+},
+"20001011": {
+"name": "Lv.2 Top Beheading",
+"quality": 5,
+"dust": 288
+},
+"20001012": {
+"name": "Lv.3 Top Beheading",
+"quality": 5,
+"dust": 864
+},
+"20001101": {
+"name": "Lv.1 Basic Hold Fast",
+"quality": 2,
+"dust": 3
+},
+"20001102": {
+"name": "Lv.2 Basic Hold Fast",
+"quality": 2,
+"dust": 9
+},
+"20001103": {
+"name": "Lv.3 Basic Hold Fast",
+"quality": 2,
+"dust": 27
+},
+"20001104": {
+"name": "Lv.1 Middle Hold Fast",
+"quality": 3,
+"dust": 12
+},
+"20001105": {
+"name": "Lv.2 Middle Hold Fast",
+"quality": 3,
+"dust": 36
+},
+"20001106": {
+"name": "Lv.3 Middle Hold Fast",
+"quality": 3,
+"dust": 108
+},
+"20001107": {
+"name": "Lv.1 Advanced Hold Fast",
+"quality": 4,
+"dust": 36
+},
+"20001108": {
+"name": "Lv.2 Advanced Hold Fast",
+"quality": 4,
+"dust": 108
+},
+"20001109": {
+"name": "Lv.3 Advanced Hold Fast",
+"quality": 4,
+"dust": 324
+},
+"20001110": {
+"name": "Lv.1 Top Hold Fast",
+"quality": 5,
+"dust": 96
+},
+"20001111": {
+"name": "Lv.2 Top Hold Fast",
+"quality": 5,
+"dust": 288
+},
+"20001112": {
+"name": "Lv.3 Top Hold Fast",
+"quality": 5,
+"dust": 864
+},
+"20001301": {
+"name": "Lv.1 Basic Warpath",
+"quality": 2,
+"dust": 3
+},
+"20001302": {
+"name": "Lv.2 Basic Warpath",
+"quality": 2,
+"dust": 9
+},
+"20001303": {
+"name": "Lv.3 Basic Warpath",
+"quality": 2,
+"dust": 27
+},
+"20001304": {
+"name": "Lv.1 Middle Warpath",
+"quality": 3,
+"dust": 12
+},
+"20001305": {
+"name": "Lv.2 Middle Warpath",
+"quality": 3,
+"dust": 36
+},
+"20001306": {
+"name": "Lv.3 Middle Warpath",
+"quality": 3,
+"dust": 108
+},
+"20001307": {
+"name": "Lv.1 Advanced Warpath",
+"quality": 4,
+"dust": 36
+},
+"20001308": {
+"name": "Lv.2 Advanced Warpath",
+"quality": 4,
+"dust": 108
+},
+"20001309": {
+"name": "Lv.3 Advanced Warpath",
+"quality": 4,
+"dust": 324
+},
+"20001310": {
+"name": "Lv.1 Top Warpath",
+"quality": 5,
+"dust": 96
+},
+"20001311": {
+"name": "Lv.2 Top Warpath",
+"quality": 5,
+"dust": 288
+},
+"20001312": {
+"name": "Lv.3 Top Warpath",
+"quality": 5,
+"dust": 864
+},
+"20001501": {
+"name": "Lv.1 Middle HP Absorption",
+"quality": 3,
+"dust": 12
+},
+"20001502": {
+"name": "Lv.2 Middle HP Absorption",
+"quality": 3,
+"dust": 36
+},
+"20001503": {
+"name": "Lv.3 Middle HP Absorption",
+"quality": 3,
+"dust": 108
+},
+"20001504": {
+"name": "Lv.1 Advanced HP Absorption",
+"quality": 4,
+"dust": 36
+},
+"20001505": {
+"name": "Lv.2 Advanced HP Absorption",
+"quality": 4,
+"dust": 108
+},
+"20001506": {
+"name": "Lv.3 Advanced HP Absorption",
+"quality": 4,
+"dust": 324
+},
+"20001507": {
+"name": "Lv.1 Top HP Absorption",
+"quality": 5,
+"dust": 96
+},
+"20001508": {
+"name": "Lv.2 Top HP Absorption",
+"quality": 5,
+"dust": 288
+},
+"20001509": {
+"name": "Lv.3 Top HP Absorption",
+"quality": 5,
+"dust": 864
+},
+"20001601": {
+"name": "Lv.1 Middle Fury Absorption",
+"quality": 3,
+"dust": 12
+},
+"20001602": {
+"name": "Lv.2 Middle Fury Absorption",
+"quality": 3,
+"dust": 36
+},
+"20001603": {
+"name": "Lv.3 Middle Fury Absorption",
+"quality": 3,
+"dust": 108
+},
+"20001604": {
+"name": "Lv.1 Advanced Fury Absorption",
+"quality": 4,
+"dust": 36
+},
+"20001605": {
+"name": "Lv.2 Advanced Fury Absorption",
+"quality": 4,
+"dust": 108
+},
+"20001606": {
+"name": "Lv.3 Advanced Fury Absorption",
+"quality": 4,
+"dust": 324
+},
+"20001607": {
+"name": "Lv.1 Top Fury Absorption",
+"quality": 5,
+"dust": 96
+},
+"20001608": {
+"name": "Lv.2 Top Fury Absorption",
+"quality": 5,
+"dust": 288
+},
+"20001609": {
+"name": "Lv.3 Top Fury Absorption",
+"quality": 5,
+"dust": 864
+},
+"20001701": {
+"name": "Lv.1 Middle Fury Reduction",
+"quality": 3,
+"dust": 12
+},
+"20001702": {
+"name": "Lv.2 Middle Fury Reduction",
+"quality": 3,
+"dust": 36
+},
+"20001703": {
+"name": "Lv.3 Middle Fury Reduction",
+"quality": 3,
+"dust": 108
+},
+"20001704": {
+"name": "Lv.1 Advanced Fury Reduction",
+"quality": 4,
+"dust": 36
+},
+"20001705": {
+"name": "Lv.2 Advanced Fury Reduction",
+"quality": 4,
+"dust": 108
+},
+"20001706": {
+"name": "Lv.3 Advanced Fury Reduction",
+"quality": 4,
+"dust": 324
+},
+"20001707": {
+"name": "Lv.1 Top Fury Reduction",
+"quality": 5,
+"dust": 96
+},
+"20001708": {
+"name": "Lv.2 Top Fury Reduction",
+"quality": 5,
+"dust": 288
+},
+"20001709": {
+"name": "Lv.3 Top Fury Reduction",
+"quality": 5,
+"dust": 864
+},
+"20001801": {
+"name": "Lv.1 Basic Challenge",
+"quality": 2,
+"dust": 3
+},
+"20001802": {
+"name": "Lv.2 Basic Challenge",
+"quality": 2,
+"dust": 9
+},
+"20001803": {
+"name": "Lv.3 Basic Challenge",
+"quality": 2,
+"dust": 27
+},
+"20001804": {
+"name": "Lv.1 Middle Challenge",
+"quality": 3,
+"dust": 12
+},
+"20001805": {
+"name": "Lv.2 Middle Challenge",
+"quality": 3,
+"dust": 36
+},
+"20001806": {
+"name": "Lv.3 Middle Challenge",
+"quality": 3,
+"dust": 108
+},
+"20001807": {
+"name": "Lv.1 Advanced Challenge",
+"quality": 4,
+"dust": 36
+},
+"20001808": {
+"name": "Lv.2 Advanced Challenge",
+"quality": 4,
+"dust": 108
+},
+"20001809": {
+"name": "Lv.3 Advanced Challenge",
+"quality": 4,
+"dust": 324
+},
+"20001810": {
+"name": "Lv.1 Top Challenge",
+"quality": 5,
+"dust": 96
+},
+"20001811": {
+"name": "Lv.2 Top Challenge",
+"quality": 5,
+"dust": 288
+},
+"20001812": {
+"name": "Lv.3 Top Challenge",
+"quality": 5,
+"dust": 864
+},
+"20001901": {
+"name": "Lv.1 Basic Tenacity",
+"quality": 2,
+"dust": 3
+},
+"20001902": {
+"name": "Lv.2 Basic Tenacity",
+"quality": 2,
+"dust": 9
+},
+"20001903": {
+"name": "Lv.3 Basic Tenacity",
+"quality": 2,
+"dust": 27
+},
+"20001904": {
+"name": "Lv.1 Middle Tenacity",
+"quality": 3,
+"dust": 12
+},
+"20001905": {
+"name": "Lv.2 Middle Tenacity",
+"quality": 3,
+"dust": 36
+},
+"20001906": {
+"name": "Lv.3 Middle Tenacity",
+"quality": 3,
+"dust": 108
+},
+"20001907": {
+"name": "Lv.1 Advanced Tenacity",
+"quality": 4,
+"dust": 36
+},
+"20001908": {
+"name": "Lv.2 Advanced Tenacity",
+"quality": 4,
+"dust": 108
+},
+"20001909": {
+"name": "Lv.3 Advanced Tenacity",
+"quality": 4,
+"dust": 324
+},
+"20001910": {
+"name": "Lv.1 Top Tenacity",
+"quality": 5,
+"dust": 96
+},
+"20001911": {
+"name": "Lv.2 Top Tenacity",
+"quality": 5,
+"dust": 288
+},
+"20001912": {
+"name": "Lv.3 Top Tenacity",
+"quality": 5,
+"dust": 864
+},
+"20002001": {
+"name": "Lv.1 Middle Avoid Stun",
+"quality": 3,
+"dust": 12
+},
+"20002002": {
+"name": "Lv.2 Middle Avoid Stun",
+"quality": 3,
+"dust": 36
+},
+"20002003": {
+"name": "Lv.3 Middle Avoid Stun",
+"quality": 3,
+"dust": 108
+},
+"20002004": {
+"name": "Lv.1 Advanced Avoid Stun",
+"quality": 4,
+"dust": 36
+},
+"20002005": {
+"name": "Lv.2 Advanced Avoid Stun",
+"quality": 4,
+"dust": 108
+},
+"20002006": {
+"name": "Lv.3 Advanced Avoid Stun",
+"quality": 4,
+"dust": 324
+},
+"20002007": {
+"name": "Lv.1 Top Avoid Stun",
+"quality": 5,
+"dust": 96
+},
+"20002008": {
+"name": "Lv.2 Top Avoid Stun",
+"quality": 5,
+"dust": 288
+},
+"20002009": {
+"name": "Lv.3 Top Avoid Stun",
+"quality": 5,
+"dust": 864
+},
+"20002101": {
+"name": "Lv.1 Middle Defensing Bone",
+"quality": 3,
+"dust": 12
+},
+"20002102": {
+"name": "Lv.2 Middle Defensing Bone",
+"quality": 3,
+"dust": 36
+},
+"20002103": {
+"name": "Lv.3 Middle Defensing Bone",
+"quality": 3,
+"dust": 108
+},
+"20002104": {
+"name": "Lv.1 Advanced Defensing Bone",
+"quality": 4,
+"dust": 36
+},
+"20002105": {
+"name": "Lv.2 Advanced Defensing Bone",
+"quality": 4,
+"dust": 108
+},
+"20002106": {
+"name": "Lv.3 Advanced Defensing Bone",
+"quality": 4,
+"dust": 324
+},
+"20002107": {
+"name": "Lv.1 Top Defensing Bone",
+"quality": 5,
+"dust": 96
+},
+"20002108": {
+"name": "Lv.2 Top Defensing Bone",
+"quality": 5,
+"dust": 288
+},
+"20002109": {
+"name": "Lv.3 Top Defensing Bone",
+"quality": 5,
+"dust": 864
+},
+"20002201": {
+"name": "Lv.1 Basic Piercing Bone",
+"quality": 2,
+"dust": 3
+},
+"20002202": {
+"name": "Lv.2 Basic Piercing Bone",
+"quality": 2,
+"dust": 9
+},
+"20002203": {
+"name": "Lv.3 Basic Piercing Bone",
+"quality": 2,
+"dust": 27
+},
+"20002204": {
+"name": "Lv.1 Middle Piercing Bone",
+"quality": 3,
+"dust": 12
+},
+"20002205": {
+"name": "Lv.2 Middle Piercing Bone",
+"quality": 3,
+"dust": 36
+},
+"20002206": {
+"name": "Lv.3 Middle Piercing Bone",
+"quality": 3,
+"dust": 108
+},
+"20002207": {
+"name": "Lv.1 Advanced Piercing Bone",
+"quality": 4,
+"dust": 36
+},
+"20002208": {
+"name": "Lv.2 Advanced Piercing Bone",
+"quality": 4,
+"dust": 108
+},
+"20002209": {
+"name": "Lv.3 Advanced Piercing Bone",
+"quality": 4,
+"dust": 324
+},
+"20002210": {
+"name": "Lv.1 Top Piercing Bone",
+"quality": 5,
+"dust": 96
+},
+"20002211": {
+"name": "Lv.2 Top Piercing Bone",
+"quality": 5,
+"dust": 288
+},
+"20002212": {
+"name": "Lv.3 Top Piercing Bone",
+"quality": 5,
+"dust": 864
+},
+"20002301": {
+"name": "Lv.1 Basic Firm Will",
+"quality": 2,
+"dust": 3
+},
+"20002302": {
+"name": "Lv.2 Basic Firm Will",
+"quality": 2,
+"dust": 9
+},
+"20002303": {
+"name": "Lv.3 Basic Firm Will",
+"quality": 2,
+"dust": 27
+},
+"20002304": {
+"name": "Lv.1 Middle Firm Will",
+"quality": 3,
+"dust": 12
+},
+"20002305": {
+"name": "Lv.2 Middle Firm Will",
+"quality": 3,
+"dust": 36
+},
+"20002306": {
+"name": "Lv.3 Middle Firm Will",
+"quality": 3,
+"dust": 108
+},
+"20002307": {
+"name": "Lv.1 Advanced Firm Will",
+"quality": 4,
+"dust": 36
+},
+"20002308": {
+"name": "Lv.2 Advanced Firm Will",
+"quality": 4,
+"dust": 108
+},
+"20002309": {
+"name": "Lv.3 Advanced Firm Will",
+"quality": 4,
+"dust": 324
+},
+"20002310": {
+"name": "Lv.1 Top Firm Will",
+"quality": 5,
+"dust": 96
+},
+"20002311": {
+"name": "Lv.2 Top Firm Will",
+"quality": 5,
+"dust": 288
+},
+"20002312": {
+"name": "Lv.3 Top Firm Will",
+"quality": 5,
+"dust": 864
+},
+"20002401": {
+"name": "Lv.1 Basic Wrath",
+"quality": 2,
+"dust": 3
+},
+"20002402": {
+"name": "Lv.2 Basic Wrath",
+"quality": 2,
+"dust": 9
+},
+"20002403": {
+"name": "Lv.3 Basic Wrath",
+"quality": 2,
+"dust": 27
+},
+"20002404": {
+"name": "Lv.1 Middle Wrath",
+"quality": 3,
+"dust": 12
+},
+"20002405": {
+"name": "Lv.2 Middle Wrath",
+"quality": 3,
+"dust": 36
+},
+"20002406": {
+"name": "Lv.3 Middle Wrath",
+"quality": 3,
+"dust": 108
+},
+"20002407": {
+"name": "Lv.1 Advanced Wrath",
+"quality": 4,
+"dust": 36
+},
+"20002408": {
+"name": "Lv.2 Advanced Wrath",
+"quality": 4,
+"dust": 108
+},
+"20002409": {
+"name": "Lv.3 Advanced Wrath",
+"quality": 4,
+"dust": 324
+},
+"20002410": {
+"name": "Lv.1 Top Wrath",
+"quality": 5,
+"dust": 96
+},
+"20002411": {
+"name": "Lv.2 Top Wrath",
+"quality": 5,
+"dust": 288
+},
+"20002412": {
+"name": "Lv.3 Top Wrath",
+"quality": 5,
+"dust": 864
+},
+"20002501": {
+"name": "Lv.1 Basic Firm Defense",
+"quality": 2,
+"dust": 3
+},
+"20002502": {
+"name": "Lv.2 Basic Firm Defense",
+"quality": 2,
+"dust": 9
+},
+"20002503": {
+"name": "Lv.3 Basic Firm Defense",
+"quality": 2,
+"dust": 27
+},
+"20002504": {
+"name": "Lv.1 Middle Firm Defense",
+"quality": 3,
+"dust": 12
+},
+"20002505": {
+"name": "Lv.2 Middle Firm Defense",
+"quality": 3,
+"dust": 36
+},
+"20002506": {
+"name": "Lv.3 Middle Firm Defense",
+"quality": 3,
+"dust": 108
+},
+"20002507": {
+"name": "Lv.1 Advanced Firm Defense",
+"quality": 4,
+"dust": 36
+},
+"20002508": {
+"name": "Lv.2 Advanced Firm Defense",
+"quality": 4,
+"dust": 108
+},
+"20002509": {
+"name": "Lv.3 Advanced Firm Defense",
+"quality": 4,
+"dust": 324
+},
+"20002510": {
+"name": "Lv.1 Top Firm Defense",
+"quality": 5,
+"dust": 96
+},
+"20002511": {
+"name": "Lv.2 Top Firm Defense",
+"quality": 5,
+"dust": 288
+},
+"20002512": {
+"name": "Lv.3 Top Firm Defense",
+"quality": 5,
+"dust": 864
+},
+"20002601": {
+"name": "Lv.1 Basic Resolution",
+"quality": 2,
+"dust": 3
+},
+"20002602": {
+"name": "Lv.2 Basic Resolution",
+"quality": 2,
+"dust": 9
+},
+"20002603": {
+"name": "Lv.3 Basic Resolution",
+"quality": 2,
+"dust": 27
+},
+"20002604": {
+"name": "Lv.1 Middle Resolution",
+"quality": 3,
+"dust": 12
+},
+"20002605": {
+"name": "Lv.2 Middle Resolution",
+"quality": 3,
+"dust": 36
+},
+"20002606": {
+"name": "Lv.3 Middle Resolution",
+"quality": 3,
+"dust": 108
+},
+"20002607": {
+"name": "Lv.1 Advanced Resolution",
+"quality": 4,
+"dust": 36
+},
+"20002608": {
+"name": "Lv.2 Advanced Resolution",
+"quality": 4,
+"dust": 108
+},
+"20002609": {
+"name": "Lv.3 Advanced Resolution",
+"quality": 4,
+"dust": 324
+},
+"20002610": {
+"name": "Lv.1 Top Resolution",
+"quality": 5,
+"dust": 96
+},
+"20002611": {
+"name": "Lv.2 Top Resolution",
+"quality": 5,
+"dust": 288
+},
+"20002612": {
+"name": "Lv.3 Top Resolution",
+"quality": 5,
+"dust": 864
+}
+}
+}

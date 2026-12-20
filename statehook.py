@@ -1,0 +1,5295 @@
+"""Read the game's state as data: a read-only tap on every message the server sends.
+
+The game (TApplication.swf) talks to its server over a Flash socket, which DevTools
+can't see. Every server message ends up in one loop, TApplication.Process_Network:
+
+    while (transceiver.ReceivedPacketCount > 0) {
+        packet = transceiver.PacketReceive();      // id + decrypted payload
+        FProcessorGameRoot.PacketProcess(packet);  // handlers decode it into game objects
+    }
+
+patch() adds, between those two lines (Keshav allowed client-side changes, 2026-10-20):
+
+    try { if (ExternalInterface.available) {
+        pos = packet.Data.position;
+        ExternalInterface.call(JS_TAP, packet.Identifier, TBase64.encodeByteArray(packet.Data));
+    } } catch (e) {}
+    packet.Data.position = pos;   // after the call or an error: the handler reads from the start
+
+JS_TAP stores each message in the game frame (window.__nwq, newest 15-20k kept; and
+window.__nwlast[id] = the latest of each kind). Nothing is sent, changed or blocked:
+outgoing messages are untouched. fpsboost.py applies it when STATE_HOOK is on.
+
+  uv run python statehook.py check SWF       patch offline, re-parse, verify, show the patched loop
+  uv run python statehook.py ids SWF         write data/packet_ids.json (id -> name) and
+                                             data/packet_handlers.json (name -> decoding methods)
+  uv run python statehook.py items [URL|FILE]  write data/items.json (item id -> name, quality, price...)
+                                             from the game's item database (default ITEMS_URL)
+  uv run python statehook.py dailytasks [URL|FILE]  write data/daily_tasks.json (quest id -> name, need,
+                                             points, counted event) from the same database
+  uv run python statehook.py errors [URL|FILE]   write data/error_codes.json (server error code -> text)
+  uv run python statehook.py tasks [URL|FILE]    write data/tasks.json (main/side quest id -> name, stage,
+                                             clears needed, level, previous quest, rewards; TTask)
+  uv run python statehook.py quests          live: accepted / completable / available quests (quests())
+  uv run python statehook.py watch [SECS]    live: print messages as they arrive (needs the hooked client)
+"""
+import base64
+import json
+import os
+import struct
+import sys
+import threading
+import time
+
+import abcfile
+
+GAME_HOST = "narutous.plaync100.net"
+IDS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "packet_ids.json")
+HANDLERS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "packet_handlers.json")
+
+# Runs in the game frame for every message: queue it, remember the latest of each id, and pass
+# it to a DevTools binding named __nwPush if one is installed. No quotes, <, > or & on purpose
+# (ExternalInterface puts this text into the page's JavaScript as is).
+JS_TAP = ("function(i,d){try{var w=window,q=w.__nwq||(w.__nwq=[]),n=w.__nwn=(w.__nwn||0)+1,t=Date.now();"
+          "q.push([n,t,i,d]);if(q.length>=8000)q.splice(0,2000);"
+          "(w.__nwlast||(w.__nwlast={}))[i]=[n,t,d];if(w.__nwPush)w.__nwPush([n,t,i,d].join())}catch(e){}}")
+
+
+def patch(data):
+    """TApplication.swf bytes -> the same SWF (uncompressed) with the tap in Process_Network.
+    Raises ValueError if the code doesn't look as expected (e.g. after a game update)."""
+    abc = abcfile.read_swf(data)
+    if JS_TAP in abc.strings:
+        raise ValueError("already patched")
+    body = abc.body_of[abc.find_method("TApplication", "Process_Network")]
+    ins = list(abcfile.decode(body["code"]))
+    # callproperty PacketReceive 0; coerce TPacket; setlocal <packet>  -> insert after the setlocal
+    for k, (off, op, name, args, nxt) in enumerate(ins):
+        if name == "callproperty" and abc.short(args[0]) == "PacketReceive":
+            coerce, store = ins[k + 1], ins[k + 2]
+            if coerce[2] != "coerce" or not store[2].startswith("setlocal"):
+                raise ValueError("Process_Network: unexpected code after PacketReceive")
+            packet = store[3][0] if store[2] == "setlocal" else int(store[2][-1])
+            at = store[4]
+            break
+    else:
+        raise ValueError("Process_Network: PacketReceive not found")
+    ei = abc.qname("flash.external", "ExternalInterface")
+    data_, pos = abc.qname("", "Data"), abc.qname("", "position")
+    saved = body["locals"]  # a new local for Data.position
+    body["locals"] += 1
+    code, lab = abcfile.assemble([
+        ("pushbyte", 0), ("setlocal", saved),
+        ("@try",),
+        ("getlex", ei), ("getproperty", abc.qname("", "available")), ("iffalse", "@end"),
+        ("getlocal", packet), ("getproperty", data_), ("getproperty", pos), ("setlocal", saved),
+        ("getlex", ei), ("pushstring", abc.string(JS_TAP)),
+        ("getlocal", packet), ("getproperty", abc.qname("", "Identifier")),
+        ("getlex", abc.qname("Foundation.Crypto", "TBase64")),
+        ("getlocal", packet), ("getproperty", data_),
+        ("callproperty", abc.qname("", "encodeByteArray"), 1),
+        ("callpropvoid", abc.qname("", "call"), 3),
+        ("@tryend",),
+        ("jump", "@restore"),
+        ("@catch",),  # any error: drop it, put `this` back on the scope stack
+        ("pop",), ("getlocal_0",), ("pushscope",),
+        ("@restore",),
+        ("getlocal", packet), ("getproperty", data_), ("getlocal", saved), ("setproperty", pos),
+        ("@end",),
+    ])
+    abcfile.insert_code(body, at, code, exceptions=[[lab["@try"], lab["@tryend"], lab["@catch"], 0, 0]])
+    body["max_stack"] = max(body["max_stack"], 5)
+    errs = abcfile.check_body(abc, body)
+    if errs:
+        raise ValueError(f"patched Process_Network fails the check: {errs[:3]}")
+    if SENDERS_ON:
+        _patch_senders(abc)
+    return abcfile.write_swf(data, abc)
+
+
+# Direct sends (Keshav 2026-10-22/23, Manual permission mode: first "send a harmless packet like
+# opening a menu ... the free chakra practice menu ... send it as a packet instead", then "optimize
+# the whole bot module for speed with these new clicks"). The page can call only the client's own
+# sender METHODS listed here, each registered as an ExternalInterface callback (bound to its
+# processor) at the top of that processor's PacketRegisterRoutines, which TProcessorGame's
+# constructor runs at login. No generic "send bytes" exists; direct.py checks every argument.
+#   __nwDipInfo() = TProcessorBigDipper.PerformPacket_CS_BigDipperStartsInfoReq: the empty
+#                   CS_BigDipper_StartsInfoReq the Chakra Practice window sends when it opens;
+#   __nwDipOne()  = TProcessorBigDipper.UpgradeOneTime: CS_BigDipper_UpgradeStartInfoReq with the
+#                   type byte UPGRADE_REQ_ONE_TIME (1), what Go sends; never the x50 (50).
+# Test 10-22 23:46 (experiments/direct_send.py): info answered in 0.11-0.14 s; one practice in 0.26 s
+# (opening the window by clicks took 3.9 s): result 1 "Try harder next time! You get 14000 Silver
+# returned!", silver -6,000 net (paid practices escalate: the next showed 40,000), gold unchanged,
+# and the client showed the result as after a Go.
+SENDERS_ON = True
+SENDERS = {   # processor class -> [(callback name, its method)]
+    "TProcessorBigDipper": [("__nwDipInfo", "PerformPacket_CS_BigDipperStartsInfoReq"), ("__nwDipOne", "UpgradeOneTime")],
+    # Fortify (docs/speed-fortify.md): the read-only cooldown query the window sends when it opens,
+    # and nwFortify (added below), the free press only.
+    "TProcessorSmithy": [("__nwSmithyCD", "PerformPacket_CS_StrengthenColdTime"), ("__nwFortify", "nwFortify"),
+                         # Make Equip (docs/makeequip.md): nwMakeEquip / nwInherit (added below)
+                         ("__nwMakeEquip", "nwMakeEquip"), ("__nwInherit", "nwInherit"),
+                         ("__nwPunchHole", "PerformPacket_CS_Punch"),
+                         # Enchant (docs/enchant.md): nwEnchant (added below)
+                         ("__nwEnchant", "nwEnchant")],
+    # Story replays (docs/speed-fights.md): nwEnterStage (added below) enters a stage from town with
+    # the 8 bytes a card click sends; the walk, Confirm, card and return stay vision clicks.
+    # S.Ability: nwStarPoint (added below), what a click on the glowing point sends
+    "TProcessorGeneralStar": [("__nwStarPoint", "nwStarPoint")],
+    "TProcessorLobby": [("__nwEnterStage", "nwEnterStage"),
+                        # Flash memory counters and a garbage-collection nudge (added below; read-only)
+                        ("__nwMem", "nwMem"), ("__nwGC", "nwGC"), ("__nwRes", "nwRes"),
+                        ("__nwDisp", "nwDisp"),
+                        # the exchange shop, opened without its gold Mall window (one-off Crimson pack, 11-04)
+                        ("__nwOpenShop", "ProcessorGotoOpenShop"),
+                        # hidden windows stop animating (added below; client-side, no packet)
+                        ("__nwHoldSet", "nwHoldSet"), ("__nwHoldInfo", "nwHoldInfo"),
+                        # dynamic runtime FPS / stage quality scaling (idle throttle, no packet)
+                        ("__nwSetFps", "nwSetFps"), ("__nwSetQuality", "nwSetQuality"),
+                        # Wave E+F: open SpecialJade / Collections windows cleanly
+                        ("__nwOpenSpecialJade", "ProcessorGotoOpenJade"),
+                        ("__nwOpenIllustrated", "ProcessorsShortcutsOnActivityIllustrated"),
+                        # Wave I: open Ninja Bond window (auto-fetches SC_NinjaRelation_Get_Hero_Ret once loaded)
+                        ("__nwOpenNinjaBond", "ProcessorsShortcutsOnActivityNinjaRelation")],
+    # Spiritual Beast deploy/refresh/claim/silver-only wash (nwBeastWash hardcodes mode=0 in AS3)
+    "TPressorWindowTongLing": [("__nwBeastLoad", "PacketPerform_CS_TongLingReq"),
+                               ("__nwBeastPut", "sendTongLingZhen"),
+                               ("__nwBeastTake", "nwBeastTake"),
+                               ("__nwBeastClaim", "nwBeastClaim"),
+                               ("__nwBeastWash", "nwBeastWash"),
+                               ("__nwBeastWashConfirm", "nwBeastWashConfirm")],
+    # Wave I: Tavern F2P Bond recruits (hard allowlist of 0-gold soul-only warrior IDs in AS3)
+    "TProcessorTavern": [("__nwTavernRecruit", "nwTavernRecruit")],
+    # Wave I: Ninja Bond (hard AS3 1<=soulType<=4, NEVER 5=GoldCoin; UpdateHead null-guarded)
+    "TProcessorNinjaRelationship": [("__nwNinjaBondInfo", "nwNinjaBondInfo"),
+                                    ("__nwNinjaBondAddExp", "nwNinjaBondAddExp"),
+                                    ("__nwCloseNinjaBond", "ProcessorWindowOnClose")],
+    # Wave I: Reincarnation (main starters 11100001..11100024 only; never Sophistication_Req)
+    "TProcessorNinJaPractice": [("__nwReincarnate", "nwReincarnate")],
+    # Wave I: Badge / Medal enchant & refine (FIsResourcesLoadCompleted + null-guard patched)
+    "TProcessorMedal": [("__nwMedalUpgrade", "nwMedalUpgrade"),
+                        ("__nwMedalRefine", "nwMedalRefine")],
+    # Wave I: Clan Badge / Emblem (allowlisted 100100001 Akimichi RI1 free unlock)
+    "TProcessorEmblem": [("__nwEmblemInfo", "nwEmblemInfo"),
+                         ("__nwEmblemUnlock", "nwEmblemUnlock"),
+                         ("__nwEmblemSet", "nwEmblemSet")],
+    # Seek Truth / Truth-Seeker Ball (TSpecialJade)
+    "TSpecialJade": [("__nwJadeLoad", "PACKETID_CS_Load_User_Req"),
+                     ("__nwJadeLevelUp", "PACKETID_CS_Level_Up_Req"),
+                     ("__nwJadeActive", "PACKETID_CS_Active_Req")],
+    # Ninja Wings & Firewing Cave (TProcessorWing; only ops 1/2/7/8 allowed)
+    "TProcessorWing": [("__nwWingLoad", "PerformPacket_CS_LoadInfoReq"),
+                       ("__nwWingAct", "nwWingAct")],
+    # Collections (TProcessorIllustrated; nwCollUpgrade hardcodes free type=1)
+    "TProcessorIllustrated": [("__nwCollLoad", "PerformPacket_CS_LoadInfoReq"),
+                              ("__nwCollUpgrade", "nwCollUpgrade"),
+                              ("__nwCollExchange", "nwCollExchange")],
+    # Main Ninja Level free normal rewards (GIFTS_NORMAL = 1 only in direct.ALLOWED)
+    "TProcessorLeadLevelGifts": [("__nwLeadGiftClaim", "PerformPacket_CS_LeadLevelGifts_Reward")],
+    # Summoned Beast Gold Soul Refine (item 14100021 pills only; channeling.py caps batch to bag pills)
+    "TProcessorPet": [("__nwPetTrainSoul", "nwPetTrainSoul")],
+    # Daily Task: nwDailyFinish (added below), the free Finish (op 3) of a task; never op 4
+    "TProcessorDailyQuest": [("__nwDailyFinish", "nwDailyFinish"), ("__nwDailyAccept", "nwDailyAccept"),
+                             ("__nwDailyAbandon", "nwDailyAbandon")],
+    # Online Pack: the chest button's own claim (no arguments; the button calls it only when claimable)
+    "TProcessorOnLineLiBao": [("__nwOnlineClaim", "GetReward_Req")],
+    # S.Wpn swaps (docs/swpn.md): the client's own hero mount, CS_Heros_Mount [u32 hero][u32 uid0]
+    # [u32 uid1] (the server places the piece by its type; the old piece goes back to the bag).
+    # Called with (null, hero, uid0, uid1); swpn.py checks hero/piece/quality before every call.
+    # Mail read-one (no window needed; updates shortcut ring via PlayNewMailEffect)
+    "TProcessorMail": [("__nwMailReceive", "nwMailReceive"),
+                       ("__nwMailRead", "nwMailRead")],
+    # Cumulative Check-In (100% UI-null-safe; existing client methods)
+    "TProcessorDailySign": [("__nwSignNewInfo", "PacketPerform_CS_NewInfo"),
+                            ("__nwSignNewGet", "PacketPerform_CS_NewGet")],
+    # Daily Benefit free retrieve all (hardcodes int32(1) = FREE in AS3; FIsResourcesLoadCompleted guard)
+    "TProcessorDailyWelfare": [("__nwDailyRetrieveFree", "nwDailyRetrieveFree")],
+    # Micro-Client daily online gift (100% UI-null-safe; existing client methods)
+    "TProcessorMicrologinLibao": [("__nwMicroOnlineInfo", "OnLine_Req"),
+                                  ("__nwMicroOnlineClaim", "GetReward_Req")],
+    "TProcessorWindowShop": [("__nwShopBuy", "PacketPerform_CS_NewShop_Buy")],
+    # Weapon Guide's free daily draws (added below; the free box only), registered when its window mounts
+    # Five Kages: free scrolls / kill boxes / Kage Shop only (added below), registered when its window mounts
+    "TProcessorWanSheng2@Mount": [("__nwKage", "nwKage"), ("__nwKageInfo", "nwKageInfo")],
+    # Christmas Carnival's Christmas Match tab (12-11, Keshav: "always automate all the new menus"): the
+    # window's own ProcessorOnGetBoxUp(activity, op, a, b) = CS_AllReq(activity, [op, a, b]), what its
+    # Accept (6, task) / Finish (7, task) / shop Exchange (5, item) buttons send via FOnGetBox (b
+    # defaults to 0). direct.ALLOWED: activity 2, ops 5-7 only: never 1 (a heart open, which the
+    # server charges 50 gold without free opens) or the other tabs' paid ops
+    "TProcessorChristmas2016@Mount": [("__nwXmas", "ProcessorOnGetBoxUp")],
+    "TProcessorOrangeEquipment@Mount": [("__nwOrangeFree", "nwOrangeFree"), ("__nwOrangeFreeTimes", "nwOrangeFreeTimes")],
+    "TProcessorHeros": [("__nwMount", "Perform_CS_MountEquipment"),
+                        # the Ninjas window's "unequip all" for one ninja (added below)
+                        ("__nwUnloadAll", "nwUnloadAll")],
+    # S.Wpn Enhance: nwSWpnEnhance (added below), type 0 only (1 = Gold Enhance can't be sent)
+    "TProcessorTalisman": [("__nwSWpnEnhance", "nwSWpnEnhance")],
+    # Bag space (modules/bagspace.py): nwSellItem / nwDepotToBag (added below), one stack each,
+    # through the client's own sell and Temp Vault methods
+    # Ramen Shop friend panel: nwRamenSend (added below), one friend per call
+    "TProcessorRamen": [("__nwRamenSend", "nwRamenSend")],
+    # Friends (Keshav 10-25 "yes add anyone you want"): the recommend list request (the client's own,
+    # no arguments, read-only) and nwFriendAdd (added below)
+    "TProcessorFriend": [("__nwFriendRecommend", "ProcessorRecommendFriendListReq"), ("__nwFriendAdd", "nwFriendAdd"),
+                         ("__nwFriendAddByName", "nwFriendAddByName")],
+    # Global Arena shop (Arena Tokens): nwWorldMatchBuy (added below)
+    "TProcessorWorldMatch": [("__nwWorldMatchBuy", "nwWorldMatchBuy")],
+    # Ninja World War shop (NWW points): nwKingWarBuy (added below)
+    "TProcessorKingWar": [("__nwKingWarBuy", "nwKingWarBuy")],
+    # Tournament Ninja Badge shop and Jinchuriki Battle Mall (docs/shops-plan.md): added below
+    "TProcessorTopTeam": [("__nwTopTeamBuy", "nwTopTeamBuy"), ("__nwTopTeamPoints", "nwTopTeamPoints")],
+    "TProcessorSummonBattle": [("__nwSummonBuy", "nwSummonBuy")],
+    # Jinchuriki Awakening (docs/awaken-skills.md): the read-only bag request (what opening sends)
+    # and nwAwakenSynth (added below)
+    "TProcessorWindowManAwaken": [("__nwAwakenBag", "PACKETID_C2S_Awaken_Get_Bag_Info"),
+                                  ("__nwAwakenSynth", "nwAwakenSynth"), ("__nwAwakenEquip", "nwAwakenEquip"),
+                                  ("__nwAwakenExchange", "PACKETID_C2S_Awaken_Exchange_Idolum_Info")],
+    # Jades: nwJadeOn / nwJadeOff (added below), the Jade window's bag-jade and socket clicks
+    # Synth (11-21): the client's own one-stack combine, PacketPerform_CS_JadeCombine(0, uid0, uid1,
+    # count, 0) = CS_JadeCombine [u8 0][u32 uid0][u32 uid1][u16 count][u8 0]: count Lv.N+1 jades from
+    # 2 x count of that template; no silver/gold/coupon path in TJadeCombin. Never One-Key (100, ...).
+    # Senjutsu Fairy Training (11-21): ProcessorOnPracticeClick(null, index, 4, count) = CS_Magic_LevelupReq
+    # [u32 index][u32 type][u32 count]; type 4 = Fairy (1 silver, 2 gold, 3 gold batch: never)
+    "TProcessorMagic": [("__nwMagicPractice", "ProcessorOnPracticeClick")],
+    # military rank promotion & salary (FIsResourcesLoadCompleted guarded; zero gold path)
+    "TProcessorProtagonist": [("__nwRankUp", "nwRankUp"),
+                              ("__nwReceiveSalary", "nwReceiveSalary"),
+                              ("__nwClearSalaryFlag", "nwClearSalaryFlag")],
+    # main / side quests (12-02): the client's own PerformPacket_CS_UserTaskReq(action, quest) =
+    # CS_Task_QuestActionReq [i32 quest][i8 action], what the NPC dialog's Accept Quest (0) and
+    # Complete (1) send; the Auto Route walk to the NPC failed for 'Hokage's Return' for 3 days
+    "TProcessorQuest": [("__nwQuestAction", "PerformPacket_CS_UserTaskReq")],
+    "TProcessorJade": [("__nwJadeOn", "nwJadeOn"), ("__nwJadeOff", "nwJadeOff"),
+                       ("__nwJadeCombine", "PacketPerform_CS_JadeCombine")],
+    # the awakening slot table the login asks for (read-only; its handler only writes THero fields)
+    "TProcessorAccount": [("__nwAwakenSkills", "PACKETID_C2S_Awaken_Get_OnOff_Skill_Info")],
+    # Ninja Gacha (docs/gacha.md): nwRecruit* (added below), each 4 until the Gacha has been opened
+    "TProcessorRecruit": [("__nwRecruitInfo", "nwRecruitInfo"), ("__nwRecruitDraw", "nwRecruitDraw"),
+                          ("__nwRecruitActivate", "nwRecruitActivate"), ("__nwRecruitUpStar", "nwRecruitUpStar"),
+                          ("__nwRecruitGift", "nwRecruitGift"), ("__nwRecruitBuy", "nwRecruitBuy")],
+    # Shinobi Name Hall (docs/ninjas.md): nwEnlist (added below), its Recruit / Upgrade confirm
+    "TProcessorSuperHero": [("__nwEnlist", "nwEnlist")],
+    # Guild Vault: the read-only listing request the Vault tab sends, and nwVaultTake (added below)
+    "TProcessorOrganization": [("__nwVaultLoad", "PerformPacket_CS_LoadGulidDepotReq"),
+                               ("__nwVaultTake", "nwVaultTake"),
+                               ("__nwOrgUpgrade", "nwOrgUpgrade"),
+                               ("__nwOrgTech", "nwOrgTech"),
+                               ("__nwGuildFruitPick", "nwGuildFruitPick")],
+    "TProcessorBackpack": [("__nwSellItem", "nwSellItem"), ("__nwDepotToBag", "nwDepotToBag"),
+                           # Use (modules/useitems.py): silver/coupon cards, EXP scrolls on ninjas
+                           ("__nwUseItem", "nwUseItem"), ("__nwUseExp", "nwUseExp"),
+                           ("__nwUsePick", "nwUsePick"), ("__nwMallBuy", "nwMallBuy"),
+                           ("__nwProofChange", "nwProofChange")],
+}
+
+
+def _op_arg(abc, cls, method, opname, short):
+    """The multiname index operand of the first `opname` naming `short` in cls.method."""
+    for _o, _c, name, args, _n in abcfile.decode(abc.body_of[abc.find_method(cls, method)]["code"]):
+        if name == opname and abc.short(args[0]) == short:
+            return args[0]
+    raise ValueError(f"{cls}.{method}: no {opname} {short}")
+
+
+def _add_nw_fortify(abc):
+    """TProcessorSmithy.nwFortify(hi:uint, lo:uint): 4 = Fortify UI not built yet this load (the
+    reply handler would throw), 1 = not worn by a fielded hero (the client's own
+    CheckEquipOnFieldHero), else 0 after PerformPacket_CS_Strengthen(hi, lo, new Vector.<int>()).
+    The options list is ALWAYS empty: every entry is a 10-gold option (0 = Discount, 1 = 2x,
+    2 = no cooldown), so the free press is the only one this can send. The 1200 s cooldown rule
+    and the level cap are checked in Python before each call (modules/fortify.py)."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorSmithy"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    hi = _op_arg(abc, "TProcessorSmithy", "PerformPacket_CS_Strengthen", "initproperty", "FEquipIDHigh")
+    lo = _op_arg(abc, "TProcessorSmithy", "PerformPacket_CS_Strengthen", "initproperty", "FEquipIDLow")
+    vec = _op_arg(abc, "SmithyWindowStrengthen", "ActivityLocation", "getlex", "Vector")
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    code, _lab = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_0",), ("getlocal_1",), ("setproperty", hi),
+        ("getlocal_0",), ("getlocal_2",), ("setproperty", lo),
+        ("getlocal_0",), ("callproperty", traits["CheckEquipOnFieldHero"], 0), ("iftrue", "@fielded"),
+        ("pushbyte", 1), ("returnvalue",),
+        ("@fielded",),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",),
+        ("getlex", vec), ("getlex", abc.qname("", "int")), ("applytype", 1), ("construct", 0),
+        ("callpropvoid", traits["PerformPacket_CS_Strengthen"], 3),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    uint = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorSmithy", "nwFortify", [uint, uint], code, max_stack=6,
+                        like="PerformPacket_CS_StrengthenColdTime")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwFortify fails the check: {errs[:3]}")
+
+
+def _add_nw_enter_stage(abc):
+    """TProcessorLobby.nwEnterStage(city:int, stage:int): 2 = a battle is running
+    (BattleQueryActive), else 0 after sending CS_Enter_Hurdle [i32 city][i32 stage], the same
+    writes TNodalMission.OnEnter makes for a card click (PacketAcquire, Data.writeInt x2,
+    Transceiver.PacketTransmit). Vitality, town, cleared-stage and city checks are made in Python
+    (fights.py, direct.py) from server data before every call."""
+    def m(op, short):
+        return _op_arg(abc, "TNodalMission", "OnEnter", op, short)
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorLobby"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    ins = {abc.short(a[0]): a for _o, _c, n, a, _n in
+           abcfile.decode(abc.body_of[abc.find_method("TNodalMission", "OnEnter")]["code"]) if a and n in
+           ("callproperty", "callpropvoid", "coerce")}
+    code, _lab = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("callproperty", traits["BattleQueryActive"], 0), ("iffalse", "@ok"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_Enter_Hurdle")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("getlocal_1",), ("callpropvoid", ins["writeInt"][0], 1),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("getlocal_2",), ("callpropvoid", ins["writeInt"][0], 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    i = abc.qname("", "int")
+    mi = abc.add_method("TProcessorLobby", "nwEnterStage", [i, i], code, max_stack=5, like="BattleQueryActive")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwEnterStage fails the check: {errs[:3]}")
+
+
+def _add_nw_daily_finish(abc):
+    """TProcessorDailyQuest.nwDailyFinish(task:uint) = this.OnTaskReq(task, 3): CS_DailyTask_TaskReq
+    [u32 task][u8 3], what the window's Finish button sends (TaskOnClick: FMC_FinishTaskBT -> 3).
+    Op 4 is the gold "Complete Now" and can't be sent through this. 10-23: Finish was lit with the
+    task at 4/4 but the click sent nothing (the button didn't take it) for 4 h."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorDailyQuest"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    code, _lab = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getlocal_1",), ("pushbyte", 3), ("convert_u",),
+        ("callpropvoid", traits["OnTaskReq"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorDailyQuest", "nwDailyFinish", [abc.qname("", "uint")], code, max_stack=4,
+                        like="OnTaskReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwDailyFinish fails the check: {errs[:3]}")
+
+
+def _add_nw_daily_accept(abc):
+    """TProcessorDailyQuest.nwDailyAccept(task:uint) = OnTaskReq(task, 1) and nwDailyAbandon(task:uint)
+    = OnTaskReq(task, 2): CS_DailyTask_TaskReq [u32 task][u8 op], what the window's Accept
+    (FMC_AcceptTaskBT -> 1) and Give Up (FMC_GiveUpTaskBT -> 2, after its free "Give up this
+    Quest?") send (TProcessorWindowTask.TaskOnClick). 10-27/28 "Accept not found" and "no card shows
+    Abandon" left the ladder stuck; op 4 (gold Finish Now) can't be sent through these."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorDailyQuest"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    for name, op in (("nwDailyAccept", 1), ("nwDailyAbandon", 2)):
+        code, _lab = abcfile.assemble([
+            ("getlocal_0",), ("pushscope",),
+            ("getlocal_0",), ("getlocal_1",), ("pushbyte", op), ("convert_u",),
+            ("callpropvoid", traits["OnTaskReq"], 2),
+            ("pushbyte", 0), ("returnvalue",),
+        ])
+        mi = abc.add_method("TProcessorDailyQuest", name, [abc.qname("", "uint")], code, max_stack=4,
+                            like="OnTaskReq")
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{name} fails the check: {errs[:3]}")
+
+
+def _add_nw_swpn_enhance(abc):
+    """TProcessorTalisman.nwSWpnEnhance(uid0:uint, uid1:uint): 4 = the S.Wpn UI isn't built in this
+    game load (the reply handler calls the window's SetBtnLock unchecked), else 0 after
+    PerformPacket_CS_TalismanUpgradeRequest(uid0, uid1, 0): type 0 = Enhance, never 1 (Gold
+    Enhance). A shortfall of materials would be charged in gold/coupons by the server (the client's
+    own dialog is skipped), so modules/swpn.py sends only when the bag's same-template +0 copies
+    cover the step (docs/swpn.md section 4) and checks gold and coupons after every press."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorTalisman"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    code, _lab = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",), ("pushbyte", 0), ("convert_u",),
+        ("callpropvoid", traits["PerformPacket_CS_TalismanUpgradeRequest"], 3),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorTalisman", "nwSWpnEnhance", [u, u], code, max_stack=5,
+                        like="PerformPacket_CS_TalismanUpgradeRequest")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwSWpnEnhance fails the check: {errs[:3]}")
+
+
+def _add_nw_bag(abc):
+    """Two TProcessorBackpack methods, each 4 = the bag UI isn't built in this load (the reply
+    handlers call FProcessorUserAssets unchecked), 1 = no such stack, else 0:
+    - nwSellItem(uid0, uid1, qty): the stack is looked up in the character's main-bag lists
+      (Treasures, Accessories, Materials, Appliances, Equipments, Gems; never the temporary bag)
+      and handed to the client's own ProcessorSellOnClick(null, stack, qty), the call the bag's
+      quantity dialog makes: CS_Backpack_SellItem [u16 1][u32 uid0][u32 uid1][u16 qty], silver
+      only. What may be sold is decided in Python (modules/bagspace.py) from server data.
+    - nwDepotToBag(uid0, uid1): the stack is looked up in TemporaryInventories and handed to the
+      window's ProcessorDepotToBag(1, stack), what a click on a Temp Vault slot sends
+      (CS_Backpack_DepotToBag [u16 1][u32 uid0][u32 uid1])."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorBackpack"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    char = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_LoadBagResult", "getproperty", "FCharacter")
+    lists = {n: _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_LoadBagResult", "getproperty", n)
+             for n in ("Treasures", "Accessories", "Materials", "Appliances", "Equipments", "Gems",
+                       "TemporaryInventories")}
+    find = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_ReduceThings", "callproperty",
+                   "GetInventoryByIdentifier")
+    inv = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_ReduceThings", "coerce", "TInventory")
+    assets = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_DepotToBag", "getproperty",
+                     "FProcessorUserAssets")
+    depot = _op_arg(abc, "TProcessorWindowUserAssets", "SlotsOnClick", "callpropvoid", "ProcessorDepotToBag")
+    u = abc.qname("", "uint")
+
+    def lookup(names):
+        out = []
+        for n in names:          # first list holding the uid wins (a uid is unique)
+            out += [("getlocal_0",), ("getproperty", char), ("getproperty", lists[n]),
+                    ("getlocal_1",), ("getlocal_2",), ("callproperty", find, 2), ("coerce", inv),
+                    ("dup",), ("setlocal", 4), ("iftrue", "@found")]
+        return out + [("pushbyte", 1), ("returnvalue",), ("@found",)]
+
+    head = [("getlocal_0",), ("pushscope",),
+            ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",), ("@loaded",)]
+    sell, _l = abcfile.assemble(head + lookup(["Treasures", "Accessories", "Materials", "Appliances",
+                                               "Equipments", "Gems"]) + [
+        ("getlocal_0",), ("pushnull",), ("getlocal", 4), ("getlocal_3",),
+        ("callpropvoid", traits["ProcessorSellOnClick"], 3),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    move, _l = abcfile.assemble(head + lookup(["TemporaryInventories"]) + [
+        ("getlocal_0",), ("getproperty", assets), ("pushbyte", 1), ("convert_u",), ("getlocal", 4),
+        ("callpropvoid", depot, 2),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    for name, code, params in (("nwSellItem", sell, [u, u, u]), ("nwDepotToBag", move, [u, u])):
+        mi = abc.add_method("TProcessorBackpack", name, params, code, max_stack=6, like="ProcessorSellOnClick")
+        abc.body_of[mi]["locals"] = 5                # local 4 holds the stack found
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{name} fails the check: {errs[:3]}")
+
+
+def _add_nw_smithy(abc):
+    """Two TProcessorSmithy methods for Make Equip (docs/makeequip.md), each 4 = the Smithy UI isn't
+    built in this load (the replies go through TProcessorWindowSmithy.Update, which throws until
+    then: open Fortify once), else 0:
+    - nwMakeEquip(template): CS_Equip_Make [u32 template], the bytes the Smithy's own
+      PerformPacket_CS_EquipMakeRequest writes for a list slot (template = recipe = the piece
+      made). The packet has no gold flag: the server fills a missing material with gold, so
+      modules/makeequip.py sends only with every material in the main bag in full.
+    - nwInherit(old0, old1, new0, new1, jades): the client's own PerformPacket_CS_Inherited
+      (CS_SmithyInheritRequest, free: no currency field); jades 1 = the "Transfer inlaid item" box."""
+    def m(op, short):
+        return _op_arg(abc, "TProcessorSmithy", "PerformPacket_CS_EquipMakeRequest", op, short)
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorSmithy"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    head = [("getlocal_0",), ("pushscope",),
+            ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",), ("@loaded",)]
+    make, _l = abcfile.assemble(head + [
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_Equip_Make")),
+        ("callproperty", m("callproperty", "PacketAcquire"), 1), ("coerce", m("coerce", "TPacket")),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("getlocal_1",),
+        ("callpropvoid", m("callpropvoid", "writeUnsignedInt"), 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", m("callpropvoid", "PacketTransmit"), 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    inherit, _l = abcfile.assemble(head + [
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",), ("getlocal_3",), ("getlocal", 4), ("getlocal", 5),
+        ("callpropvoid", traits["PerformPacket_CS_Inherited"], 5),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u, i = abc.qname("", "uint"), abc.qname("", "int")
+    for name, code, params in (("nwMakeEquip", make, [u]), ("nwInherit", inherit, [u, u, u, u, i])):
+        mi = abc.add_method("TProcessorSmithy", name, params, code, max_stack=7, like="PerformPacket_CS_Inherited")
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{name} fails the check: {errs[:3]}")
+
+
+def _add_nw_use(abc):
+    """Two TProcessorBackpack methods for Use (modules/useitems.py; Keshav 10-25 "use the exp on
+    the lower level characters and always use the silver or coupons in the bag"), each 4 = the bag
+    UI isn't built (the reply, SC_Backpack_UseAppliance, calls FProcessorUserAssets unchecked), else
+    0 (nwUseItem: 1 = no such stack):
+    - nwUseItem(uid0, uid1, qty): the stack from the character's Appliances (Item tab) handed to
+      the client's own ProcessorUseInventory(null, stack, qty, ""), the bag's Use:
+      CS_Backpack_UseAppliance [u16 1][u32 template][u16 qty][u32 0][utf ""].
+    - nwUseExp(template, qty, hero): the bytes TProcessorWindowHeros.ProcessorUseInventory writes
+      when an EXP scroll is used on a ninja in the Team window: [u16 1][u32 template][u16 qty]
+      [u32 hero]. (CS_Heros_UseExpAppliance is never sent by the client.)"""
+    def m(op, short):
+        return _op_arg(abc, "TProcessorBackpack", "ProcessorUseInventory", op, short)
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorBackpack"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    char = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_LoadBagResult", "getproperty", "FCharacter")
+    appl = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_LoadBagResult", "getproperty", "Appliances")
+    find = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_ReduceThings", "callproperty",
+                   "GetInventoryByIdentifier")
+    inv = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_ReduceThings", "coerce", "TInventory")
+    head = [("getlocal_0",), ("pushscope",),
+            ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",), ("@loaded",)]
+    use, _l = abcfile.assemble(head + [
+        ("getlocal_0",), ("getproperty", char), ("getproperty", appl), ("getlocal_1",), ("getlocal_2",),
+        ("callproperty", find, 2), ("coerce", inv), ("dup",), ("setlocal", 4), ("iftrue", "@found"),
+        ("pushbyte", 1), ("returnvalue",),
+        ("@found",),
+        ("getlocal_0",), ("pushnull",), ("getlocal", 4), ("getlocal_3",), ("pushstring", abc.string("")),
+        ("callpropvoid", traits["ProcessorUseInventory"], 4),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    # nwUsePick(uid0, uid1, qty, opts): a pick-one box (GiftReward 9002) as its Choose Rewards window
+    # sends it: TWindowGiftOption.OnConfirmClick -> FOnOK(null, stack, count, Json.encode(FOptIndexs)),
+    # FOptIndexs = {"k": "k"} for the ticked option k (OnclickOption: the checkbox name's last char)
+    pick, _l = abcfile.assemble(head + [
+        ("getlocal_0",), ("getproperty", char), ("getproperty", appl), ("getlocal_1",), ("getlocal_2",),
+        ("callproperty", find, 2), ("coerce", inv), ("dup",), ("setlocal", 5), ("iftrue", "@found"),
+        ("pushbyte", 1), ("returnvalue",),
+        ("@found",),
+        ("getlocal_0",), ("pushnull",), ("getlocal", 5), ("getlocal_3",), ("getlocal", 4),
+        ("callpropvoid", traits["ProcessorUseInventory"], 4),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    w16, w32 = m("callpropvoid", "writeShort"), m("callpropvoid", "writeUnsignedInt")
+    exp, _l = abcfile.assemble(head + [
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_Backpack_UseAppliance")),
+        ("callproperty", m("callproperty", "PacketAcquire"), 1), ("coerce", m("coerce", "TPacket")),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("pushbyte", 1), ("callpropvoid", w16, 1),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("getlocal_1",), ("callpropvoid", w32, 1),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("getlocal_2",), ("callpropvoid", w16, 1),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("getlocal_3",), ("callpropvoid", w32, 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", m("callpropvoid", "PacketTransmit"), 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    # nwMallBuy(row, count): the bytes TPressorWindowNewMall.C_S_BuyGoods writes for a Mall row
+    # (CS_NewMall_BuyGoods [u32 NewMall id][u32 count]); sent from here so the Mall window (with its
+    # Recharge button) is never opened. Keshav 11-19 "we should use coupons for something".
+    def mm(op, short):
+        return _op_arg(abc, "TPressorWindowNewMall", "C_S_BuyGoods", op, short)
+    mall, _l = abcfile.assemble(head + [
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", mm("getproperty", "PACKETID_CS_NewMall_BuyGoods")),
+        ("callproperty", m("callproperty", "PacketAcquire"), 1), ("coerce", m("coerce", "TPacket")),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("getlocal_1",), ("callpropvoid", w32, 1),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("getlocal_2",), ("callpropvoid", w32, 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", m("callpropvoid", "PacketTransmit"), 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    # nwProofChange(from, to): the bytes TProcessorNewProofChange.sendChangeMsg writes for one Proof
+    # Redeem step (CS_TreasureMap_NewProof [u32 from template][u32 to template]; 5 Mid -> 1 Advanced,
+    # 5 Advanced -> 1 Epic, upward only); sent from here because the class only exists while its
+    # panel is open. Keshav 11-21: every resource into Battle Points (Mid proofs -> Six Paths Pain).
+    proof, _l = abcfile.assemble(head + [
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", _op_arg(abc, "TProcessorNewProofChange", "sendChangeMsg", "getproperty",
+                                "PACKETID_CS_TreasureMap_NewProof")),
+        ("callproperty", m("callproperty", "PacketAcquire"), 1), ("coerce", m("coerce", "TPacket")),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("getlocal_1",), ("callpropvoid", w32, 1),
+        ("dup",), ("getproperty", m("getproperty", "Data")), ("getlocal_2",), ("callpropvoid", w32, 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", m("callpropvoid", "PacketTransmit"), 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    for name, code, params in (("nwUseItem", use, [u, u, u]), ("nwUseExp", exp, [u, u, u]),
+                               ("nwMallBuy", mall, [u, u]), ("nwProofChange", proof, [u, u]),
+                               ("nwUsePick", pick, [u, u, u, abc.qname("", "String")])):
+        mi = abc.add_method("TProcessorBackpack", name, params, code, max_stack=7, like="ProcessorSellOnClick")
+        abc.body_of[mi]["locals"] = 6 if name == "nwUsePick" else 5
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{name} fails the check: {errs[:3]}")
+
+
+def _add_nw_ramen(abc):
+    """TProcessorRamen.nwRamenSend(uid0, uid1): 4 = the Ramen Shop UI isn't built in this load, else
+    0 after the client's own SendGoods(1, <uid0, uid1>), what the shop's friend panel sends for one
+    selected friend (CS_Ramen_SendMaterialReq [u8 1][u16 1][u32 uid0][u32 uid1]; type 0, the
+    top-left Send, has no list). Keshav 10-25: give the ramen to everyone (modules/ramen.py)."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorRamen"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    vec = _op_arg(abc, "SmithyWindowStrengthen", "ActivityLocation", "getlex", "Vector")
+    push = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_UseAppliance", "callpropvoid", "push")
+    u = abc.qname("", "uint")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",), ("@loaded",),
+        ("getlocal_0",), ("pushbyte", 1), ("convert_u",),
+        ("getlex", vec), ("getlex", u), ("applytype", 1), ("construct", 0),
+        ("dup",), ("getlocal_1",), ("callpropvoid", push, 1),
+        ("dup",), ("getlocal_2",), ("callpropvoid", push, 1),
+        ("callpropvoid", traits["SendGoods"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorRamen", "nwRamenSend", [u, u], code, max_stack=6, like="SendGoods")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwRamenSend fails the check: {errs[:3]}")
+
+
+def _add_nw_worldmatch_buy(abc):
+    """TProcessorWorldMatch.nwWorldMatchBuy(template, qty): 4 = the Global Arena shop window isn't
+    built (its success reply writes to the shop's token label, FTF_NinjaPoint, made only when the
+    window is first shown: press its Mall once), else 0 after the client's own
+    ProcessorOnMallBuy(null, qty, template): CS_WorldMatch_Buy [u32 template][u32 qty], Arena Tokens
+    only (docs/shops.md). modules/arenashop.py checks the tokens cover qty x price first."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorWorldMatch"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    mall = _op_arg(abc, "TProcessorWorldMatch", "PerformPacket_SC_Buy", "getproperty", "FProcessorWorldMatchMall")
+    label = _op_arg(abc, "TProcessorWorldMatchMall", "UpdateNinjaPoint", "getproperty", "FTF_NinjaPoint")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", mall), ("dup",), ("iffalse", "@nomall"),
+        ("getproperty", label), ("iftrue", "@ok"),
+        ("pushbyte", 4), ("returnvalue",),
+        ("@nomall",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("pushnull",), ("getlocal_2",), ("getlocal_1",),
+        ("callpropvoid", traits["ProcessorOnMallBuy"], 3),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorWorldMatch", "nwWorldMatchBuy", [u, u], code, max_stack=5, like="ProcessorOnMallBuy")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwWorldMatchBuy fails the check: {errs[:3]}")
+
+
+def _add_nw_kingwar_buy(abc):
+    """TProcessorKingWar.nwKingWarBuy(template, qty): the Ninja World War shop as nwWorldMatchBuy:
+    4 = its shop window isn't built (the success reply calls FProcessorWindowKingWarMall
+    .UpdateNinjaPointUI, which writes FTF_NinjaPoint: press the NWW window's Shop once), else 0 after
+    the client's own ProcessorOnMallBuy(null, qty, template) = CS_KingWar_Buy_Req [u32 template]
+    [u32 qty], paid in Ninja World War Points (14111337) only. modules/worldwar.py checks the points."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorKingWar"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    mall = _op_arg(abc, "TProcessorKingWar", "PerformPacket_SC_KingWar_Buy_Ret", "getproperty",
+                   "FProcessorWindowKingWarMall")
+    label = _op_arg(abc, "TProcessorKingwarMall", "UpdateNinjaPoint", "getproperty", "FTF_NinjaPoint")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", mall), ("dup",), ("iffalse", "@nomall"),
+        ("getproperty", label), ("iftrue", "@ok"),
+        ("pushbyte", 4), ("returnvalue",),
+        ("@nomall",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("pushnull",), ("getlocal_2",), ("getlocal_1",),
+        ("callpropvoid", traits["ProcessorOnMallBuy"], 3),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorKingWar", "nwKingWarBuy", [u, u], code, max_stack=5, like="ProcessorOnMallBuy")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwKingWarBuy fails the check: {errs[:3]}")
+
+
+def _add_nw_enchant(abc):
+    """TProcessorSmithy.nwEnchant(hi, lo) (docs/enchant.md): 4 = the Smithy UI isn't built in this
+    load (the reply handler would throw), 1 = not worn by a fielded ninja (the client's own
+    CheckEquipOnFieldHero, as nwFortify), else 0 after PerformPacket_CS_Enchant(hi, lo):
+    CS_SmithyEnchant [u32][u32], no currency or option field. modules/enchant.py sends only when the
+    main bag's band spar + Colorful Spar cover the next level."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorSmithy"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    hi = _op_arg(abc, "TProcessorSmithy", "PerformPacket_CS_Strengthen", "initproperty", "FEquipIDHigh")
+    lo = _op_arg(abc, "TProcessorSmithy", "PerformPacket_CS_Strengthen", "initproperty", "FEquipIDLow")
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    code, _lab = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_0",), ("getlocal_1",), ("setproperty", hi),
+        ("getlocal_0",), ("getlocal_2",), ("setproperty", lo),
+        ("getlocal_0",), ("callproperty", traits["CheckEquipOnFieldHero"], 0), ("iftrue", "@fielded"),
+        ("pushbyte", 1), ("returnvalue",),
+        ("@fielded",),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",),
+        ("callpropvoid", traits["PerformPacket_CS_Enchant"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    uint = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorSmithy", "nwEnchant", [uint, uint], code, max_stack=5,
+                        like="PerformPacket_CS_StrengthenColdTime")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwEnchant fails the check: {errs[:3]}")
+
+
+def _add_nw_friend_add_by_name(abc):
+    """TProcessorFriend.nwFriendAddByName(name:String) = the Friend window's Add-by-name flow
+    (BtnInquiryOnClick sets FTypeInquiry = TYPE_Whitelist_Add, WindowEditorStringOnOK checks the
+    name isn't a friend yet and VerificationAddFriend, sends ProcessorInquiryFriendIDReq(name) =
+    CS_Friend_InquiryFriendIDReq [UTF name], sets FInquiryMode = MODE_INQUIRY_Internal; the reply
+    SC_Friend_InquiryFriendIDRet [u32 error][u32 id0][u32 id1] then makes the client's own
+    ProcessOperatingFriends(TYPE_Whitelist_Add, that player) = the add, confirmed by
+    SC_Friend_ProcessFriendRet). Returns 4 = the Friend window isn't built in this load, 3 = already
+    a friend, 5 = the friend list is full (the client's check), else 0 once the lookup is sent.
+    direct.ALLOWED passes only names on the server's own player lists (rank list, arena board);
+    Keshav 10-25 "add anyone you want", 12-03 "yes, build it" (a friend source for Vitality gifts)."""
+    def m(meth, op, short):
+        return _op_arg(abc, "TProcessorFriend", meth, op, short)
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    ok_ = "WindowEditorStringOnOK"
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",), ("@loaded",),
+        ("getlocal_0",), ("getproperty", m(ok_, "getproperty", "FFriends")), ("getlocal_1",),
+        ("callproperty", m(ok_, "callproperty", "GetDigestByName"), 1),
+        ("iffalse", "@new"), ("pushbyte", 3), ("returnvalue",), ("@new",),
+        ("getlocal_0",), ("getlex", m("BtnInquiryOnClick", "getlex", "TYPE_Whitelist_Add")),
+        ("callproperty", m(ok_, "callproperty", "VerificationAddFriend"), 1),
+        ("iftrue", "@room"), ("pushbyte", 5), ("returnvalue",), ("@room",),
+        ("getlocal_0",), ("getlex", m("BtnInquiryOnClick", "getlex", "TYPE_Whitelist_Add")),
+        ("initproperty", m("BtnInquiryOnClick", "initproperty", "FTypeInquiry")),
+        ("getlocal_0",), ("getlocal_1",),
+        ("callpropvoid", m(ok_, "callpropvoid", "ProcessorInquiryFriendIDReq"), 1),
+        ("getlocal_0",), ("getlex", m(ok_, "getlex", "MODE_INQUIRY_Internal")),
+        ("initproperty", m(ok_, "initproperty", "FInquiryMode")),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorFriend", "nwFriendAddByName", [abc.qname("", "String")], code,
+                        max_stack=3, like="ProcessorRecommendFriendListReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwFriendAddByName fails the check: {errs[:3]}")
+
+
+def _add_nw_friend_add(abc):
+    """TProcessorFriend.nwFriendAdd(id0, id1): 4 = the Friend window isn't built in this load (the
+    reply, SC_Friend_ProcessFriendRet, updates its lists), else 0 after CS_Friend_ProcessFriendReq
+    [u8 1 = TYPE_Whitelist_Add][u16 1][u32 id0][u32 id1], the bytes ProcessOperatingFriends writes to
+    add one player (Keshav 10-25: "yes add anyone you want"). modules/friends.py passes only players
+    the server's recommend list named."""
+    def m(op, short):
+        return _op_arg(abc, "TProcessorFriend", "ProcessOperatingFriends", op, short)
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    w8, w16, w32 = m("callpropvoid", "writeByte"), m("callpropvoid", "writeShort"), m("callpropvoid", "writeUnsignedInt")
+    data = m("getproperty", "Data")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",), ("@loaded",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_Friend_ProcessFriendReq")),
+        ("callproperty", m("callproperty", "PacketAcquire"), 1), ("coerce", m("coerce", "TPacket")),
+        ("dup",), ("getproperty", data), ("pushbyte", 1), ("callpropvoid", w8, 1),
+        ("dup",), ("getproperty", data), ("pushbyte", 1), ("callpropvoid", w16, 1),
+        ("dup",), ("getproperty", data), ("getlocal_1",), ("callpropvoid", w32, 1),
+        ("dup",), ("getproperty", data), ("getlocal_2",), ("callpropvoid", w32, 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", m("callpropvoid", "PacketTransmit"), 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorFriend", "nwFriendAdd", [u, u], code, max_stack=6,
+                        like="ProcessorRecommendFriendListReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwFriendAdd fails the check: {errs[:3]}")
+
+
+def _add_nw_recruit(abc):
+    """Ninja Gacha (docs/gacha.md), methods on TProcessorRecruit, each 4 while the Gacha windows
+    aren't built in this load (the client's own test in Mount: until the first open they don't exist
+    and every reply but the shop's writes into them), else 0 after the client's own sender:
+    nwRecruitInfo() = CS_Recruit_Info_Req + CS_Recruit_WarOrder_Info_Req (read-only, what opening
+    sends); nwRecruitDraw(count) = PerformPacket_CS_Draw_Req(1, count): the standard tab only (type
+    fixed here), one Common recruit scroll a draw; nwRecruitActivate(hero) / nwRecruitUpStar(hero) =
+    the Archive's Activate / Ascend (free); nwRecruitGift(id) = the Ninjutsu Rewards' normal track
+    (type 1 fixed here; never the top-up track); nwRecruitBuy(template, qty) = the shop's
+    ProcessorOnMallBuy(null, qty, template) for shop points. modules/gacha.py checks the bag's
+    scrolls, the server's card counts and the points before each call."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorRecruit"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorRecruit", "Mount", "getlex", "FIsResourcesLoadCompleted")
+    gifts = _op_arg(abc, "TProcessorRecruit", "Mount", "getproperty", "FProcessorWindowRecruitLevelGifts")
+    gcls = next(i for i, it in enumerate(abc.instances)
+                if abc.mn(it["name"]).endswith("::TProcessorWindowRecruitLevelGifts"))
+    reward = next(t["name"] for t in abc.instances[gcls]["traits"]
+                  if t["kb"] & 0x0F == 1 and abc.short(t["name"]) == "PerformPacket_CS_WarOrder_Reward")
+    guard = [("getlocal_0",), ("pushscope",),
+             ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+             ("@loaded",)]
+    done = [("pushbyte", 0), ("returnvalue",)]
+    i, u = abc.qname("", "int"), abc.qname("", "uint")
+    bodies = {
+        "nwRecruitInfo": ([], [("getlocal_0",), ("callpropvoid", traits["PerformPacket_CS_Info_Req"], 0),
+                               ("getlocal_0",), ("callpropvoid", traits["PerformPacket_CS_WarOrder_Info_Req"], 0)]),
+        "nwRecruitDraw": ([i], [("getlocal_0",), ("pushbyte", 1), ("getlocal_1",),
+                                ("callpropvoid", traits["PerformPacket_CS_Draw_Req"], 2)]),
+        "nwRecruitActivate": ([i], [("getlocal_0",), ("getlocal_1",),
+                                    ("callpropvoid", traits["PerformPacket_CS_Activate_Req"], 1)]),
+        "nwRecruitUpStar": ([i], [("getlocal_0",), ("getlocal_1",),
+                                  ("callpropvoid", traits["PerformPacket_CS_UpStar_Req"], 1)]),
+        "nwRecruitGift": ([i], [("getlocal_0",), ("getproperty", gifts), ("getlocal_1",), ("pushbyte", 1),
+                                ("callpropvoid", reward, 2)]),
+        "nwRecruitBuy": ([u, u], [("getlocal_0",), ("pushnull",), ("getlocal_2",), ("getlocal_1",),
+                                  ("callpropvoid", traits["ProcessorOnMallBuy"], 3)]),
+    }
+    for name, (params, call) in bodies.items():
+        code, _l = abcfile.assemble(guard + call + done)
+        mi = abc.add_method("TProcessorRecruit", name, params, code, max_stack=5, like="PerformPacket_CS_Draw_Req")
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{name} fails the check: {errs[:3]}")
+
+
+def _add_nw_shops(abc):
+    """Two more Points shops (docs/shops-plan.md), each the client's own ProcessorOnMallBuy(null, qty,
+    template) = [u32 template][u32 qty], points only:
+    TProcessorTopTeam.nwTopTeamBuy(row, qty): the Tournament's Ninja Badge shop (its window passes the
+    PvpMall row id, not the item: the sample's Indentifier, where the other malls pass TemplateID); 4 until that
+    shop window has been shown in this load (its reply writes the badge label FTF_NinjaPoint);
+    nwTopTeamPoints(): its read-only balance request (what opening the shop sends), same guard.
+    TProcessorSummonBattle.nwSummonBuy(template, qty): the Jinchuriki Battle Mall; 4 until the map's
+    resources are loaded (its reply re-requests the shown page). direct.py allows only the items the
+    modules buy; the modules check the balance covers price x qty first."""
+    for cls_name in ("TProcessorTopTeam", "TProcessorSummonBattle"):
+        cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::" + cls_name))
+        traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+        u = abc.qname("", "uint")
+        if cls_name == "TProcessorTopTeam":
+            mall = _op_arg(abc, "TProcessorTopTeam", "ProcessorNinjaPointMallOnClick", "getproperty",
+                           "FProcessorWindowNinjaPointMall")
+            label = _op_arg(abc, "TProcessorWindowNinjaPointMall", "UpdateNinjaPoint", "getproperty", "FTF_NinjaPoint")
+            guard = [("getlocal_0",), ("pushscope",),
+                     ("getlocal_0",), ("getproperty", mall), ("dup",), ("iffalse", "@nomall"),
+                     ("getproperty", label), ("iftrue", "@ok"),
+                     ("pushbyte", 4), ("returnvalue",),
+                     ("@nomall",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+                     ("@ok",)]
+            bodies = {"nwTopTeamBuy": ([u, u], [("getlocal_0",), ("pushnull",), ("getlocal_2",), ("getlocal_1",),
+                                                ("callpropvoid", traits["ProcessorOnMallBuy"], 3)]),
+                      "nwTopTeamPoints": ([], [("getlocal_0",),
+                                               ("callpropvoid", traits["PerformPacket_CS_LoadPointShopInfo_Req"], 0)])}
+        else:
+            loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                             "FIsResourcesLoadCompleted")
+            guard = [("getlocal_0",), ("pushscope",),
+                     ("getlex", loaded), ("iftrue", "@ok"), ("pushbyte", 4), ("returnvalue",),
+                     ("@ok",)]
+            bodies = {"nwSummonBuy": ([u, u], [("getlocal_0",), ("pushnull",), ("getlocal_2",), ("getlocal_1",),
+                                               ("callpropvoid", traits["ProcessorOnMallBuy"], 3)])}
+        for name, (params, call) in bodies.items():
+            code, _l = abcfile.assemble(guard + call + [("pushbyte", 0), ("returnvalue",)])
+            mi = abc.add_method(cls_name, name, params, code, max_stack=5, like="ProcessorOnMallBuy")
+            errs = abcfile.check_body(abc, abc.body_of[mi])
+            if errs:
+                raise ValueError(f"{name} fails the check: {errs[:3]}")
+
+
+def _add_nw_awaken(abc):
+    """TProcessorWindowManAwaken.nwAwakenSynth(op, id, count, general) (docs/awaken-skills.md): 4 until
+    the Synthesize panel is built in this game load (its reply handler writes into it; opening the
+    Awakening window builds it), else 0 after the client's own
+    PACKETID_C2S_Awaken_Synthesis_Skill_Info(op, id, count, "", count, general) = [op][id][count]
+    [general]: op 0 makes `count` of skill `id` from its pieces (or 3 lower copies) and silver
+    (SilverSynthesis x count; no gold field). modules/awaken.py sends only recipes the bag covers."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorWindowManAwaken"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    panel = _op_arg(abc, "TProcessorWindowManAwaken", "Initilization", "getproperty", "FProcessorWindowManCombiningPanel")
+    view = _op_arg(abc, "TProcessorWindowManCombiningPanel", "ChangePanel", "getproperty", "FProcessorLittleHeChengView")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", panel), ("dup",), ("iffalse", "@nopanel"),
+        ("getproperty", view), ("iftrue", "@ok"),
+        ("pushbyte", 4), ("returnvalue",),
+        ("@nopanel",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",), ("getlocal_3",), ("pushstring", abc.string("")),
+        ("getlocal_3",), ("getlocal", 4),
+        ("callpropvoid", traits["PACKETID_C2S_Awaken_Synthesis_Skill_Info"], 6),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    i, u = abc.qname("", "int"), abc.qname("", "uint")
+    mi = abc.add_method("TProcessorWindowManAwaken", "nwAwakenSynth", [i, u, i, i], code, max_stack=8,
+                        like="PACKETID_C2S_Awaken_Exchange_Idolum_Info")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwAwakenSynth fails the check: {errs[:3]}")
+
+
+def _add_nw_enlist(abc):
+    """TProcessorSuperHero.nwEnlist(type:int, hero:uint): 4 until the Name Hall's resources are
+    loaded in this game load (its reply handler updates the window unchecked; opening Ninja Club
+    loads them), else 0 after the client's own HeroSLevel_CS_Enlist(type, hero) = CS_HeroSLevel_EnlistReq
+    [u8 type][u32 hero], what the confirm's OK sends (TProcessorWindowSuperHero.ConfirmEnlist): type
+    0 = Recruit (CONST_SUPERHERO.TypeEnlist), 1 = Upgrade (TypeAdvance), hero = the base ninja's
+    id (the card's TSuperHero in both cases). No gold in it: the Name Hall's gold buy is a separate
+    button. modules/namehall.py sends only goals the bag covers (ninjagoals.py)."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorSuperHero"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorSuperHero", "Mount", "getlex", "FIsResourcesLoadCompleted")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",),
+        ("callpropvoid", traits["HeroSLevel_CS_Enlist"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorSuperHero", "nwEnlist", [abc.qname("", "int"), abc.qname("", "uint")], code,
+                        max_stack=4, like="HeroSLevel_CS_Enlist")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwEnlist fails the check: {errs[:3]}")
+
+
+def _add_nw_vault_take(abc):
+    """TProcessorOrganization.nwVaultTake(hi, lo, template, qty): 0 after sending
+    CS_Organization_AssignGulidDepotReq [i16 1][u32 uid hi][u32 uid lo][u32 template][u32 qty]
+    [u32 member hi][u32 member lo], the writes TCompOrgBags.OnBtnOkClick makes for one Vault stack
+    given to one member, with the member always this character (SLogicsCore.Character
+    Identifier0/1): it can't give anything to anyone else. The reply handler needs no window (an
+    error toast, or a Vault reload and the "given" toast). modules/guildvault.py passes only stacks
+    the server's own Vault listing holds, in full, and only while the guild has one member."""
+    def m(op, short):
+        return _op_arg(abc, "TCompOrgBags", "OnBtnOkClick", op, short)
+    ins = {abc.short(a[0]): a for _o, _c, n, a, _n in
+           abcfile.decode(abc.body_of[abc.find_method("TCompOrgBags", "OnBtnOkClick")]["code"]) if a and n in
+           ("callproperty", "callpropvoid", "coerce")}
+    me = [("getlex", _op_arg(abc, "TProcessorWindowSuperHero", "InitHeroState", "getlex", "SLogicsCore")),
+          ("getproperty", _op_arg(abc, "TProcessorWindowSuperHero", "InitHeroState", "getproperty", "Character"))]
+    u32 = ("callpropvoid", ins["writeUnsignedInt"][0], 1)
+    data = [("dup",), ("getproperty", m("getproperty", "Data"))]
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_Organization_AssignGulidDepotReq")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        *data, ("pushbyte", 1), ("callpropvoid", ins["writeShort"][0], 1),
+        *data, ("getlocal_1",), u32,
+        *data, ("getlocal_2",), u32,
+        *data, ("getlocal_3",), u32,
+        *data, ("getlocal", 4), u32,
+        *data, *me, ("getproperty", m("getproperty", "Identifier0")), u32,
+        *data, *me, ("getproperty", m("getproperty", "Identifier1")), u32,
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorOrganization", "nwVaultTake", [u, u, u, u], code, max_stack=6,
+                        like="PerformPacket_CS_LoadGulidDepotReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwVaultTake fails the check: {errs[:3]}")
+
+
+def _add_nw_org_upgrade(abc):
+    """TProcessorOrganization.nwOrgUpgrade(act_type:uint): 4 = UI not loaded this load, else 0 after
+    sending CS_Organization_UpGradeReq [u32 act_type] (same bytes as TUIOrgActivityUpgrade.OnBtnOkClick).
+    Uses Guild Assets (OrgMoney) only; no gold/silver path. direct.ALLOWED restricts act_type to (1, 2, 4)
+    (main guild / camp)."""
+    loaded = _op_arg(abc, "TProcessorOrganization", "Mount", "getlex", "FIsResourcesLoadCompleted")
+
+    def m(op, short):
+        return _op_arg(abc, "TUIOrgActivityUpgrade", "OnBtnOkClick", op, short)
+    ins = {abc.short(a[0]): a for _o, _c, n, a, _n in
+           abcfile.decode(abc.body_of[abc.find_method("TUIOrgActivityUpgrade", "OnBtnOkClick")]["code"])
+           if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_Organization_UpGradeReq")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        ("dup",), ("getproperty", m("getproperty", "Data")),
+        ("getlocal_1",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorOrganization", "nwOrgUpgrade", [u], code, max_stack=6,
+                        like="PerformPacket_CS_LoadGulidDepotReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwOrgUpgrade fails the check: {errs[:3]}")
+
+
+def _add_nw_org_tech(abc):
+    """TProcessorOrganization.nwOrgTech(skill_type:uint): 4 = UI not loaded this load, else 0 after
+    sending CS_Organization_UpGradeGuildTechReq [u32 skill_type] (same bytes as
+    TProcessorWindowOrganizationActivity.ProcessorOnBtnLearnClick). Uses Guild Feats (OrgExploit)
+    only; no gold/silver path. direct.ALLOWED restricts skill_type to 1..5."""
+    loaded = _op_arg(abc, "TProcessorOrganization", "Mount", "getlex", "FIsResourcesLoadCompleted")
+
+    def m(op, short):
+        return _op_arg(abc, "TProcessorWindowOrganizationActivity", "ProcessorOnBtnLearnClick", op, short)
+    ins = {abc.short(a[0]): a for _o, _c, n, a, _n in
+           abcfile.decode(abc.body_of[abc.find_method("TProcessorWindowOrganizationActivity", "ProcessorOnBtnLearnClick")]["code"])
+           if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_Organization_UpGradeGuildTechReq")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        ("dup",), ("getproperty", m("getproperty", "Data")),
+        ("getlocal_1",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorOrganization", "nwOrgTech", [u], code, max_stack=6,
+                        like="PerformPacket_CS_LoadGulidDepotReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwOrgTech fails the check: {errs[:3]}")
+
+
+def _add_nw_guild_fruit_pick(abc):
+    """TProcessorOrganization.nwGuildFruitPick(): sends empty CS_Organization_PickGuildFruitReq
+    (Guild Mystic Fruit #5; no currency, no UI widgets touched)."""
+    def m(op, short):
+        return _op_arg(abc, "TProcessorOrganization", "ProcessorPickFruitOnClick", op, short)
+    ins = {abc.short(a[0]): a for _o, _c, n, a, _n in
+           abcfile.decode(abc.body_of[abc.find_method("TProcessorOrganization", "ProcessorPickFruitOnClick")]["code"])
+           if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_Organization_PickGuildFruitReq")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorOrganization", "nwGuildFruitPick", [], code, max_stack=6,
+                        like="PerformPacket_CS_LoadGulidDepotReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwGuildFruitPick fails the check: {errs[:3]}")
+
+
+def _add_nw_pet_train_soul(abc):
+    """TProcessorPet.nwPetTrainSoul(count:uint): calls TProcessorPet.ProcessorTrainSoul(count)
+    (no UI widgets touched). channeling.py strictly caps count to main-bag 14100021 Soul Refining
+    Pills and checks gold/coupons unchanged."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorPet"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getlocal_1",),
+        ("callpropvoid", traits["ProcessorTrainSoul"], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorPet", "nwPetTrainSoul", [u], code, max_stack=4,
+                        like="ProcessorTrainSoul")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwPetTrainSoul fails the check: {errs[:3]}")
+
+
+def _add_nw_fps(abc):
+    """TProcessorLobby.nwSetFps(fps:int) and nwSetQuality(qual:String): client-side runtime scaling
+    of stage.frameRate and stage.quality (no packet)."""
+    q = lambda n: abc.qname("", n)  # noqa: E731
+    code_fps, lf = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("@try",),
+        ("getlocal_0",), ("getproperty", q("stage")), ("getlocal_1",), ("setproperty", q("frameRate")),
+        ("getlocal_0",), ("getproperty", q("stage")), ("getproperty", q("frameRate")), ("returnvalue",),
+        ("@tryend",),
+        ("@catch",), ("pop",), ("pushbyte", -1), ("returnvalue",),
+    ])
+    mi_fps = abc.add_method("TProcessorLobby", "nwSetFps", [q("int")], code_fps, max_stack=4,
+                            like="PacketRegisterRoutines",
+                            exceptions=[[lf["@try"], lf["@tryend"], lf["@catch"], 0, 0]])
+    errs = abcfile.check_body(abc, abc.body_of[mi_fps])
+    if errs:
+        raise ValueError(f"nwSetFps fails the check: {errs[:3]}")
+
+    code_q, lq = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("@try",),
+        ("getlocal_0",), ("getproperty", q("stage")), ("getlocal_1",), ("setproperty", q("quality")),
+        ("getlocal_0",), ("getproperty", q("stage")), ("getproperty", q("quality")), ("returnvalue",),
+        ("@tryend",),
+        ("@catch",), ("pop",), ("pushstring", abc.string("")), ("returnvalue",),
+    ])
+    mi_q = abc.add_method("TProcessorLobby", "nwSetQuality", [q("String")], code_q, max_stack=4,
+                          like="PacketRegisterRoutines",
+                          exceptions=[[lq["@try"], lq["@tryend"], lq["@catch"], 0, 0]])
+    errs = abcfile.check_body(abc, abc.body_of[mi_q])
+    if errs:
+        raise ValueError(f"nwSetQuality fails the check: {errs[:3]}")
+
+
+def _add_nw_awaken_equip(abc):
+    """TProcessorWindowManAwaken.nwAwakenEquip(hero:uint, skill:int, off:int) (docs/awaken-skills.md
+    section 6): what a click in the Awaken panel does. 4 = the skill panel isn't built in this game
+    load (its FThisPanel; the reply handler updates it unchecked), 2 = no such hero, 3 = no such
+    skill; else 0 after the panel's own click path: FCurrentRole = the hero, then FBackClickB(cell)
+    (a list cell: equip, flag 0) or FBackClickC(cell) (a filled slot: take off, flag 1) with
+    cell = new AwakenDateCELL().SetValueById(skill), which set CurAwakenDateCELL / CurType for the
+    reply's SetIdForHero and send PACKETID_C2S_Awaken_OnOff_Skill_Info [hero][skill][flag]. No
+    dialog and no currency in it. modules/awaken.py passes formation ninjas and skills the awaken bag
+    (equip) or the ninja's slot (take off) holds, one at a time."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorWindowManSkillPanel"))
+    ptraits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+
+    def m(cls_, meth, op, short):
+        return _op_arg(abc, cls_, meth, op, short)
+    panel = m("TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_OnOff_Skill_Info", "getproperty",
+              "FProcessorWindowManSkillPanel")
+    built = m("TProcessorWindowManSkillPanel", "HandleClick", "getproperty", "FThisPanel")
+    role = m("TProcessorWindowManSkillPanel", "FBackClickB", "getproperty", "FCurrentRole")
+    sh = "TProcessorWindowSuperHero", "InitHeroState"
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", panel), ("dup",), ("iffalse", "@nopanel"),
+        ("dup",), ("getproperty", built), ("iffalse", "@nopanel"),
+        ("setlocal", 4),
+        ("getlex", m(*sh, "getlex", "SLogicsCore")), ("getproperty", m(*sh, "getproperty", "Character")),
+        ("getproperty", m(*sh, "getproperty", "Heros")), ("getlocal_1",),
+        ("callproperty", m(*sh, "callproperty", "GetHeroByIdentifier"), 1),
+        ("dup",), ("iffalse", "@nohero"), ("setlocal", 5),
+        ("findpropstrict", m("AwakenLogicDate", "CloneCell", "findpropstrict", "AwakenDateCELL")),
+        ("constructprop", m("AwakenLogicDate", "CloneCell", "constructprop", "AwakenDateCELL"), 0),
+        ("dup",), ("getlocal_2",), ("callpropvoid", m("AwakenLogicDate", "CloneCell", "callpropvoid", "SetValueById"), 1),
+        ("dup",), ("getproperty", m("TProcessorWindowManSkillPanel", "SetIdForHero", "getproperty", "AwakenSkillDate")),
+        ("iffalse", "@nocell"),
+        ("dup",), ("getproperty", m("AwakenLogicDate", "CloneCell", "getproperty", "AwakenConfigDate")),
+        ("iffalse", "@nocell"),
+        ("setlocal", 6),
+        ("getlocal", 4), ("getlocal", 5), ("setproperty", role),
+        ("getlocal_3",), ("iftrue", "@off"),
+        ("getlocal", 4), ("getlocal", 6), ("callpropvoid", ptraits["FBackClickB"], 1), ("jump", "@done"),
+        ("@off",),
+        ("getlocal", 4), ("getlocal", 6), ("callpropvoid", ptraits["FBackClickC"], 1),
+        ("@done",), ("pushbyte", 0), ("returnvalue",),
+        ("@nopanel",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+        ("@nohero",), ("pop",), ("pushbyte", 2), ("returnvalue",),
+        ("@nocell",), ("pop",), ("pushbyte", 3), ("returnvalue",),
+    ])
+    i, u = abc.qname("", "int"), abc.qname("", "uint")
+    mi = abc.add_method("TProcessorWindowManAwaken", "nwAwakenEquip", [u, i, i], code, max_stack=5,
+                        like="PACKETID_C2S_Awaken_Exchange_Idolum_Info")
+    abc.body_of[mi]["locals"] = 7
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwAwakenEquip fails the check: {errs[:3]}")
+
+
+def _add_nw_jade(abc):
+    """Two TProcessorJade methods, each 4 until the Jade window's resources are loaded in this game
+    load (both replies set the window's ResultCode and Update() it unchecked; opening Jade loads
+    them), else 0 after the client's own sender with the arguments the window's clicks pass
+    (TJadeMosaic):
+    - nwJadeOn(hero, jade0, jade1, gear0, gear1) = PacketPerform_C2S_EquipJadeMount: a click on a
+      bag jade inlays it into the shown piece (hero 0 = a piece in the bag);
+    - nwJadeOff(hero, gear0, gear1, hole) = PacketPerform_C2S_EquipJadeUnmount: a click on a socket
+      takes out the jade at that index of the piece's jades (GiftedStoneItems); the sender then
+      looks the piece up on that hero, so both must be real (modules/jades.py passes the tap's).
+    Free, no dialog (docs: jades module)."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorJade"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    u, i = abc.qname("", "uint"), abc.qname("", "int")
+    for name, sender, params in (("nwJadeOn", "PacketPerform_C2S_EquipJadeMount", [u, u, u, u, u]),
+                                 ("nwJadeOff", "PacketPerform_C2S_EquipJadeUnmount", [u, u, u, i])):
+        code, _l = abcfile.assemble([
+            ("getlocal_0",), ("pushscope",),
+            ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+            ("@loaded",),
+            ("getlocal_0",), *[("getlocal", k) for k in range(1, len(params) + 1)],
+            ("callpropvoid", traits[sender], len(params)),
+            ("pushbyte", 0), ("returnvalue",),
+        ])
+        mi = abc.add_method("TProcessorJade", name, params, code, max_stack=len(params) + 2, like=sender)
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{name} fails the check: {errs[:3]}")
+
+
+def _add_nw_star(abc):
+    """TProcessorGeneralStar.nwStarPoint() = this.OnPointClick(null): the empty CS_GeneralStar_PointReq
+    a click on the scroll's glowing point sends (the server lights the next point in order; the
+    packet names none). Keshav 10-28: "it has the s ability but it is not using it": the glow finder
+    took the lit cyan swirls for the next point and missed the square skill node Kou 6."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorGeneralStar"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    code, _lab = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("pushnull",), ("callpropvoid", traits["OnPointClick"], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorGeneralStar", "nwStarPoint", [], code, max_stack=3, like="OnPointClick")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwStarPoint fails the check: {errs[:3]}")
+
+
+def _add_nw_mem(abc):
+    """Two read-only TProcessorLobby methods for the Flash memory work (Keshav 10-28: "find a
+    permanent fix for the flash issue, reloading disturbs the flow of the play"). Neither sends
+    anything to the server or touches the game:
+    - nwMem(): "total,private,free" = flash.system.System.totalMemoryNumber (the ActionScript heap in
+      use), privateMemory (the whole player) and freeMemory (heap allocated but unused), bytes;
+    - nwGC(): System.pauseForGCIfCollectionImminent(0) (finish the collection cycle now) and
+      System.gc(), then the same three numbers."""
+    sysq = abc.qname("flash.system", "System")
+
+    def mem():
+        out = []
+        for i, prop in enumerate(("totalMemoryNumber", "privateMemory", "freeMemory")):
+            if i:
+                out += [("pushstring", abc.string(",")), ("add",)]
+            out += [("getlex", sysq), ("getproperty", abc.qname("", prop)), ("convert_s",)]
+            if i:
+                out += [("add",)]
+        return out
+    for name, pre in (("nwMem", []),
+                      ("nwGC", [("getlex", sysq), ("pushbyte", 0), ("convert_d",),
+                                ("callpropvoid", abc.qname("", "pauseForGCIfCollectionImminent"), 1),
+                                ("getlex", sysq), ("callpropvoid", abc.qname("", "gc"), 0)])):
+        code, _lab = abcfile.assemble([("getlocal_0",), ("pushscope",)] + pre + mem() + [("returnvalue",)])
+        mi = abc.add_method("TProcessorLobby", name, [], code, max_stack=4, like="PacketRegisterRoutines")
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{name} fails the check: {errs[:3]}")
+
+
+# the client's resource repositories (SResourcesCore getters): the SWF ones never release what they
+# load (only TResourceRepositoryTexture sets FIsAutoRelease), the texture ones release per module
+RES_REPOS = ["TexturesSwfVital", "TexturesSwfLobby", "TexturesSwfBattle", "TexturesSwfCommon",
+             "TexturesSwfPlot", "TexturesSwfSkill", "TexturesModel", "TexturesLobby", "TexturesLargeIcon",
+             "TexturesMiddlePic", "TexturesHeadIcon", "TexturesInventory", "TexturesSkillIcon"]
+
+
+def _add_nw_res(abc):
+    """TProcessorLobby.nwRes(): "n,n,..." = KnownIdentifiers.length of each RES_REPOS repository, in
+    that order (read-only, no packet): which cache grows with Flash's memory (10-29: memory stays
+    flat while the bot reuses windows and rises with every window or fight scene opened for the first
+    time in a game load)."""
+    core = _op_arg(abc, "TProcessorWindowSuperHero", "InitHeroInfor", "getlex", "SResourcesCore")
+    repo_cls = next(it for it in abc.instances if abc.mn(it["name"]).endswith("::TResourceRepository"))
+    # the getter is in the client's ResourcesSpace namespace, not public (10-29: a public name threw)
+    known = next(t["name"] for t in repo_cls["traits"] if abc.short(t["name"]) == "KnownIdentifiers")
+    out = []
+    for i, repo in enumerate(RES_REPOS):
+        out += [("getlex", core), ("getproperty", abc.qname("", repo)),
+                ("getproperty", known), ("getproperty", abc.qname("", "length")),
+                ("convert_s",)]
+        if i:
+            out += [("add",)]
+        if i < len(RES_REPOS) - 1:
+            out += [("pushstring", abc.string(",")), ("add",)]
+    code, _lab = abcfile.assemble([("getlocal_0",), ("pushscope",)] + out + [("returnvalue",)])
+    mi = abc.add_method("TProcessorLobby", "nwRes", [], code, max_stack=4, like="PacketRegisterRoutines")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwRes fails the check: {errs[:3]}")
+
+
+def _add_nw_disp(abc):
+    """TProcessorLobby.nwDisp(): "objects,hidden,clips,playing,playing_hidden,enterframe,
+    enterframe_hidden,ms" over the whole display tree from the stage (read-only, no packet; Keshav
+    10-29: "the game gets slower, in fact more menus you open worse the lag"). Every lobby window
+    the game ever opened stays in TProcessorLobby.FProcessorsWindows, only set visible=false by
+    ProcessorWindowsSwitch; this counts what is left under hidden ones: MovieClips whose timeline
+    still plays (isPlaying, more than one frame) and objects with an enterFrame listener
+    (hasEventListener), both still run every frame while hidden. ms = the walk's own time.
+    Any error returns its text."""
+    q, s = (lambda n: abc.qname("", n)), abc.string
+    gt = abc.qname("flash.utils", "getTimer")
+    items = [("getlocal_0",), ("pushscope",),
+             ("findpropstrict", gt), ("callproperty", gt, 0), ("setlocal", 14),
+             ("@try",),
+             ("newarray", 0), ("setlocal_1",), ("newarray", 0), ("setlocal_2",),
+             ("getlocal_1",), ("getlocal_0",), ("getproperty", q("stage")), ("callpropvoid", q("push"), 1),
+             ("getlocal_2",), ("pushfalse",), ("callpropvoid", q("push"), 1)]
+    for k in range(7, 14):
+        items += [("pushbyte", 0), ("setlocal", k)]
+    items += [
+        ("@loop",), ("label",),
+        ("getlocal_1",), ("getproperty", q("length")), ("pushbyte", 0), ("ifngt", "@done"),
+        ("getlocal_1",), ("callproperty", q("pop"), 0), ("setlocal_3",),
+        ("getlocal_2",), ("callproperty", q("pop"), 0), ("convert_b",), ("setlocal", 4),
+        ("getlocal", 4), ("iftrue", "@h"),              # hidden = an ancestor or itself not visible
+        ("getlocal_3",), ("getproperty", q("visible")), ("not",), ("setlocal", 4),
+        ("@h",),
+        ("inclocal_i", 7),
+        ("getlocal", 4), ("iffalse", "@v"), ("inclocal_i", 8), ("@v",),
+        ("getlocal_3",), ("pushstring", s("enterFrame")), ("callproperty", q("hasEventListener"), 1),
+        ("iffalse", "@noef"),
+        ("inclocal_i", 12), ("getlocal", 4), ("iffalse", "@noef"), ("inclocal_i", 13),
+        ("@noef",),
+        ("getlocal_3",), ("getlex", abc.qname("flash.display", "MovieClip")), ("istypelate",),
+        ("iffalse", "@notmc"),
+        ("inclocal_i", 9),
+        ("getlocal_3",), ("getproperty", q("totalFrames")), ("pushbyte", 1), ("ifngt", "@notmc"),
+        ("getlocal_3",), ("getproperty", q("isPlaying")), ("iffalse", "@notmc"),
+        ("inclocal_i", 10), ("getlocal", 4), ("iffalse", "@notmc"), ("inclocal_i", 11),
+        ("@notmc",),
+        ("getlocal_3",), ("getlex", abc.qname("flash.display", "DisplayObjectContainer")), ("istypelate",),
+        ("iffalse", "@loop"),
+        ("getlocal_3",), ("getproperty", q("numChildren")), ("setlocal", 6),
+        ("pushbyte", 0), ("setlocal", 5),
+        ("@cl",), ("label",),
+        ("getlocal", 5), ("getlocal", 6), ("ifnlt", "@loop"),
+        ("getlocal_1",), ("getlocal_3",), ("getlocal", 5), ("callproperty", q("getChildAt"), 1),
+        ("callpropvoid", q("push"), 1),
+        ("getlocal_2",), ("getlocal", 4), ("callpropvoid", q("push"), 1),
+        ("inclocal_i", 5), ("jump", "@cl"),
+        ("@done",)]
+    for k in range(7, 14):
+        items += [("getlocal", k), ("convert_s",)] + ([("add",)] if k > 7 else []) + [("pushstring", s(",")), ("add",)]
+    items += [("findpropstrict", gt), ("callproperty", gt, 0), ("getlocal", 14), ("subtract",), ("convert_s",),
+              ("add",), ("returnvalue",),
+              ("@tryend",),
+              ("@catch",), ("convert_s",), ("returnvalue",)]
+    code, lab = abcfile.assemble(items)
+    mi = abc.add_method("TProcessorLobby", "nwDisp", [], code, max_stack=5, like="PacketRegisterRoutines",
+                        exceptions=[[lab["@try"], lab["@tryend"], lab["@catch"], 0, 0]])
+    abc.body_of[mi]["locals"] = 15
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwDisp fails the check: {errs[:3]}")
+
+
+def _add_nw_orange(abc):
+    """Weapon Guide ("Redeem Rare Orange Set", 10-30 to 11-08: "Players are given 3 free chances to
+    draw prizes every day" in its Treasure House). Two TProcessorOrangeEquipment methods:
+    - nwOrangeFreeTimes(): the event's free draws left (TOrangeEquipment.FreeTimes, from the
+      server's info reply), -1 before the event window has its data;
+    - nwOrangeFree(): what the Treasure House's free box "Get" button does
+      (TProcessorWindowOrangeEquipmentBuy.ProcessorOnGetBox: BTN_Get -> FOnGetBox(-1, -1) =
+      ProcessorOnBuyUp(-1, -1) -> CS_BaseActivity_BuyBoxReq [activity][the free box's template]),
+      only while FreeTimes > 0, the same test that gives the button its buttonMode
+      (UpdateFreeBox), and no draw is waiting for its reply (FBeClicked). 4 = the event window isn't
+      loaded, 2 = no event data, 3 = no free draw left, 5 = a draw is in flight, else 0 after the
+      send. The paid boxes (gold, behind FORMAT_ConfirmGold) are never reached from here."""
+    m = lambda cls, meth, op, short: _op_arg(abc, cls, meth, op, short)  # noqa: E731
+    pr = "TProcessorOrangeEquipment", "ProcessorOnBuyUp"
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorOrangeEquipment"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    data = m(*pr, "getproperty", "FOrangeEquipment")
+    free = m("TProcessorWindowOrangeEquipmentBuy", "UpdateFreeBox", "getproperty", "FreeTimes")
+    busy = m(*pr, "getproperty", "FBeClicked")
+    for name, items in (
+            ("nwOrangeFreeTimes", [
+                ("getlocal_0",), ("getproperty", data), ("dup",), ("iffalse", "@none"),
+                ("getproperty", free), ("returnvalue",),
+                ("@none",), ("pop",), ("pushbyte", 255), ("returnvalue",)]),   # pushbyte sign-extends: -1
+            ("nwOrangeFree", [
+                ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+                ("@loaded",),
+                ("getlocal_0",), ("getproperty", data), ("dup",), ("iffalse", "@none"),
+                ("getproperty", free), ("pushbyte", 0), ("ifngt", "@nofree"),
+                ("getlocal_0",), ("getproperty", busy), ("iftrue", "@busy"),
+                # pushbyte sign-extends: the client's "255" is -1 (10-30..11-04 pushshort 255 threw: no draws)
+                ("getlocal_0",), ("pushbyte", 255), ("pushbyte", 255), ("callpropvoid", traits["ProcessorOnBuyUp"], 2),
+                ("pushbyte", 0), ("returnvalue",),
+                ("@none",), ("pop",), ("pushbyte", 2), ("returnvalue",),
+                ("@nofree",), ("pushbyte", 3), ("returnvalue",),
+                ("@busy",), ("pushbyte", 5), ("returnvalue",)])):
+        code, _l = abcfile.assemble([("getlocal_0",), ("pushscope",)] + items)
+        mi = abc.add_method("TProcessorOrangeEquipment", name, [], code, max_stack=4, like="ProcessorOnBuyUp")
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{name} fails the check: {errs[:3]}")
+
+
+def _add_nw_kage(abc):
+    """Five Kages (10/30-11/3, TProcessorWanSheng2), Keshav 10-30: a watcher that uses Energy Scrolls
+    if any ever come for free, never gold. Every action of the event sends the same
+    CS_AllActivity_Req(type, [index]) through ProcessorOnGetBoxUp, and the server charges gold for an
+    attack when the scrolls are short (the client's gold path only adds a confirmation), so this
+    takes each one only under the client's own free-path test, read from its state (FWanSheng2):
+    - nwKage(1, i): attack with Sweet i (ProcessorOnSweetUp's free path): Status STATUS_CANGET and
+      Score > Price (strictly: the client's test) -> GetBoxUp(ACTIVITY_1_GET_SWEET, i + 1);
+    - nwKage(2, i): Kage i's kill box (ProcessorOnIconUp): BossList[i].Count > 0 ->
+      GetBoxUp(ACTIVITY_1_GET_KILL_BOX, i + 1);
+    - nwKage(3, i): Kage Shop item i (ProcessorOnExchangeUp): LimitCount > 0 and
+      ShopExchangePoint >= Price -> GetBoxUp(ACTIVITY_1_EXCHANGE_ITEM, i + 1).
+    4 = the window isn't loaded, 2 = no data / no such entry / unknown op, 3 = its test says no,
+    5 = a reply or an animation is pending (FBeClicked / FIsPlaying), else 0 after the send.
+    nwKageInfo(): "Score,ShopExchangePoint" (Energy Scrolls, Kage Spirit), "" without data.
+    Never reached from here: eggs (200 gold), 10 Attacks, refreshes, the hero exchange, top-up boxes."""
+    m = lambda meth, op, short: _op_arg(abc, "TProcessorWanSheng2", meth, op, short)  # noqa: E731
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorWanSheng2"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    data = m("ProcessorOnSweetUp", "getproperty", "FWanSheng2")
+    clicked = m("ProcessorOnGetBoxUp", "getproperty", "FBeClicked")
+    playing = m("ProcessorOnSweetUp", "getproperty", "FIsPlaying")
+    sweets, status = m("ProcessorOnSweetUp", "getproperty", "SweetList"), m("ProcessorOnSweetUp", "getproperty", "Status")
+    score, price = m("ProcessorOnSweetUp", "getproperty", "Score"), m("ProcessorOnSweetUp", "getproperty", "Price")
+    bosses, count = m("ProcessorOnIconUp", "getproperty", "BossList"), m("ProcessorOnIconUp", "getproperty", "Count")
+    shop, limit = m("ProcessorOnExchangeUp", "getproperty", "ShopExchangeItems"), m("ProcessorOnExchangeUp", "getproperty", "LimitCount")
+    spirit, sprice = m("ProcessorOnExchangeUp", "getproperty", "ShopExchangePoint"), m("ProcessorOnExchangeUp", "getproperty", "Price")
+    idx = m("ProcessorOnSweetUp", "getproperty", "[]")
+    length = abc.qname("", "length")
+    getbox = traits["ProcessorOnGetBoxUp"]
+    # locals: 1 op, 2 index, 3 data, 4 entry
+    items = [("getlocal_0",), ("pushscope",),
+             ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+             ("@loaded",),
+             ("getlocal_0",), ("getproperty", data), ("dup",), ("iffalse", "@none"), ("setlocal_3",),
+             ("getlocal_0",), ("getproperty", clicked), ("iftrue", "@busy"),
+             ("getlocal_0",), ("getproperty", playing), ("iftrue", "@busy"),
+             ("getlocal_2",), ("pushbyte", 0), ("iflt", "@bad"),
+             # op 1: attack with Sweet i
+             ("getlocal_1",), ("pushbyte", 1), ("ifne", "@op2"),
+             ("getlocal_2",), ("getlocal_3",), ("getproperty", sweets), ("getproperty", length), ("ifnlt", "@bad"),
+             ("getlocal_3",), ("getproperty", sweets), ("getlocal_2",), ("getproperty", idx), ("setlocal", 4),
+             ("getlocal", 4), ("getproperty", status), ("pushbyte", 1), ("ifne", "@no"),
+             ("getlocal_3",), ("getproperty", score), ("getlocal", 4), ("getproperty", price), ("ifngt", "@no"),
+             ("getlocal_0",), ("pushbyte", 6), ("getlocal_2",), ("increment_i",), ("callpropvoid", getbox, 2),
+             ("pushbyte", 0), ("returnvalue",),
+             # op 2: a Kage's kill box
+             ("@op2",),
+             ("getlocal_1",), ("pushbyte", 2), ("ifne", "@op3"),
+             ("getlocal_2",), ("getlocal_3",), ("getproperty", bosses), ("getproperty", length), ("ifnlt", "@bad"),
+             ("getlocal_3",), ("getproperty", bosses), ("getlocal_2",), ("getproperty", idx), ("getproperty", count),
+             ("pushbyte", 0), ("ifngt", "@no"),
+             ("getlocal_0",), ("pushbyte", 8), ("getlocal_2",), ("increment_i",), ("callpropvoid", getbox, 2),
+             ("pushbyte", 0), ("returnvalue",),
+             # op 3: a Kage Shop item for Kage Spirit
+             ("@op3",),
+             ("getlocal_1",), ("pushbyte", 3), ("ifne", "@bad"),
+             ("getlocal_2",), ("getlocal_3",), ("getproperty", shop), ("getproperty", length), ("ifnlt", "@bad"),
+             ("getlocal_3",), ("getproperty", shop), ("getlocal_2",), ("getproperty", idx), ("setlocal", 4),
+             ("getlocal", 4), ("getproperty", limit), ("pushbyte", 0), ("ifngt", "@no"),
+             ("getlocal_3",), ("getproperty", spirit), ("getlocal", 4), ("getproperty", sprice), ("ifnge", "@no"),
+             ("getlocal_0",), ("pushbyte", 9), ("getlocal_2",), ("increment_i",), ("callpropvoid", getbox, 2),
+             ("pushbyte", 0), ("returnvalue",),
+             ("@none",), ("pop",), ("pushbyte", 2), ("returnvalue",),
+             ("@bad",), ("pushbyte", 2), ("returnvalue",),
+             ("@no",), ("pushbyte", 3), ("returnvalue",),
+             ("@busy",), ("pushbyte", 5), ("returnvalue",)]
+    code, _l = abcfile.assemble(items)
+    i = abc.qname("", "int")
+    mi = abc.add_method("TProcessorWanSheng2", "nwKage", [i, i], code, max_stack=5, like="ProcessorOnGetBoxUp")
+    abc.body_of[mi]["locals"] = 5
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwKage fails the check: {errs[:3]}")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", data), ("dup",), ("iffalse", "@none"), ("setlocal_1",),
+        ("getlocal_1",), ("getproperty", score), ("convert_s",), ("pushstring", abc.string(",")), ("add",),
+        ("getlocal_1",), ("getproperty", spirit), ("convert_s",), ("add",), ("returnvalue",),
+        ("@none",), ("pop",), ("pushstring", abc.string("")), ("returnvalue",)])
+    mi = abc.add_method("TProcessorWanSheng2", "nwKageInfo", [], code, max_stack=4, like="ProcessorOnGetBoxUp")
+    abc.body_of[mi]["locals"] = 2
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwKageInfo fails the check: {errs[:3]}")
+
+
+def _add_nw_mail_receive(abc):
+    """TProcessorMail.nwMailReceive(high:uint, low:uint): what the Mail window's Receive button does
+    for one mail (TProcessorWindowMail.ButtonReceiveAccessoryOnClick builds a Vector.<UInt64> of the
+    selected mails' ids and calls FOnReceiveAccessory = TProcessorMail.ProcessorOnReceiveAccessory,
+    which sends CS_Mail_GetAttachmentReq [u16 n][id]...). The button only sees the mails on the
+    window's current page, so a mail with attachments on a later page was never received (10-30:
+    three "Treasure Tree fruit reward" mails of 10-29 00:29, 61,200 each, made every run since 05:40
+    "no reply to Receive"). 4 until the Mail window is loaded in this game load (the reply handler
+    updates it), else 0 after the send. The reply (SC_Mail_GetAttachmentRep) clears the attachments
+    of the mail whose SortIndex matches by value."""
+    m = lambda cls, meth, op, short: _op_arg(abc, cls, meth, op, short)  # noqa: E731
+    bu = "TProcessorWindowMail", "ButtonReceiveAccessoryOnClick"
+    rx = "TProcessorMail", "ProcessorOnReceiveAccessory"
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorMail"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    u = abc.qname("", "uint")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlex", m(*bu, "getlex", "Vector")), ("getlex", m(*bu, "getlex", "UInt64")), ("applytype", 1),
+        ("construct", 0), ("setlocal_3",),
+        ("findpropstrict", m(*rx, "findpropstrict", "UInt64")), ("constructprop", m(*rx, "constructprop", "UInt64"), 0),
+        ("dup",), ("getlocal_1",), ("setproperty", m(*rx, "setproperty", "High")),
+        ("dup",), ("getlocal_2",), ("setproperty", m(*rx, "setproperty", "Low")),
+        ("setlocal", 4),
+        ("getlocal_3",), ("getlocal", 4), ("callpropvoid", m(*bu, "callpropvoid", "push"), 1),
+        ("getlocal_0",), ("getlocal_0",), ("getlocal_3",), ("callpropvoid", traits["ProcessorOnReceiveAccessory"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorMail", "nwMailReceive", [u, u], code, max_stack=4, like="ProcessorOnReceiveAccessory")
+    abc.body_of[mi]["locals"] = 5
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwMailReceive fails the check: {errs[:3]}")
+
+
+def _add_nw_unload_all(abc):
+    """TProcessorHeros.nwUnloadAll(hero:uint): what the Ninjas window's unequip-all button
+    (TProcessorWindowHeros.BtnAllUnloadOnClick) sends, for the ninja with that id (the button takes
+    the shown one). Per collection the ninja wears (AccessoryMounted, EquipmentsMounted,
+    TalismansMounted), when it holds anything: Perform_CS_DismountEquipment(sender, hero, count, 0,
+    collection, 1), which writes CS_Heros_Dismount [hero][1][count] + each piece's slot; then, if
+    any was sent, the closing Perform_CS_DismountEquipment(null, hero, 0, 0, null, 1), as the
+    button does. The sender is only tested for null (the button passes its window; this passes
+    itself). 2 = no such ninja, else the number of collections sent (0 = nothing worn). Every
+    piece goes to the bag. Needed before a Name Hall advance (10-29 11:23 the server refused one:
+    "Please remove equipment from the ninja first"); modules/namehall.py mounts them back after."""
+    def m(cls_, meth, op, short):
+        return _op_arg(abc, cls_, meth, op, short)
+    sh = "TProcessorWindowSuperHero", "InitHeroState"
+    bu = "TProcessorWindowHeros", "BtnAllUnloadOnClick"
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorHeros"))
+    dism = next(t["name"] for t in abc.instances[cls]["traits"] if abc.short(t["name"]) == "Perform_CS_DismountEquipment")
+    # locals: 1 hero, 2 THero, 3 collection, 4 i, 5 count, 6 sent
+    items = [("getlocal_0",), ("pushscope",),
+             ("pushbyte", 0), ("setlocal", 6),
+             ("getlex", m(*sh, "getlex", "SLogicsCore")), ("getproperty", m(*sh, "getproperty", "Character")),
+             ("getproperty", m(*sh, "getproperty", "Heros")), ("getlocal_1",),
+             ("callproperty", m(*sh, "callproperty", "GetHeroByIdentifier"), 1),
+             ("dup",), ("iffalse", "@nohero"), ("setlocal_2",)]
+    for k, coll in enumerate(("AccessoryMounted", "EquipmentsMounted", "TalismansMounted")):
+        items += [
+            ("getlocal_2",), ("getproperty", m(*bu, "getproperty", coll)), ("setlocal_3",),
+            ("pushbyte", 0), ("setlocal", 5), ("pushbyte", 0), ("setlocal", 4),
+            (f"@c{k}",), ("label",),
+            ("getlocal", 4), ("getlocal_3",), ("getproperty", m(*bu, "getproperty", "Capacity")),
+            ("ifnlt", f"@d{k}"),
+            ("getlocal_3",), ("getlocal", 4), ("callproperty", m(*bu, "callproperty", "GetInventoryByIndex"), 1),
+            ("iffalse", f"@n{k}"), ("inclocal_i", 5),
+            (f"@n{k}",), ("inclocal_i", 4), ("jump", f"@c{k}"),
+            (f"@d{k}",),
+            ("getlocal", 5), ("pushbyte", 0), ("ifngt", f"@s{k}"),
+            ("getlocal_0",), ("getlocal_0",), ("getlocal_1",), ("getlocal", 5), ("pushbyte", 0), ("getlocal_3",),
+            ("pushbyte", 1), ("callpropvoid", dism, 6),
+            ("inclocal_i", 6),
+            (f"@s{k}",)]
+    items += [("getlocal", 6), ("pushbyte", 0), ("ifngt", "@done"),
+              ("getlocal_0",), ("pushnull",), ("getlocal_1",), ("pushbyte", 0), ("pushbyte", 0), ("pushnull",),
+              ("pushbyte", 1), ("callpropvoid", dism, 6),
+              ("@done",), ("getlocal", 6), ("returnvalue",),
+              ("@nohero",), ("pop",), ("pushbyte", 2), ("returnvalue",)]
+    code, _l = abcfile.assemble(items)
+    mi = abc.add_method("TProcessorHeros", "nwUnloadAll", [abc.qname("", "uint")], code, max_stack=8,
+                        like="Perform_CS_MountEquipment")
+    abc.body_of[mi]["locals"] = 7
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwUnloadAll fails the check: {errs[:3]}")
+
+
+HOLD_EVERY = 30   # frames between the hold safety-net checks (TProcessorLobby.LogicsPerform runs every frame)
+
+
+def _add_nw_hold(abc):
+    """Hidden windows stop animating (Keshav 10-29: "the game gets slower, in fact more menus you open
+    worse the lag ... fix the problem permanently"; the official Discord's only answer is "refresh").
+    The lobby keeps every window and plate it ever opened, only set visible=false
+    (ProcessorWindowsSwitch / ProcessorPlateSwitch), and a hidden MovieClip's timeline still plays
+    every frame. Client-side only, no packet. On TProcessorLobby:
+    - nwHold(root, freeze): freeze = every MovieClip under root that plays (isPlaying, more than one
+      frame) is stop()ped and remembered with its frame in nwHeld, a Dictionary with weak keys (a
+      clip the game drops is collected as before); else the held clips inside root (root null = all)
+      are resumed by nwThaw. Only while nwHoldOn. Returns the count, -1 on any error (never throws:
+      it runs inside the window switch);
+    - nwThaw(keys): each clip is forgotten, and play()ed only if it is still stopped on the frame it
+      was held at (the game moved or restarted it otherwise: left as the game set it);
+    - nwHoldTick(), called from LogicsPerform: every HOLD_EVERY frames, held clips whose every
+      ancestor is visible again (shown by some other path than the two switches) are resumed;
+    - nwHoldSet(on): 1 turns it on; 0 resumes every held clip, then turns it off (the bot's switch,
+      direct __nwHoldSet); nwHoldInfo(): "on,held,frames,ms" (frames = LogicsPerform calls this
+      load, ms = getTimer(): the game's own frame rate between two calls).
+    The two switches call nwHold(window, true) for a window or plate they hide that was visible, and
+    nwHold(window, false) right after showing one."""
+    q, s = (lambda n: abc.qname("", n)), abc.string
+    on = abc.add_slot("TProcessorLobby", "nwHoldOn")
+    held = abc.add_slot("TProcessorLobby", "nwHeld")
+    tick = abc.add_slot("TProcessorLobby", "nwHoldTicks")
+    frames = abc.add_slot("TProcessorLobby", "nwFrames")
+    idx = _op_arg(abc, "TProcessorLobby", "ProcessorWindowsSwitch", "getproperty", "[]")
+    mc, doc = abc.qname("flash.display", "MovieClip"), abc.qname("flash.display", "DisplayObjectContainer")
+    dic = abc.qname("flash.utils", "Dictionary")
+    gt = abc.qname("flash.utils", "getTimer")
+    arr = abc.qname("", "Array")
+
+    def add(name, params, items, locals_, max_stack, catch_value=None):
+        if catch_value is not None:
+            items = items[:2] + [("@try",)] + items[2:] + [("@tryend",), ("@catch",), ("pop",)] + catch_value
+        code, lab = abcfile.assemble(items)
+        exc = [[lab["@try"], lab["@tryend"], lab["@catch"], 0, 0]] if catch_value is not None else []
+        mi = abc.add_method("TProcessorLobby", name, params, code, max_stack=max_stack,
+                            like="PacketRegisterRoutines", exceptions=exc)
+        abc.body_of[mi]["locals"] = locals_
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{name} fails the check: {errs[:3]}")
+
+    # nwThaw(keys): locals 1 keys, 2 i, 3 clip, 4 frame, 5 held, 6 count
+    add("nwThaw", [arr], [
+        ("getlocal_0",), ("pushscope",),
+        ("pushbyte", 0), ("setlocal", 6),
+        ("getlocal_0",), ("getproperty", held), ("setlocal", 5),
+        ("getlocal", 5), ("iffalse", "@done"),
+        ("pushbyte", 0), ("setlocal_2",),
+        ("@tk",), ("label",),
+        ("getlocal_2",), ("getlocal_1",), ("getproperty", q("length")), ("ifnlt", "@done"),
+        ("getlocal_1",), ("getlocal_2",), ("getproperty", idx), ("setlocal_3",),
+        ("getlocal", 5), ("getlocal_3",), ("getproperty", idx), ("setlocal", 4),
+        ("getlocal", 5), ("getlocal_3",), ("deleteproperty", idx), ("pop",),
+        ("getlocal_3",), ("getproperty", q("isPlaying")), ("iftrue", "@tn"),
+        ("getlocal_3",), ("getproperty", q("currentFrame")), ("getlocal", 4), ("ifne", "@tn"),
+        ("getlocal_3",), ("callpropvoid", q("play"), 0),
+        ("inclocal_i", 6),
+        ("@tn",),
+        ("inclocal_i", 2), ("jump", "@tk"),
+        ("@done",), ("getlocal", 6), ("returnvalue",),
+    ], 7, 4, [("pushbyte", -1), ("returnvalue",)])
+
+    # nwHold(root, freeze): locals 1 root, 2 freeze, 3 stack/keys, 4 obj, 5 i, 6 n, 7 held, 8 iter obj,
+    # 9 iter index, 10 count
+    add("nwHold", [0, abc.qname("", "Boolean")], [
+        ("getlocal_0",), ("pushscope",),
+        ("pushbyte", 0), ("setlocal", 10),
+        ("getlocal_0",), ("getproperty", on), ("iffalse", "@done"),
+        ("getlocal_0",), ("getproperty", held), ("dup",), ("iftrue", "@have"),
+        ("pop",), ("findpropstrict", dic), ("pushtrue",), ("constructprop", dic, 1),
+        ("dup",), ("getlocal_0",), ("swap",), ("setproperty", held),
+        ("@have",), ("setlocal", 7),
+        ("getlocal_2",), ("iffalse", "@thaw"),
+        ("newarray", 0), ("setlocal_3",),
+        ("getlocal_3",), ("getlocal_1",), ("callpropvoid", q("push"), 1),
+        ("@loop",), ("label",),
+        ("getlocal_3",), ("getproperty", q("length")), ("pushbyte", 0), ("ifngt", "@done"),
+        ("getlocal_3",), ("callproperty", q("pop"), 0), ("setlocal", 4),
+        ("getlocal", 4), ("getlex", mc), ("istypelate",), ("iffalse", "@notmc"),
+        ("getlocal", 4), ("getproperty", q("totalFrames")), ("pushbyte", 1), ("ifngt", "@notmc"),
+        ("getlocal", 4), ("getproperty", q("isPlaying")), ("iffalse", "@notmc"),
+        ("getlocal", 4), ("callpropvoid", q("stop"), 0),
+        ("getlocal", 7), ("getlocal", 4), ("getlocal", 4), ("getproperty", q("currentFrame")),
+        ("setproperty", idx),
+        ("inclocal_i", 10),
+        ("@notmc",),
+        ("getlocal", 4), ("getlex", doc), ("istypelate",), ("iffalse", "@loop"),
+        ("getlocal", 4), ("getproperty", q("numChildren")), ("setlocal", 6),
+        ("pushbyte", 0), ("setlocal", 5),
+        ("@cl",), ("label",),
+        ("getlocal", 5), ("getlocal", 6), ("ifnlt", "@loop"),
+        ("getlocal_3",), ("getlocal", 4), ("getlocal", 5), ("callproperty", q("getChildAt"), 1),
+        ("callpropvoid", q("push"), 1),
+        ("inclocal_i", 5), ("jump", "@cl"),
+        ("@thaw",),
+        ("newarray", 0), ("setlocal_3",),
+        ("getlocal", 7), ("setlocal", 8), ("pushbyte", 0), ("setlocal", 9),
+        ("jump", "@next"),
+        ("@it",), ("label",),
+        ("getlocal", 8), ("getlocal", 9), ("nextname",), ("setlocal", 4),
+        ("getlocal_1",), ("iffalse", "@take"),
+        ("getlocal_1",), ("getlocal", 4), ("callproperty", q("contains"), 1), ("iffalse", "@next"),
+        ("@take",),
+        ("getlocal_3",), ("getlocal", 4), ("callpropvoid", q("push"), 1),
+        ("@next",),
+        ("hasnext2", 8, 9), ("iftrue", "@it"),
+        ("getlocal_0",), ("getlocal_3",), ("callproperty", q("nwThaw"), 1), ("setlocal", 10),
+        ("@done",), ("getlocal", 10), ("returnvalue",),
+    ], 11, 5, [("pushbyte", -1), ("returnvalue",)])
+
+    # nwHoldTick(): locals 1 clip, 2 p, 3 iter obj, 4 iter index, 5 keys, 6 ticks
+    add("nwHoldTick", [], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getlocal_0",), ("getproperty", frames), ("convert_i",), ("increment_i",),
+        ("setproperty", frames),
+        ("getlocal_0",), ("getproperty", on), ("iffalse", "@ret"),
+        ("getlocal_0",), ("getproperty", tick), ("convert_i",), ("increment_i",), ("setlocal", 6),
+        ("getlocal_0",), ("getlocal", 6), ("setproperty", tick),
+        ("getlocal", 6), ("pushbyte", HOLD_EVERY), ("modulo",), ("pushbyte", 0), ("ifne", "@ret"),
+        ("getlocal_0",), ("getproperty", held), ("setlocal_3",),
+        ("getlocal_3",), ("iffalse", "@ret"),
+        ("newarray", 0), ("setlocal", 5),
+        ("pushbyte", 0), ("setlocal", 4),
+        ("jump", "@n"),
+        ("@it",), ("label",),
+        ("getlocal_3",), ("getlocal", 4), ("nextname",), ("setlocal_1",),
+        ("getlocal_1",), ("getproperty", q("stage")), ("iffalse", "@n"),     # off the stage: stays held
+        ("getlocal_1",), ("setlocal_2",),
+        ("@up",), ("label",),
+        ("getlocal_2",), ("iffalse", "@shown"),
+        ("getlocal_2",), ("getproperty", q("visible")), ("iffalse", "@n"),
+        ("getlocal_2",), ("getproperty", q("parent")), ("setlocal_2",),
+        ("jump", "@up"),
+        ("@shown",),
+        ("getlocal", 5), ("getlocal_1",), ("callpropvoid", q("push"), 1),
+        ("@n",),
+        ("hasnext2", 3, 4), ("iftrue", "@it"),
+        ("getlocal", 5), ("getproperty", q("length")), ("pushbyte", 0), ("ifngt", "@ret"),
+        ("getlocal_0",), ("getlocal", 5), ("callpropvoid", q("nwThaw"), 1),
+        ("@ret",), ("returnvoid",),
+    ], 7, 3, [("returnvoid",)])
+
+    # nwHoldSet(on): 0 = resume every held clip, then off; 1 = on. Returns the clips resumed.
+    add("nwHoldSet", [abc.qname("", "int")], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("iftrue", "@on"),
+        ("getlocal_0",), ("pushnull",), ("pushfalse",), ("callproperty", q("nwHold"), 2),
+        ("getlocal_0",), ("pushfalse",), ("setproperty", on),
+        ("returnvalue",),
+        ("@on",),
+        ("getlocal_0",), ("pushtrue",), ("setproperty", on),
+        ("pushbyte", 0), ("returnvalue",),
+    ], 2, 3)
+
+    # nwHoldInfo(): "on,held"
+    add("nwHoldInfo", [], [
+        ("getlocal_0",), ("pushscope",),
+        ("pushbyte", 0), ("setlocal_3",),
+        ("getlocal_0",), ("getproperty", held), ("setlocal_1",),
+        ("getlocal_1",), ("iffalse", "@end"),
+        ("pushbyte", 0), ("setlocal_2",),
+        ("jump", "@n"),
+        ("@b",), ("label",), ("inclocal_i", 3),
+        ("@n",), ("hasnext2", 1, 2), ("iftrue", "@b"),
+        ("@end",),
+        ("getlocal_0",), ("getproperty", on), ("iffalse", "@off"),
+        ("pushstring", s("1")), ("jump", "@s"),
+        ("@off",), ("pushstring", s("0")),
+        ("@s",), ("pushstring", s(",")), ("add",), ("getlocal_3",), ("convert_s",), ("add",),
+        ("pushstring", s(",")), ("add",), ("getlocal_0",), ("getproperty", frames), ("convert_i",), ("convert_s",),
+        ("add",), ("pushstring", s(",")), ("add",),
+        ("findpropstrict", gt), ("callproperty", gt, 0), ("convert_s",), ("add",), ("returnvalue",),
+    ], 4, 3)
+
+    def guarded(items):
+        """`items` in a try whose catch drops the error and puts `this` back on the scope stack, so
+        the game's own code goes on as before (a VerifyError of a new method included)."""
+        code, lab = abcfile.assemble([("@try",)] + items + [
+            ("@tryend",), ("jump", "@end"),
+            ("@catch",), ("pop",), ("getlocal_0",), ("pushscope",),
+            ("@end",)])
+        return code, [[lab["@try"], lab["@tryend"], lab["@catch"], 0, 0]]
+
+    # the two switches: hold a window/plate they hide that was visible, resume one right after showing it
+    for method in ("ProcessorWindowsSwitch", "ProcessorPlateSwitch"):
+        body = abc.body_of[abc.find_method("TProcessorLobby", method)]
+        ins = list(abcfile.decode(body["code"]))
+        sets = [(k, ins[k - 2][3][0], ins[k - 1][2]) for k, (_o, _op, name, args, _n) in enumerate(ins)
+                if name == "setproperty" and abc.short(args[0]) == "visible" and k >= 2
+                and ins[k - 2][2] == "getlocal" and ins[k - 1][2] in ("pushtrue", "pushfalse")]
+        show = next(x for x in sets if x[2] == "pushtrue")
+        hide = next(x for x in sets if x[2] == "pushfalse")
+        if show[1] != hide[1] or not 0 < hide[0] - show[0] <= 6:
+            raise ValueError(f"{method}: the window loop isn't the expected shape")
+        reg, vis = show[1], ins[show[0]][3][0]
+        snippet_hide, lh = guarded([
+            ("getlocal", reg), ("getproperty", vis), ("iffalse", "@end"),
+            ("getlocal_0",), ("getlocal", reg), ("pushtrue",), ("callpropvoid", q("nwHold"), 2)])
+        snippet_show, ls = guarded([
+            ("getlocal_0",), ("getlocal", reg), ("pushfalse",), ("callpropvoid", q("nwHold"), 2)])
+        abcfile.insert_code(body, ins[hide[0] - 2][0], snippet_hide, exceptions=lh)   # later offset first
+        abcfile.insert_code(body, ins[show[0]][4], snippet_show, exceptions=ls)       # right after visible = true
+        body["max_stack"] = max(body["max_stack"], 3)
+        errs = abcfile.check_body(abc, body)
+        if errs:
+            raise ValueError(f"patched {method} fails the check: {errs[:3]}")
+
+    body = abc.body_of[abc.find_method("TProcessorLobby", "LogicsPerform")]
+    ins = list(abcfile.decode(body["code"]))
+    if [ins[0][2], ins[1][2]] != ["getlocal_0", "pushscope"]:
+        raise ValueError("TProcessorLobby.LogicsPerform: unexpected prologue")
+    tick_call, lt = guarded([("getlocal_0",), ("callpropvoid", q("nwHoldTick"), 0)])
+    abcfile.insert_code(body, ins[2][0], tick_call, exceptions=lt)
+    body["max_stack"] = max(body["max_stack"], 1)
+    errs = abcfile.check_body(abc, body)
+    if errs:
+        raise ValueError(f"patched LogicsPerform fails the check: {errs[:3]}")
+
+
+
+def _add_nw_beast_take(abc):
+    """TPressorWindowTongLing.nwBeastTake(uid0:uint, uid1:uint): sends
+    PACKETID_CS_TongLingZhenXingTake_Rep [u32 uid0][u32 uid1] (same bytes as sendTwoBao)."""
+    def m(op, short):
+        return _op_arg(abc, "TPressorWindowTongLing", "sendTwoBao", op, short)
+    ins = {abc.short(a[0]): a for _o, _c, n, a, _n in
+           abcfile.decode(abc.body_of[abc.find_method("TPressorWindowTongLing", "sendTwoBao")]["code"])
+           if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_TongLingZhenXingTake_Rep")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        ("dup",), ("getproperty", m("getproperty", "Data")),
+        ("dup",), ("getlocal_1",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("getlocal_2",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TPressorWindowTongLing", "nwBeastTake", [u, u], code, max_stack=6,
+                        like="PacketPerform_CS_TongLingReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwBeastTake fails the check: {errs[:3]}")
+
+
+def _add_nw_wing(abc):
+    """TProcessorWing.nwWingAct(op:uint, arg:uint): sends CS_Wing_CommonReq [u32 op][i16 n][u32 arg?].
+    Defense-in-depth: bytecode rejects anything except (1,0), (2,0), (7,10001), (8,10001) (returns 2),
+    and for op=2 (GOLD_STRENGTHEN) additionally requires FWing != null && FWing.ColorfulFeather > 0
+    (returns 3 with NO packet sent if 0 plumes, making gold/coupon spend structurally impossible).
+    (op=3 AUTO_STRENGTHEN 1000g and op=9 RESET 200g are structurally impossible.)"""
+    fwing = _op_arg(abc, "TProcessorWing", "ProcessorOnCommonRet", "getproperty", "FWing")
+    feather = _op_arg(abc, "TProcessorWing", "ProcessorOnCommonRet", "setproperty", "ColorfulFeather")
+    def m(op, short):
+        return _op_arg(abc, "TProcessorWing", "PerformPacket_CS_AllReq", op, short)
+    ins = {abc.short(a[0]): a for _o, _c, n, a, _n in
+           abcfile.decode(abc.body_of[abc.find_method("TProcessorWing", "PerformPacket_CS_AllReq")]["code"])
+           if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        # Check allowed pairs: (1,0), (2,0 with ColorfulFeather > 0), (7,10001), (8,10001)
+        ("getlocal_1",), ("pushbyte", 1), ("ifeq", "@noarg"),
+        ("getlocal_1",), ("pushbyte", 2), ("ifeq", "@plume"),
+        ("getlocal_1",), ("pushbyte", 7), ("ifeq", "@camp"),
+        ("getlocal_1",), ("pushbyte", 8), ("ifeq", "@camp"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@plume",),
+        ("getlocal_2",), ("pushbyte", 0), ("ifeq", "@plumechk"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@plumechk",),
+        ("getlocal_0",), ("getproperty", fwing), ("dup",), ("iffalse", "@noplume"),
+        ("getproperty", feather), ("pushbyte", 0), ("ifgt", "@send0"),
+        ("pushbyte", 3), ("returnvalue",),
+        ("@noplume",), ("pop",), ("pushbyte", 3), ("returnvalue",),
+        ("@noarg",),
+        ("getlocal_2",), ("pushbyte", 0), ("ifeq", "@send0"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@camp",),
+        ("getlocal_2",), ("pushshort", 10001), ("ifeq", "@send1"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@send0",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_Wing_CommonReq")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        ("dup",), ("getproperty", m("getproperty", "Data")),
+        ("dup",), ("getlocal_1",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("pushbyte", 0), ("callpropvoid", ins["writeShort"][0], 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@send1",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_Wing_CommonReq")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        ("dup",), ("getproperty", m("getproperty", "Data")),
+        ("dup",), ("getlocal_1",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("dup",), ("pushbyte", 1), ("callpropvoid", ins["writeShort"][0], 1),
+        ("getlocal_2",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorWing", "nwWingAct", [u, u], code, max_stack=6,
+                        like="PerformPacket_CS_LoadInfoReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwWingAct fails the check: {errs[:3]}")
+
+
+def _add_nw_illustrated(abc):
+    """TProcessorIllustrated.nwCollUpgrade(count:uint) and nwCollExchange(uid0:uint, uid1:uint).
+    nwCollUpgrade hardcodes type=1 (free Collections Fragments); gold type=2 is impossible."""
+    def mu(op, short):
+        return _op_arg(abc, "TUIIllustratedUpgradePrompt", "OnConfirmClick", op, short)
+    insu = {abc.short(a[0]): a for _o, _c, n, a, _n in
+            abcfile.decode(abc.body_of[abc.find_method("TUIIllustratedUpgradePrompt", "OnConfirmClick")]["code"])
+            if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code_up, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushbyte", 0), ("ifgt", "@ok"), ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlex", mu("getlex", "SNetworkCore")), ("getlex", mu("getlex", "CONST_NETWORK")),
+        ("getproperty", mu("getproperty", "PACKETID_CS_Illustrated_UpgradeReq")),
+        ("callproperty", insu["PacketAcquire"][0], 1), ("coerce", insu["TPacket"][0]),
+        ("dup",), ("getproperty", mu("getproperty", "Data")),
+        ("dup",), ("pushbyte", 1), ("callpropvoid", insu["writeUnsignedInt"][0], 1),
+        ("getlocal_1",), ("callpropvoid", insu["writeUnsignedInt"][0], 1),
+        ("getlex", mu("getlex", "SNetworkCore")), ("getproperty", mu("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", insu["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorIllustrated", "nwCollUpgrade", [u], code_up, max_stack=6,
+                        like="PerformPacket_CS_LoadInfoReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwCollUpgrade fails the check: {errs[:3]}")
+
+    def me(op, short):
+        return _op_arg(abc, "TUIIllustratedChapterExchange", "OnConfirmExchangeClick", op, short)
+    inse = {abc.short(a[0]): a for _o, _c, n, a, _n in
+            abcfile.decode(abc.body_of[abc.find_method("TUIIllustratedChapterExchange", "OnConfirmExchangeClick")]["code"])
+            if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code_ex, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", me("getlex", "SNetworkCore")), ("getlex", me("getlex", "CONST_NETWORK")),
+        ("getproperty", me("getproperty", "PACKETID_CS_Illustrated_ExchangeReq")),
+        ("callproperty", inse["PacketAcquire"][0], 1), ("coerce", inse["TPacket"][0]),
+        ("dup",), ("getproperty", me("getproperty", "Data")),
+        ("dup",), ("pushbyte", 2), ("callpropvoid", inse["writeShort"][0], 1),
+        ("dup",), ("getlocal_1",), ("callpropvoid", inse["writeUnsignedInt"][0], 1),
+        ("getlocal_2",), ("callpropvoid", inse["writeUnsignedInt"][0], 1),
+        ("getlex", me("getlex", "SNetworkCore")), ("getproperty", me("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", inse["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorIllustrated", "nwCollExchange", [u, u], code_ex, max_stack=6,
+                        like="PerformPacket_CS_LoadInfoReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwCollExchange fails the check: {errs[:3]}")
+
+
+def _add_nw_daily_retrieve(abc):
+    """TProcessorDailyWelfare.nwDailyRetrieveFree(): sends CS_DailyWelfare_DailyGetBackGroupRewardReq
+    with HARDCODED int32(1) = FREE retrieve (NEVER 0 = Gold). Returns 4 until the Daily Benefit
+    window has loaded in this game load (reply handlers touch FWindowDailyResourceFound/SupremeFound)."""
+    def m(op, short):
+        return _op_arg(abc, "TProcessorWindowDailyResourceFound", "OnOneKeyFreeClick", op, short)
+    ins = {abc.short(a[0]): a for _o, _c, n, a, _n in
+           abcfile.decode(abc.body_of[abc.find_method("TProcessorWindowDailyResourceFound", "OnOneKeyFreeClick")]["code"])
+           if a and n in ("callproperty", "callpropvoid", "coerce")}
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_DailyWelfare_DailyGetBackGroupRewardReq")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        ("dup",), ("getproperty", m("getproperty", "Data")),
+        ("pushbyte", 1), ("callpropvoid", ins["writeInt"][0], 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorDailyWelfare", "nwDailyRetrieveFree", [], code, max_stack=6,
+                        like="PerformPacket_SC_DailyGetBackGroupRewardRet")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwDailyRetrieveFree fails the check: {errs[:3]}")
+
+
+def _add_nw_protagonist(abc):
+    """TProcessorProtagonist.nwRankUp(), nwReceiveSalary(), nwClearSalaryFlag().
+    nwRankUp and nwReceiveSalary guard FIsResourcesLoadCompleted (return 4 if unloaded, because
+    SC_UpgradeRet / SC_ReceiveSalaryRet unconditionally call FProcessorWindowProtagonist.Update()).
+    nwClearSalaryFlag clears FMilitaryData.SalaryState = false and runs CheckIfCanUpgrade() (no packet)."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorProtagonist"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    fmil = _op_arg(abc, "TProcessorProtagonist", "PerformPacket_SC_UpgradeRet", "getproperty", "FMilitaryData")
+    sal_state = _op_arg(abc, "TProcessorProtagonist", "PerformPacket_SC_UpgradeRet", "setproperty", "SalaryState")
+    check_up = _op_arg(abc, "TProcessorProtagonist", "PerformPacket_SC_MilitaryRankInfoRet", "callpropvoid",
+                       "CheckIfCanUpgrade")
+    for name, target in (("nwRankUp", "PerformPacket_CS_UpgradeReq"),
+                         ("nwReceiveSalary", "PerformPacket_CS_ReceiveSalaryReq")):
+        code, _l = abcfile.assemble([
+            ("getlocal_0",), ("pushscope",),
+            ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+            ("@loaded",),
+            ("getlocal_0",), ("callpropvoid", traits[target], 0),
+            ("pushbyte", 0), ("returnvalue",),
+        ])
+        mi = abc.add_method("TProcessorProtagonist", name, [], code, max_stack=3, like=target)
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{name} fails the check: {errs[:3]}")
+    code_clr, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", fmil), ("pushnull",), ("ifne", "@ok"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("getproperty", fmil), ("pushfalse",), ("setproperty", sal_state),
+        ("getlocal_0",), ("callpropvoid", check_up, 0),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorProtagonist", "nwClearSalaryFlag", [], code_clr, max_stack=3,
+                        like="PerformPacket_CS_ReceiveSalaryReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwClearSalaryFlag fails the check: {errs[:3]}")
+
+
+def _add_nw_beast_wash(abc):
+    """TPressorWindowTongLing.nwBeastWash(uid0:uint, uid1:uint) and
+    nwBeastWashConfirm(uid0:uint, uid1:uint, save:uint).
+    nwBeastWash HARDCODES mode = 0 (SILVER ONLY; gold modes 1..4 are structurally impossible).
+    Both guard FIsResourcesLoadCompleted (return 4 if unloaded, because replies call
+    TongLingPractice.Updata()). nwBeastWashConfirm additionally rejects save > 1 (return 2)."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    u = abc.qname("", "uint")
+
+    def mw(op, short):
+        return _op_arg(abc, "TPressorTongLingPractice", "OnWash", op, short)
+    insw = {abc.short(a[0]): a for _o, _c, n, a, _n in
+            abcfile.decode(abc.body_of[abc.find_method("TPressorTongLingPractice", "OnWash")]["code"])
+            if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code_w, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlex", mw("getlex", "SNetworkCore")), ("getlex", mw("getlex", "CONST_NETWORK")),
+        ("getproperty", mw("getproperty", "PACKETID_CS_WashBeast_Rep")),
+        ("callproperty", insw["PacketAcquire"][0], 1), ("coerce", insw["TPacket"][0]),
+        ("dup",), ("getproperty", mw("getproperty", "Data")),
+        ("dup",), ("getlocal_1",), ("callpropvoid", insw["writeUnsignedInt"][0], 1),
+        ("dup",), ("getlocal_2",), ("callpropvoid", insw["writeUnsignedInt"][0], 1),
+        ("pushbyte", 0), ("callpropvoid", insw["writeUnsignedInt"][0], 1),   # HARDCODED mode=0 SILVER ONLY
+        ("getlex", mw("getlex", "SNetworkCore")), ("getproperty", mw("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", insw["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TPressorWindowTongLing", "nwBeastWash", [u, u], code_w, max_stack=6,
+                        like="PacketPerform_CS_TongLingReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwBeastWash fails the check: {errs[:3]}")
+
+    def mc(op, short):
+        return _op_arg(abc, "TPressorTongLingPractice", "SureSaveWash", op, short)
+    insc = {abc.short(a[0]): a for _o, _c, n, a, _n in
+            abcfile.decode(abc.body_of[abc.find_method("TPressorTongLingPractice", "SureSaveWash")]["code"])
+            if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code_c, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_3",), ("pushbyte", 1), ("ifle", "@ok"), ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlex", mc("getlex", "SNetworkCore")), ("getlex", mc("getlex", "CONST_NETWORK")),
+        ("getproperty", mc("getproperty", "PACKETID_CS_WashBeastConfirm_Rep")),
+        ("callproperty", insc["PacketAcquire"][0], 1), ("coerce", insc["TPacket"][0]),
+        ("dup",), ("getproperty", mc("getproperty", "Data")),
+        ("dup",), ("getlocal_1",), ("callpropvoid", insc["writeUnsignedInt"][0], 1),
+        ("dup",), ("getlocal_2",), ("callpropvoid", insc["writeUnsignedInt"][0], 1),
+        ("getlocal_3",), ("callpropvoid", insc["writeUnsignedInt"][0], 1),
+        ("getlex", mc("getlex", "SNetworkCore")), ("getproperty", mc("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", insc["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TPressorWindowTongLing", "nwBeastWashConfirm", [u, u, u], code_c, max_stack=6,
+                        like="PacketPerform_CS_TongLingReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwBeastWashConfirm fails the check: {errs[:3]}")
+
+
+def _add_nw_mail_read(abc):
+    """TProcessorMail.nwMailRead(high:uint, low:uint): marks one inbox mail read via
+    PACKETID_CS_Mail_FirstReadMailReq [u8 TYPE_Inbox][u32 high][u32 low], sets mail.HasRead = 1,
+    and refreshes the bottom-bar Mail glow via PlayNewMailEffect() (100% UI-null-safe).
+    Returns: 0 = marked read, 1 = already read, 2 = mail not found."""
+    od = "TProcessorMail", "ProcessorOnOpenMailDetail"
+    rx = "TProcessorMail", "ProcessorOnReceiveAccessory"
+    m = lambda cls_, meth, op, short: _op_arg(abc, cls_, meth, op, short)  # noqa: E731
+    ins = {abc.short(a[0]): a for _o, _c, n, a, _n in
+           abcfile.decode(abc.body_of[abc.find_method(*od)]["code"])
+           if a and n in ("callproperty", "callpropvoid", "coerce")}
+    u = abc.qname("", "uint")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("findpropstrict", m(*rx, "findpropstrict", "UInt64")),
+        ("constructprop", m(*rx, "constructprop", "UInt64"), 0),
+        ("dup",), ("getlocal_1",), ("setproperty", m(*rx, "setproperty", "High")),
+        ("dup",), ("getlocal_2",), ("setproperty", m(*rx, "setproperty", "Low")),
+        ("setlocal_3",),
+        ("getlocal_0",), ("getproperty", m(*od, "getproperty", "FMails")),
+        ("getlex", m(*od, "getlex", "TMail")), ("getproperty", m(*od, "getproperty", "TYPE_Inbox")),
+        ("getlocal_3",),
+        ("callproperty", ins["GetMailByTypeBySortIndex"][0], 2),
+        ("coerce", ins["TMail"][0]),
+        ("setlocal", 4),
+        ("getlocal", 4), ("pushnull",), ("ifne", "@found"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@found",),
+        ("getlocal", 4), ("getproperty", m("TMails", "GetMailByTypeBySortIndex", "getproperty", "Type")),
+        ("getlex", m(*od, "getlex", "TMail")), ("getproperty", m(*od, "getproperty", "TYPE_Inbox")),
+        ("ifeq", "@chk_hi"), ("pushbyte", 2), ("returnvalue",),
+        ("@chk_hi",),
+        ("getlocal", 4), ("getproperty", m("TMails", "GetMailByTypeBySortIndex", "getproperty", "SortIndex")),
+        ("getproperty", m("TMails", "GetMailByTypeBySortIndex", "getproperty", "High")),
+        ("getlocal_1",), ("ifeq", "@chk_lo"), ("pushbyte", 2), ("returnvalue",),
+        ("@chk_lo",),
+        ("getlocal", 4), ("getproperty", m("TMails", "GetMailByTypeBySortIndex", "getproperty", "SortIndex")),
+        ("getproperty", m("TMails", "GetMailByTypeBySortIndex", "getproperty", "Low")),
+        ("getlocal_2",), ("ifeq", "@exact"), ("pushbyte", 2), ("returnvalue",),
+        ("@exact",),
+        ("getlocal", 4), ("getproperty", m(*od, "getproperty", "HasRead")),
+        ("pushbyte", 0), ("ifeq", "@unread"),
+        ("getlocal_0",), ("callpropvoid", m(*od, "callpropvoid", "PlayNewMailEffect"), 0),
+        ("pushbyte", 1), ("returnvalue",),
+        ("@unread",),
+        ("getlex", m(*od, "getlex", "SNetworkCore")), ("getlex", m(*od, "getlex", "CONST_NETWORK")),
+        ("getproperty", m(*od, "getproperty", "PACKETID_CS_Mail_FirstReadMailReq")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        ("dup",), ("getproperty", m(*od, "getproperty", "Data")),
+        ("dup",), ("getlex", m(*od, "getlex", "TMail")), ("getproperty", m(*od, "getproperty", "TYPE_Inbox")),
+        ("callpropvoid", ins["writeByte"][0], 1),
+        ("dup",), ("getlocal_1",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("getlocal_2",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("getlex", m(*od, "getlex", "SNetworkCore")), ("getproperty", m(*od, "getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("getlocal", 4), ("pushbyte", 1), ("setproperty", m(*od, "setproperty", "HasRead")),
+        ("getlocal_0",), ("callpropvoid", m(*od, "callpropvoid", "PlayNewMailEffect"), 0),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorMail", "nwMailRead", [u, u], code, max_stack=6, like="ProcessorOnReceiveAccessory")
+    abc.body_of[mi]["locals"] = 5
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwMailRead fails the check: {errs[:3]}")
+
+
+def _add_nw_beast_claim(abc):
+    """TPressorWindowTongLing.nwBeastClaim(uid0:uint, uid1:uint): sends HARDCODED
+    PACKETID_CS_TongLingGet_Rep [u32 uid0][u32 uid1] (NEVER PACKETID_CS_TongLingUseProp_Rep).
+    Guards FIsResourcesLoadCompleted (return 4 if unloaded, because Pei_Yang_Get touches
+    TongLingCulTivate.GetFourCellByIndex)."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    def m(op, short):
+        return _op_arg(abc, "TPressorWindowTongLing", "speed", op, short)
+    ins = {abc.short(a[0]): a for _o, _c, n, a, _n in
+           abcfile.decode(abc.body_of[abc.find_method("TPressorWindowTongLing", "speed")]["code"])
+           if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
+        ("getproperty", m("getproperty", "PACKETID_CS_TongLingGet_Rep")),
+        ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
+        ("dup",), ("getproperty", m("getproperty", "Data")),
+        ("dup",), ("getlocal_1",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("getlocal_2",), ("callpropvoid", ins["writeUnsignedInt"][0], 1),
+        ("getlex", m("getlex", "SNetworkCore")), ("getproperty", m("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", ins["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TPressorWindowTongLing", "nwBeastClaim", [u, u], code, max_stack=6,
+                        like="PacketPerform_CS_TongLingReq")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwBeastClaim fails the check: {errs[:3]}")
+
+
+def _add_nw_tavern_recruit(abc):
+    """TProcessorTavern.nwTavernRecruit(warriorId:uint): HARD AS3 allowlist of verified 0-gold
+    soul-only Bond warriors (Shino, Kisame, Konan, Tenten, Rock Lee, Chouji, Ino, Shikamaru).
+    Calls ProcessorOnRecruitClick(null, warriorId); 100% UI-null-safe."""
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorTavern"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    allowed_ids = (30150006, 30150028, 30150046, 30150004, 30150007, 30150002, 30150005, 30150010)
+    int_ops = [("getlocal_0",), ("pushscope",)]
+    for wid in allowed_ids:
+        int_ops += [("getlocal_1",), ("pushint", abc.int_const(wid)), ("ifeq", "@ok")]
+    int_ops += [
+        ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("pushnull",), ("getlocal_1",),
+        ("callpropvoid", traits["ProcessorOnRecruitClick"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+    ]
+    code, _l = abcfile.assemble(int_ops)
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorTavern", "nwTavernRecruit", [u], code, max_stack=4, like="ProcessorOnRecruitClick")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwTavernRecruit fails the check: {errs[:3]}")
+
+
+def _add_nw_ninja_bond(abc):
+    """Patches TProcessorWindowNinjaRelationDetail.UpdateHead (client null-deref bug when Detail
+    popup wasn't clicked) and adds TProcessorNinjaRelationship.nwNinjaBondInfo() and
+    nwNinjaBondAddExp(teamId:uint, soulType:uint, batches:uint).
+    HARD AS3 F2P guard: 1 <= soulType <= 4 (rejects TYPE_GOLDCOIN=5) and 1 <= batches <= 9999."""
+    # 1. Patch UpdateHead null check on FContext
+    uh_body = abc.body_of[abc.find_method("TProcessorWindowNinjaRelationDetail", "UpdateHead")]
+    uh_ins = list(abcfile.decode(uh_body["code"]))
+    fctx = _op_arg(abc, "TProcessorWindowNinjaRelationDetail", "UpdateHead", "getproperty", "FContext")
+    guard_code, _l = abcfile.assemble([
+        ("getlocal_0",), ("getproperty", fctx), ("pushnull",), ("ifne", "@ok"),
+        ("returnvoid",), ("@ok",),
+    ])
+    abcfile.insert_code(uh_body, uh_ins[2][0], guard_code)
+    uh_body["max_stack"] = max(uh_body["max_stack"], 3)
+    errs = abcfile.check_body(abc, uh_body)
+    if errs:
+        raise ValueError(f"UpdateHead patch fails the check: {errs[:3]}")
+
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorNinjaRelationship"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    u = abc.qname("", "uint")
+
+    # 2. nwNinjaBondInfo()
+    code_info, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_0",), ("callpropvoid", traits["PacketPerform_CS_Get_Hero_Req"], 0),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorNinjaRelationship", "nwNinjaBondInfo", [], code_info, max_stack=3,
+                        like="PacketPerform_CS_Get_Hero_Req")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwNinjaBondInfo fails the check: {errs[:3]}")
+
+    # 3. nwNinjaBondAddExp(teamId, soulType, batches)
+    def ma(op, short):
+        return _op_arg(abc, "TProcessorNinjaRelationship", "ProcessorAddExpOnClick", op, short)
+    insa = {abc.short(a[0]): a for _o, _c, n, a, _n in
+            abcfile.decode(abc.body_of[abc.find_method("TProcessorNinjaRelationship", "ProcessorAddExpOnClick")]["code"])
+            if a and n in ("callproperty", "callpropvoid", "coerce")}
+    frel = _op_arg(abc, "TProcessorNinjaRelationship", "PacketPerform_SC_Add_Exp_Ret", "getproperty", "FNinjaRelationData")
+    nbuffs = _op_arg(abc, "TProcessorNinjaRelationship", "PacketPerform_SC_Add_Exp_Ret", "getproperty", "NinjaGroupBuffs")
+    get_buf = _op_arg(abc, "TUnstreamizerNinjaRelation", "SetGroupData", "callproperty", "GetNinjaGroupBuffByIdentifier")
+    fadd_cnt = _op_arg(abc, "TProcessorNinjaRelationship", "ProcessorAddExpOnClick", "initproperty", "FAddExpCount")
+    code_exp, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_2",), ("pushbyte", 1), ("ifge", "@st_lo"), ("pushbyte", 2), ("returnvalue",),
+        ("@st_lo",),
+        ("getlocal_2",), ("pushbyte", 4), ("ifle", "@st_hi"), ("pushbyte", 2), ("returnvalue",),
+        ("@st_hi",),
+        ("getlocal_3",), ("pushbyte", 1), ("ifge", "@bt_lo"), ("pushbyte", 2), ("returnvalue",),
+        ("@bt_lo",),
+        ("getlocal_3",), ("pushshort", 9999), ("ifle", "@bt_hi"), ("pushbyte", 2), ("returnvalue",),
+        ("@bt_hi",),
+        ("getlocal_0",), ("getproperty", frel), ("getproperty", nbuffs), ("getlocal_1",),
+        ("callproperty", get_buf, 1), ("pushnull",), ("ifne", "@has_grp"),
+        ("pushbyte", 3), ("returnvalue",),
+        ("@has_grp",),
+        ("getlex", ma("getlex", "SNetworkCore")), ("getlex", ma("getlex", "CONST_NETWORK")),
+        ("getproperty", ma("getproperty", "PACKETID_CS_NinjaRelation_Add_Exp_Req")),
+        ("callproperty", insa["PacketAcquire"][0], 1), ("coerce", insa["TPacket"][0]),
+        ("dup",), ("getproperty", ma("getproperty", "Data")),
+        ("dup",), ("getlocal_1",), ("callpropvoid", insa["writeUnsignedInt"][0], 1),
+        ("dup",), ("getlocal_2",), ("callpropvoid", insa["writeUnsignedInt"][0], 1),
+        ("getlocal_3",), ("callpropvoid", insa["writeUnsignedInt"][0], 1),
+        ("getlocal_0",), ("pushbyte", 0), ("setproperty", fadd_cnt),
+        ("getlex", ma("getlex", "SNetworkCore")), ("getproperty", ma("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", insa["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorNinjaRelationship", "nwNinjaBondAddExp", [u, u, u], code_exp, max_stack=6,
+                        like="PacketPerform_CS_Get_Hero_Req")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwNinjaBondAddExp fails the check: {errs[:3]}")
+
+
+def _add_nw_reincarnate(abc):
+    """TProcessorNinJaPractice.nwReincarnate(heroId:uint): sends HARDCODED
+    PACKETID_CS_NinjaReincarnation_Emergence_Req [u32 heroId] (NEVER Sophistication_Req).
+    Guards FIsResourcesLoadCompleted (return 4) and main starter range 11100001..11100024 (return 2)."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    def mr(op, short):
+        return _op_arg(abc, "TProcessorNinJaPractice", "TReincarnation_Btn_Func", op, short)
+    insr = {abc.short(a[0]): a for _o, _c, n, a, _n in
+            abcfile.decode(abc.body_of[abc.find_method("TProcessorNinJaPractice", "TReincarnation_Btn_Func")]["code"])
+            if a and n in ("callproperty", "callpropvoid", "coerce")}
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_1",), ("pushint", abc.int_const(11100001)), ("ifge", "@lo"), ("pushbyte", 2), ("returnvalue",),
+        ("@lo",),
+        ("getlocal_1",), ("pushint", abc.int_const(11100024)), ("ifle", "@ok"), ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlex", mr("getlex", "SNetworkCore")), ("getlex", mr("getlex", "CONST_NETWORK")),
+        ("getproperty", mr("getproperty", "PACKETID_CS_NinjaReincarnation_Emergence_Req")),
+        ("callproperty", insr["PacketAcquire"][0], 1), ("coerce", insr["TPacket"][0]),
+        ("dup",), ("getproperty", mr("getproperty", "Data")),
+        ("getlocal_1",), ("callpropvoid", insr["writeUnsignedInt"][0], 1),
+        ("getlex", mr("getlex", "SNetworkCore")), ("getproperty", mr("getproperty", "Transceiver")), ("swap",),
+        ("callpropvoid", insr["PacketTransmit"][0], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    u = abc.qname("", "uint")
+    mi = abc.add_method("TProcessorNinJaPractice", "nwReincarnate", [u], code, max_stack=5, like="C_S_Emergence_Req")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwReincarnate fails the check: {errs[:3]}")
+
+
+def _add_nw_medal(abc):
+    """Patches TMedalRefinedPakcetUnstreamizerData.UpdataRefinedAttributeDataByIndex (null check on
+    arg1 when FReciveEquipment is null) and adds TProcessorMedal.nwMedalUpgrade(uid0, uid1) and
+    nwMedalRefine(uid0, uid1, op, slotIndex). Guards FIsResourcesLoadCompleted (return 4),
+    op in (1, 2), and 1 <= slotIndex <= 4."""
+    rf_body = abc.body_of[abc.find_method("TMedalRefinedPakcetUnstreamizerData", "UpdataRefinedAttributeDataByIndex")]
+    rf_ins = list(abcfile.decode(rf_body["code"]))
+    guard, _l = abcfile.assemble([("getlocal_1",), ("pushnull",), ("ifne", "@ok"), ("returnvoid",), ("@ok",)])
+    abcfile.insert_code(rf_body, rf_ins[2][0], guard)
+    errs = abcfile.check_body(abc, rf_body)
+    if errs:
+        raise ValueError(f"UpdataRefinedAttributeDataByIndex patch fails the check: {errs[:3]}")
+
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorMedal"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    u = abc.qname("", "uint")
+    code_up, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",),
+        ("callpropvoid", traits["PerformPacket_CS_MedalUpgradeRequest"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorMedal", "nwMedalUpgrade", [u, u], code_up, max_stack=4,
+                        like="PerformPacket_CS_MedalUpgradeRequest")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwMedalUpgrade fails the check: {errs[:3]}")
+
+    code_rf, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_3",), ("pushbyte", 1), ("ifeq", "@op_ok"),
+        ("getlocal_3",), ("pushbyte", 2), ("ifeq", "@op_ok"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@op_ok",),
+        ("getlocal", 4), ("pushbyte", 1), ("ifge", "@sl_lo"), ("pushbyte", 2), ("returnvalue",),
+        ("@sl_lo",),
+        ("getlocal", 4), ("pushbyte", 4), ("ifle", "@sl_ok"), ("pushbyte", 2), ("returnvalue",),
+        ("@sl_ok",),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",), ("getlocal_3",), ("getlocal", 4),
+        ("callpropvoid", traits["PerformPacket_CS_Refined"], 4),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorMedal", "nwMedalRefine", [u, u, u, u], code_rf, max_stack=6,
+                        like="PerformPacket_CS_Refined")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwMedalRefine fails the check: {errs[:3]}")
+
+
+def _add_nw_emblem(abc):
+    """TProcessorEmblem.nwEmblemInfo(), nwEmblemUnlock(emblemId), nwEmblemSet(emblemId).
+    Guards FIsResourcesLoadCompleted (return 4) and allowlists 100100001 (Akimichi RI1 free)."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
+                     "FIsResourcesLoadCompleted")
+    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorEmblem"))
+    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+    u = abc.qname("", "uint")
+    code_i, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded",),
+        ("getlocal_0",), ("callpropvoid", traits["PacketPerform_CS_Emblem_Info"], 0),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorEmblem", "nwEmblemInfo", [], code_i, max_stack=3,
+                        like="PacketPerform_CS_Emblem_Info")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwEmblemInfo fails the check: {errs[:3]}")
+    for nm, target in (("nwEmblemUnlock", "PacketPerform_CS_Emblem_Unlock"),
+                       ("nwEmblemSet", "PacketPerform_CS_Emblem_Set")):
+        code, _l = abcfile.assemble([
+            ("getlocal_0",), ("pushscope",),
+            ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
+            ("@loaded",),
+            ("getlocal_1",), ("pushint", abc.int_const(100100001)), ("ifeq", "@ok"), ("pushbyte", 2), ("returnvalue",),
+            ("@ok",),
+            ("getlocal_0",), ("getlocal_1",), ("callpropvoid", traits[target], 1),
+            ("pushbyte", 0), ("returnvalue",),
+        ])
+        mi = abc.add_method("TProcessorEmblem", nm, [u], code, max_stack=4, like=target)
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{nm} fails the check: {errs[:3]}")
+
+
+NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add_nw_mail_receive, _add_nw_mail_read, _add_nw_orange, _add_nw_kage, _add_nw_res, _add_nw_mem, _add_nw_star, _add_nw_fortify, _add_nw_enter_stage, _add_nw_daily_finish, _add_nw_daily_accept, _add_nw_swpn_enhance, _add_nw_bag,
+               _add_nw_smithy, _add_nw_use, _add_nw_ramen, _add_nw_worldmatch_buy, _add_nw_kingwar_buy, _add_nw_enchant,
+               _add_nw_friend_add, _add_nw_friend_add_by_name, _add_nw_recruit, _add_nw_shops, _add_nw_awaken, _add_nw_enlist, _add_nw_vault_take, _add_nw_org_upgrade, _add_nw_org_tech, _add_nw_guild_fruit_pick, _add_nw_pet_train_soul, _add_nw_awaken_equip, _add_nw_jade,
+               _add_nw_beast_take, _add_nw_beast_claim, _add_nw_beast_wash, _add_nw_tavern_recruit, _add_nw_ninja_bond, _add_nw_reincarnate, _add_nw_medal, _add_nw_emblem, _add_nw_daily_retrieve, _add_nw_protagonist, _add_nw_wing, _add_nw_illustrated]
+# No generic sender, ever: 10-23 a forge (nwSend, any packet id and payload) was added by another
+# agent, probed the server with edited packets and spent 50 gold + 5 coupons. Removed 10-25.
+
+
+def _patch_senders(abc):
+    ei = abc.qname("flash.external", "ExternalInterface")
+    for add in NEW_METHODS:
+        add(abc)
+    for key, callbacks in SENDERS.items():
+        # "Class" registers in its PacketRegisterRoutines (run once per game load); "Class@Method" in
+        # that method instead, for a processor created on demand (an event window: its Mount)
+        cls_name, _, hook = key.partition("@")
+        hook = hook or "PacketRegisterRoutines"
+        cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::" + cls_name))
+        traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
+        body = abc.body_of[abc.find_method(cls_name, hook)]
+        ins = list(abcfile.decode(body["code"]))
+        if [ins[0][2], ins[1][2]] != ["getlocal_0", "pushscope"]:
+            raise ValueError(f"{cls_name}.{hook}: unexpected prologue")
+        items = [("@try",), ("getlex", ei), ("getproperty", abc.qname("", "available")), ("iffalse", "@end")]
+        for js, method in callbacks:
+            items += [("getlex", ei), ("pushstring", abc.string(js)), ("getlocal_0",), ("getproperty", traits[method]),
+                      ("callpropvoid", abc.qname("", "addCallback"), 2)]
+        items += [("@tryend",), ("jump", "@end"),
+                  ("@catch",), ("pop",), ("getlocal_0",), ("pushscope",),   # drop the error, put `this` back
+                  ("@end",)]
+        code, lab = abcfile.assemble(items)
+        abcfile.insert_code(body, ins[2][0], code, exceptions=[[lab["@try"], lab["@tryend"], lab["@catch"], 0, 0]])
+        body["max_stack"] = max(body["max_stack"], 4)
+        errs = abcfile.check_body(abc, body)
+        if errs:
+            raise ValueError(f"patched {cls_name}.{hook} fails the check: {errs[:3]}")
+
+
+EXTRA_PACKET_NAMES = {
+    18381569: "Jade_SC_Load_User_Ret",
+    18381570: "Jade_SC_Level_Up_Ret",
+    18381571: "Jade_SC_Active_Ret",
+}
+
+
+def packet_names(data):
+    """{packet id: name} from the game's CONST_NETWORK class (names without 'PACKETID_')."""
+    abc = abcfile.read_swf(data)
+    i = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::CONST_NETWORK"))
+    pool = {0x03: abc.ints, 0x04: abc.uints, 0x06: abc.doubles}
+    names = {}
+    for t in abc.classes[i]["traits"]:
+        name = abc.short(t["name"])
+        _, _, vi, vk = t["data"] if t["kb"] & 0x0F in (0, 6) else (0, 0, 0, None)
+        if name.startswith("PACKETID_") and vi and vk in pool:
+            # several names can share an id (X_Base = its first message); keep the specific one
+            pid, name = int(pool[vk][vi]), name[len("PACKETID_"):]
+            if pid not in names or names[pid].endswith(("_Base", "_End")):
+                names[pid] = name
+    names.update(EXTRA_PACKET_NAMES)
+    return names
+
+
+def packet_handlers(data):
+    """{packet name: ['Class.Handler', ...]}: which game methods decode each message, read from
+    every PacketRegisterRoutines (FPacketRoutines.Register(CONST_NETWORK.PACKETID_X, Handler))."""
+    abc = abcfile.read_swf(data)
+    owners, out = abc.owners(), {}
+    for bd in abc.bodies:
+        if not owners.get(bd["method"], "").endswith(".PacketRegisterRoutines"):
+            continue
+        cls, pid, handler = owners[bd["method"]].rsplit(".", 1)[0].split("::")[-1], None, None
+        for off, op, name, args, nxt in abcfile.decode(bd["code"]):
+            word = abc.short(args[0]) if args and abcfile.OPS[op][1][:1] == ("mn",) else None
+            if name == "getproperty" and word.startswith("PACKETID_"):
+                pid, handler = word[len("PACKETID_"):], None
+            elif name == "getproperty" and pid:
+                handler = word
+            elif name == "callpropvoid" and word == "Register" and pid and handler:
+                out.setdefault(pid, []).append(f"{cls}.{handler}")
+                pid = handler = None
+    return out
+
+
+# ---- payload decoders, ported from the game's handlers (data/packet_handlers.json says which;
+# `abcfile.py SWF dis CLASS METHOD` shows the reads). Payloads are big-endian: packet.Data is a
+# fresh ByteArray whose endian the game never changes. They are padded to 4-byte words with
+# bytes no handler reads, so read from the front and ignore the rest. Times are Unix seconds.
+# The decoders below were checked against the live capture of 2026-10-21.
+class Buf:
+    def __init__(self, b):
+        self.b, self.p = b, 0
+
+    def _get(self, fmt):
+        v = struct.unpack_from(">" + fmt, self.b, self.p)[0]
+        self.p += struct.calcsize(fmt)
+        return v
+
+    def i8(self): return self._get("b")
+    def u8(self): return self._get("B")
+    def i16(self): return self._get("h")
+    def u16(self): return self._get("H")
+    def i32(self): return self._get("i")
+    def u32(self): return self._get("I")
+    def f32(self): return self._get("f")
+
+
+def _task_ids(r):
+    """TUnstreamizerDailyTasks.UnstreamizationTask: u16 count, a u32 task template id each."""
+    return [r.u32() for _ in range(r.u16())]
+
+
+def _targets(r):
+    """TUnstreamizerDailyTasks.UnstreamizationTargetTask: the day's target goals."""
+    return [dict(event_type=r.i8(), finished=r.i8()) for _ in range(r.u16())]
+
+
+def _daily_task_info(r):
+    """TProcessorDailyQuest.PerformPacket_SC_DailyTask_InfoResponse -> TUnstreamizerDailyTasks.
+    current_progress is the server's count for the accepted quest (current_id); only that quest
+    counts. Sent at login; later changes come as SC_DailyTask_FinishCountRet.
+    Don't trust the window's "Condition x/N": TProcessorWindowTask.UpdateText clamps the shared
+    CurrentProgress down to the KillTime of whichever card it draws, so after showing a 1-count
+    card every card reads 1/N (10-22 13:39: "1/3" while the server had 3/3). The same clamp hides
+    the free Complete button (FMC_FinishTaskBT, shown when CurrentProgress >= KillTime) behind
+    Finish Now (gold) + Give Up."""
+    err = r.i32()
+    if err:
+        return {"error": err}
+    out = dict(fresh_count=r.i16(), is_double=r.i8(), point=r.i16(), is_award=r.i16(),
+               current_id=r.u32(), current_progress=r.i8(), finish_count=r.i8())
+    out["tasks"] = _task_ids(r)  # task template ids: daily_task(id) has name, need and points
+    out["targets"] = _targets(r)
+    out["icon_lit"] = bool(r.i8())
+    if out["current_id"]:
+        out["current"] = daily_task_text(out["current_id"], out["current_progress"])
+    return out
+
+
+# CS_DailyTask_TaskReq [u32 task][u8 op] -> SC_DailyTask_TaskRet echoes the op
+TASK_OPS = {1: "accepted", 2: "replaced or given up", 3: "finished (the free Finish)",
+            4: "finished instantly (Finish Now, gold)", 5: "one-key"}
+# (TProcessorWindowTask.TaskOnClick: FMC_FinishTaskBT -> 3, FMC_FinishNowBT -> 4 after the
+# CONSUME_STRING_010 gold dialog; live 10-22 14:13 the free Finish came back as op 3, gold 353 kept)
+
+
+def _daily_task_ret(r):
+    """TProcessorDailyQuest.PerformPacket_SC_DailyTask_TaskResponse: the accepted (or finished)
+    quest and what happened to it (the request's op, TASK_OPS); op 1 shows "Daily Quest
+    Accepted", 3 and 4 "Complete Daily Quest" + its reward and points; op 5 carries one more u32."""
+    err = r.i32()
+    if err:
+        return {"error": err}
+    out = dict(current_id=r.u32(), op=r.i8())
+    out["what"] = TASK_OPS.get(out["op"], out["op"])
+    if out["op"] == 5:
+        out["value"] = r.u32()
+    if out["current_id"]:
+        out["task"] = daily_task_text(out["current_id"])
+    return out
+
+
+def _daily_task_fresh(r):
+    """PerformPacket_SC_DailyTask_FreshRetResponse: a refreshed task list."""
+    err = r.i32()
+    if err:
+        return {"error": err}
+    return dict(fresh_count=r.u16(), tasks=_task_ids(r))
+
+
+def _daily_task_reward(r):
+    """PerformPacket_SC_DailyTask_RewardRetResponse: a points chest claimed."""
+    err = r.i32()
+    if err:
+        return {"error": err}
+    return dict(is_award=r.u16())
+
+
+ERRORS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "error_codes.json")
+_errors = None
+
+
+def error_text(code):
+    """The game's message for a server error code (TErrorCode, what EffectGenerateTextByErrorCode
+    shows), e.g. 282 -> "Challenge Cooldown"; "" when unknown."""
+    global _errors
+    if _errors is None:
+        try:
+            with open(ERRORS_PATH, encoding="utf-8") as f:
+                _errors = {int(k): v for k, v in json.load(f).items()}
+        except OSError:
+            _errors = {}
+    return _errors.get(int(code), "")
+
+
+def error_table(raw):
+    """{code: text} for TErrorCode from the database file: records of u32 id, text, u32 type,
+    starting at 0 "Success" after the u32 count."""
+    import zlib
+    d = zlib.decompress(raw) if raw[:1] == b"x" else raw
+    i = d.find(struct.pack("<II", 0, 7) + b"Success")
+    while i != -1:
+        n = struct.unpack_from("<I", d, i - 4)[0]
+        if 0 < n < 20000:
+            p, out = i, {}
+            try:
+                for _ in range(n):
+                    code, k = struct.unpack_from("<II", d, p)
+                    out[code] = d[p + 8:p + 8 + k].decode("utf-8")
+                    p += 12 + k
+                return out
+            except (struct.error, UnicodeDecodeError):
+                pass
+        i = d.find(struct.pack("<II", 0, 7) + b"Success", i + 1)
+    raise ValueError("TErrorCode table not found")
+
+
+DAILY_TASKS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "daily_tasks.json")
+_daily_tasks = None
+
+
+def daily_task(tid):
+    """Game data for a daily quest template id (TDailyTask): name, need (the "/N"), points,
+    event (what the server counts), reward/instant (JSON). None if unknown."""
+    global _daily_tasks
+    if _daily_tasks is None:
+        try:
+            with open(DAILY_TASKS_PATH, encoding="utf-8") as f:
+                _daily_tasks = {int(k): v for k, v in json.load(f).items()}
+        except OSError:
+            _daily_tasks = {}
+    return _daily_tasks.get(int(tid))
+
+
+def daily_task_text(tid, progress=None):
+    """"Boost Summoned Beast 1/3, 4 Points" (or "#id" when the table doesn't know it)."""
+    t = daily_task(tid)
+    if not t:
+        return f"#{tid}"
+    have = "" if progress is None else f"{min(progress, t['need'])}/"
+    return f"{t['name']} {have}{t['need']}, {t['points']} Points"
+
+
+def daily_task_table(raw):
+    """{id: info} for TDailyTask from the database file (compressed or not). Records (little
+    endian, after a u32 id): Type, EventType, Rewards, Smallpicture, Point, Cancel, Taskname,
+    Rate, Isgoto, Instant, KillTime (the target count), Description."""
+    import zlib
+    d = zlib.decompress(raw) if raw[:1] == b"\x78" else raw
+    first = struct.pack("<I", 16300001)               # the table's first quest ("Clear Stage")
+    i = d.find(first)
+    while i != -1:
+        n = struct.unpack_from("<I", d, i - 4)[0]
+        if 0 < n < 500:
+            try:
+                return _daily_task_rows(d, i, n)
+            except (struct.error, UnicodeDecodeError, ValueError):
+                pass
+        i = d.find(first, i + 1)
+    raise ValueError("TDailyTask table not found")
+
+
+def _daily_task_rows(d, p, n):
+    def u32():
+        nonlocal p
+        p += 4
+        return struct.unpack_from("<I", d, p - 4)[0]
+
+    def text():
+        nonlocal p
+        k = u32()
+        if k > 5000:
+            raise ValueError("not a string")
+        p += k
+        return d[p - k:p].decode("utf-8")
+    out = {}
+    for _ in range(n):
+        tid, typ, event, reward, _pic, points, cancel, name = u32(), u32(), u32(), text(), u32(), u32(), u32(), text()
+        rate, goto, instant, need, desc = u32(), u32(), text(), u32(), text()
+        out[tid] = dict(name=name, need=need, points=points, event=event, rate=rate, type=typ,
+                        can_cancel=bool(cancel), go=bool(goto), reward=reward, instant=instant, desc=desc)
+    return out
+
+
+# CONST_INVENTORY categories; 2/4/6/7 are read as equipment (CATEGORY_Equipments), the rest as appliances
+CATEGORIES = {1: "normal", 2: "equipment", 3: "gem", 4: "treasure", 5: "material", 6: "accessory", 7: "medal"}
+
+
+def _item(r):
+    """One bag item: TUnstreamizerInventoryReference.UnstreamizationPerform_Inventory."""
+    cat = r.u8()
+    # TUnstreamizerInventory.UnstreamizationPerform_CommonProperties
+    it = dict(category=CATEGORIES.get(cat, cat), uid=(r.u32(), r.u32()), template=r.u32(), quantity=r.u16(),
+              level=r.u8(), timing_category=r.u8(), timing_state=r.u8(), timing_time=r.u32(),
+              timer_end=r.u32(), obtain_type=r.u8())  # timer_end: Unix seconds, 0 = no timer
+    info = items().get(it["template"])
+    if info:
+        it["name"] = info["name"]
+    if cat in (2, 4, 6, 7):  # TUnstreamizerEquipment.UnstreamizationPerform_EquipmentProperties
+        # append attributes (medals: TUnstreamizerMedalAppendAttribute, the 2nd field is the new id)
+        it["attributes"] = [(r.u32(), r.u32(), r.u16()) for _ in range(r.u16())]
+        it["weapon_skill"] = r.u32()
+        it["gems"] = [dict(category=CATEGORIES.get(c, c), template=t) for c, t in
+                      ((r.u8(), r.u32()) for _ in range(r.u16()))]
+        it.update(suit=r.i32(), extra_holes=r.u8(), enchant=r.i32())
+    else:  # InventoryUnstreamizerSpecialProcessing: 17 bytes the client reads and drops
+        r.p += 17
+    return it
+
+
+def _bag(r):
+    """TProcessorBackpack.PerformPacket_SC_LoadBagResult: the bag, then the temporary bag
+    (TUnstreamizerCharacter.UnstreamizeInventories / UnstreamizeTemporaryInventories; the
+    'classification' step in between only sorts the items into tabs and reads nothing)."""
+    err = r.u8()
+    if err:
+        return {"error": err}
+    return {"items": [_item(r) for _ in range(r.u16())], "temporary": [_item(r) for _ in range(r.u16())]}
+
+
+def _arena_update(r):
+    """TProcessorArena.PacketPerform_SC_Update -> TUnstreamizerArena.UnstreamizationBaseInfo
+    (the challenge board's heroes and reports follow; not read)."""
+    err = r.u32()
+    if err:
+        return {"error": err}
+    out = dict(box_type=r.u8(), box_ranking=r.u16(), box_level=r.u32(), fight_times=r.u8(),
+               add_times=r.u8(), cooldown_until=r.u32(), best_rank=r.u16(), rank=r.u16(), streak=r.u16())
+    try:   # the board (UnstreamizeArena_FightHero): [u16 n] x (u32 id0, u32 id1, u8 country, u16 rank,
+        board = []   # u32 military, u32 hero, UTF nick, u32 level = rebirth * 1000 + level)
+        for _ in range(r.u16()):
+            board.append(dict(id=(r.u32(), r.u32()), country=r.u8(), rank=r.u16(), military=r.u32(),
+                              hero=r.u32(), name=_str(r), level=r.u32()))
+        out["board"] = board
+    except struct.error:
+        pass
+    return out
+
+
+def _fight_rank(r):
+    """TProcessorShinobidoPractise.PerformPacket_SC_ALLFightRankRet: the server's Battle Points
+    ranking, [u32 error][i16 n] x (u32 rank, u32 family, UTF name, u32 level, u32 high, u32 low)."""
+    if r.u32():
+        return None
+    out = []
+    for _ in range(r.i16()):
+        rank, family, name, level, hi, lo = r.u32(), r.u32(), _str(r), r.u32(), r.u32(), r.u32()
+        out.append(dict(rank=rank, family=family, name=name, level=level, power=(hi << 32) | lo))
+    return {"players": out}
+
+
+def _xmas2(r):
+    """TProcessorChristmas2016's Christmas Match tab (TUnstreamizerChristmas2016.UnstreamizationPerform_2,
+    after the window's tab list): hearts = FreeCount (free heart opens), badges = ShopExchangePoint,
+    the 40 heart cells (0 = closed), the shop (price in badges, limit = buys left), and the daily
+    tasks (TUnstreamizerBaseActivityTask: id, step, reset, process, status)."""
+    etype, _z = r.u32(), r.u32()
+    tabs = [dict(id=r.u32(), name=_str(r), state=r.u32(), opens=r.u32(), _x=r.u32()) for _ in range(r.i16())]
+    act, begin, end = r.u32(), r.u32(), r.u32()
+    for _ in range(r.i16()):
+        _str(r)
+    total_score, badges, box_price, all_price, reset_price, free, recharge = (r.u32() for _ in range(7))
+
+    def items():
+        return [(r.u32(), r.u32(), r.u32()) for _ in range(r.u16())]
+    gift = dict(price=r.u32(), count=r.u32(), items=items())
+    cells = [r.u32() for _ in range(r.i16())]
+    titles = [dict(price=r.u32(), status=r.i32(), id=r.u32()) for _ in range(r.i16())]
+    shop = [dict(level=r.u32(), price=r.u32(), limit=r.u32(), items=items()) for _ in range(r.i16())]
+    for _ in range(r.i16()):
+        r.p += 20                              # the equipment on show (5 x u32)
+    score, max_score = r.u32(), r.u32()
+    boxes = [r.i32() for _ in range(r.i16())]
+    tasks = [dict(id=r.i32(), step=r.u32(), reset=r.u32(), process=r.u32(), status=r.i32()) for _ in range(r.i16())]
+    return dict(event=etype, tabs=tabs, activity=act, begin=begin, end=end, total_score=total_score,
+                badges=badges, box_price=box_price, open_all_price=all_price, reset_price=reset_price,
+                hearts=free, recharge=recharge, gift=gift, cells=cells, titles=titles, shop=shop,
+                score=score, max_score=max_score, boxes=boxes, tasks=tasks, pet=r.u32())
+
+
+def _xmas3(r):
+    """The Christmas Carnival's tab 3, Christmas Tree Wish (TUnstreamizerChristmas2016.
+    UnstreamizationPerform_3, after the same tab list as _xmas2): free = Count (today's free wishes;
+    the window's wish click is free only while it is > 0, else a 200-gold buy), stars = Score (Wishing
+    Stars), the Wish Pack, and the five ornaments (price in gold, status 1 = the one to click)."""
+    etype, _z = r.u32(), r.u32()
+    tabs = [dict(id=r.u32(), name=_str(r), state=r.u32(), opens=r.u32(), _x=r.u32()) for _ in range(r.i16())]
+    act, begin, end = r.u32(), r.u32(), r.u32()
+    for _ in range(r.i16()):
+        _str(r)
+    ten, free, stars, recharge, pool, pool_max = (r.u32() for _ in range(6))
+    pack = dict(count=r.u32(), items=[(r.u32(), r.u32(), r.u32()) for _ in range(r.i16())])
+    sweets = [dict(price=r.u32(), status=r.i32()) for _ in range(r.u16())]
+    return dict(event=etype, tabs=tabs, activity=act, begin=begin, end=end, ten_price=ten, free=free,
+                stars=stars, recharge=recharge, pool=pool, pool_max=pool_max, pack=pack, sweets=sweets)
+
+
+def _friend_inquiry(r):
+    """TProcessorFriend.PerformPacket_SC_Friend_InquiryFriendIDRet: [u32 error][u32 id0][u32 id1]."""
+    err = r.u32()
+    return {"error": err} if err else {"error": 0, "id": (r.u32(), r.u32())}
+
+
+def server_players():
+    """Names on the server's own player lists this bot has seen (the Battle Points ranking and the
+    arena board): who nwFriendAddByName may look up (direct.ALLOWED)."""
+    import state                                 # the stored copies outlive page reloads
+    names = set()
+    for p in (state.latest("SC_FightingShow_ALLFightRankRet") or {}).get("players", []):
+        names.add(p["name"])
+    for p in (state.latest("SC_Arena_Update") or {}).get("board", []):
+        names.add(p["name"])
+    return names
+
+
+def _elite_record(r):
+    """TProcessorCrossServerWar.PacketPerform_SC_EliteRecRet -> TUnstreamizerEliteRecord.
+    challenges_left is CurFightTimes (Challenge with 0 opens the gold "+1" dialog)."""
+    return dict(rank_yesterday=r.u32(), rank=r.u32(), pvp_power=r.u32(), group=r.u32(),
+                points_yesterday=r.u32(), points=r.u32(), challenges_left=r.u32(), last_fight=r.u32(),
+                applied=r.u32(), toasts=r.u32(), tokens=r.u32(), orange_souls=r.u32(),
+                join_skip=r.u8(), buys_left=r.u32(), applied_yesterday=r.u32())
+
+
+def _eight_gates(r):
+    """TProcessorWindowManEightDoor.PACKETID_S2C_Eight_Inner_Gates_Mission (the gate map):
+    vigor is GodStoreCount (what opening a node spends), guides_used is PiShanCount (Lee's
+    Guide presses today, 20 a day), then the last opened node."""
+    return dict(vigor=r.u32(), guides_used=r.u32(), guides_bought=r.u32(), last_opened=r.u32())
+
+
+def _elite_chart(r):
+    """TProcessorCrossServerWar.PacketPerform_SC_EliteTargetChartRet: two lists (the floors' rivals,
+    then the "skip" list), each [u16 n] + TUnstreamizerCrossServerPlayer records: [u32 index]
+    [utf name][utf server][u32 hero][u16 n][n x u32 heroes][u32 level (1048 = 1 RI Lv.48)]
+    [u32 quality][u32 power hi][u32 power lo][u32 pet][u32 points][u8 defeated]."""
+    def rec():
+        o = dict(index=r.u32(), name=_str(r), server=_str(r))
+        r.u32()
+        for _ in range(r.u16()):
+            r.u32()
+        lv = r.u32()
+        r.u32()
+        o.update(level=lv % 1000, ri=lv // 1000, power=(r.u32() << 32) | r.u32(), pet=r.u32(),
+                 points=r.u32(), ko=bool(r.u8()))
+        return o
+    rivals = [rec() for _ in range(r.u16())]
+    return dict(rivals=rivals, skip=[rec() for _ in range(r.u16())])
+
+
+def _fate_roulette(r):
+    """TProcessorActivityManager.PerformPacket_SC_LoadInfoRet (activity id) ->
+    TProcessorFateRoulette.ProcessorOnLoadInfoRet (error) -> TUnstreamizerFateRoulette:
+    chances is FreeCount ("Remaining chances"), lucky_stars is GameValue (the window's
+    TF_GameValue); the wheel's balls and rewards follow (not read)."""
+    out = dict(activity=r.i32())
+    err = r.i32()
+    if err:
+        out["error"] = err
+        return out
+    out.update(begin=r.u32(), end=r.u32())
+    out["desc"] = [_str(r) for _ in range(r.i16())]
+    out.update(score=r.u32(), shop_points=r.u32(), lucky_stars=r.i32(), chances=r.u32(),
+               score_price=r.u32(), auto_price=r.u32(), status=r.i32(), gold_spent=r.u32(),
+               reward_index=r.u32())
+    return out
+
+
+def _potency_cap(level):
+    if level >= 3001:
+        return 200 + min(level - 3000, 50)
+    if level >= 2001:
+        return 150 + min(level - 2000, 50)
+    if level >= 1001:
+        return 100 + min(level - 1000, 50)
+    return min(level, 100)
+
+
+def char_name():
+    return (latest("SC_Account_CharInfoNtf") or {}).get("name")
+
+
+def _ninja_relation_info(r):
+    heroes = [r.u32() for _ in range(r.u16())]
+    groups = [dict(team_id=r.u32(), exp=r.u32(), level=r.u32()) for _ in range(r.u16())]
+    return dict(heroes=heroes, groups=groups)
+
+
+def _ninja_relation_add_exp(r):
+    err = r.u32()
+    return _error_or(err) if err else dict(error=0, team_id=r.u32(), exp=r.u32(), level=r.u32())
+
+
+def _tavern_recruit(r):
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    return dict(error=0, hero=r.u32(), potential_lv=r.u32(), potential_exp=r.u32(),
+                level=r.u32(), exp_hi=r.u32(), exp_lo=r.u32())
+
+
+def _reincarnation_ret(r):
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    return dict(error=0, old_hero=r.u32(), new_hero=r.u32(), machamp=r.u32(),
+                level=r.u32(), exp_hi=r.u32(), exp_lo=r.u32())
+
+
+def _rune_refined_ret(r):
+    err = r.i32()
+    return _error_or(err) if err else dict(error=0, op=r.u32(), slot=r.u32(), attr_id=r.u32())
+
+
+def _spirit_beasts(r):
+    """TPressorWindowTongLing.Animal_Back (Spiritual Beast): every beast, then the raise slots
+    open. A beast being raised has raise_slot > 0 and raise_until (Unix seconds) when it's done;
+    raise_mode is the Raise Mode picked (Common / Advanced / Epic Training)."""
+    beasts = []
+    for _ in range(r.u16()):
+        b = dict(uid=(r.u32(), r.u32()), template=r.u32(), position=r.u32(), status=r.u32(),
+                 level=r.u32(), exp=r.u32(), raise_slot=r.u32(), raise_mode=r.u32(),
+                 raise_type=r.u32(), raise_until=r.u32())
+        b["wash"] = [(r.u32(), r.u32()) for _ in range(r.u16())]
+        b["washing"] = [(r.u32(), r.u32()) for _ in range(r.u16())]
+        beasts.append(b)
+    return dict(beasts=beasts, open_slots=r.u32())
+
+
+def _error_or(code, **ok):
+    """{"error": code, "error_text": ...} for a failed reply, else `ok`."""
+    return dict(error=code, error_text=error_text(code)) if code else ok
+
+
+# TLeadLevelGifts (the town's "Main Level" window): row id -> character level of its chest
+# (1001 = "1 RI Lv.1"). Free chest = Gifts; "Claim" = Topupgifts, needs Topupnum gold recharged.
+LEAD_LEVEL_GIFTS = dict(zip(
+    [11000001, 11000002, 11000003, 11000004, 11000005, 11000006] + list(range(21000001, 21000008))
+    + list(range(31000001, 31000009)) + list(range(41000001, 41000011)),
+    [20, 40, 60, 80, 90, 100, 105, 110, 120, 1001, 1005, 1010, 1015, 1020, 1025, 1030, 1035, 1040,
+     1045, 1050, 2001, 2005, 2010, 2015, 2020, 2025, 2030, 2035, 2040, 2045, 2050]))
+
+
+def _lead_level_gifts(r):
+    """TProcessorLeadLevelGifts.PerformPacket_SC_LeadLevelGifts_Info -> TUnstreamizerLeadLevelGifts
+    (sent when the Main Level window opens): [i16 n] x [u32 id][u32 stage][i32 reward][i32 top].
+    reward is the free chest: -1 level not reached, 0 claimable (the chest glows), 1 claimed
+    (TUILeadLevelGifts.SetDate shows "MC_Got"). top is the recharge tier (-1 = not eligible)."""
+    rows = [dict(id=r.u32(), stage=r.u32(), reward=r.i32(), top=r.i32()) for _ in range(r.i16())]
+    for x in rows:
+        x["level"] = LEAD_LEVEL_GIFTS.get(x["id"])
+    nxt = [x["level"] for x in rows if x["reward"] == -1 and x["level"]]
+    return dict(rows=rows, claimable=[x["level"] for x in rows if x["reward"] == 0],
+                next_level=min(nxt) if nxt else None)
+
+
+def _smithy_strengthen(r):
+    """TProcessorSmithy.PerformPacket_SC_Strengthen (one Fortify press): [u32 result], then on 0
+    the piece's new fortify level (u16) and the fortify cooldown left (u32 seconds; each press
+    adds ~118 s). The level can't pass the character's level (STRING_SMITHY's "cannot surpass
+    character level", seen live 10-22: a piece stopped at 95 with Pajeet at Lv95)."""
+    err = r.u32()
+    return _error_or(err) if err else dict(level=r.u16(), cooldown=r.u32())
+
+
+def _pet_info(r):
+    """TProcessorPet.PerformPacket_SC_PetInfoResponse -> TUnstreamizerPet (the Summoned Beast,
+    sent at login): [u32 error], soul id and EXP (TPetMonsterExp), the beast's EXP toward its next
+    star (TBasePet.NeedExp) and attributes, then its TBasePet id (the client skips it)."""
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    return dict(soul=r.u32(), exp=r.u32(), soul_exp=r.u32(), power=r.u32(), agile=r.u32(),
+                intelligence=r.u32(), life=r.u32(), beast=r.u32())
+
+
+# Chakra Practice (TProcessorBigDipper, TServenStar): the 7 stars. Their level cap is the current
+# S.Ability point's (data/sability_points.json chakra_cap); 3 free practices a day (60103002).
+CHAKRA_STARS = {19110000: "Wind", 19120000: "Wood", 19130000: "Earth", 19140000: "Water",
+                19150000: "Metal", 19160000: "Lightning", 19170000: "Fire"}
+
+
+def _chakra_stars(r):
+    """SC_BigDipper_StartsInfoRet (login, and when the window opens) -> TUnstreamizerStarsInfor:
+    [i8 free practices used today][i16 n] x [u32 star][u32 exp][u32 level], then [u32 plays]."""
+    used = r.i8()
+    stars = {CHAKRA_STARS.get(s, s): dict(exp=e, level=lv)
+             for s, e, lv in ((r.u32(), r.u32(), r.u32()) for _ in range(r.i16()))}
+    return dict(free_used=used, free_left=max(0, 3 - used), stars=stars, plays=r.u32())
+
+
+def _chakra_practice(r):
+    """SC_BigDipper_UpgradeStartsInfoRet (one Go) -> TUnstreamizerUpgradeInfor: [i8 result
+    1 no match / 2 two / 3 three / 50 the x50][u32 silver cost, 0 = a free one][i8 free used]
+    [i16 n] x [u32 star][u32 exp gained][u32 exp now][u32 level now]."""
+    out = dict(result=r.i8(), silver=r.u32(), free_used=r.i8())
+    out["stars"] = {CHAKRA_STARS.get(s, s): dict(gained=g, exp=e, level=lv)
+                    for s, g, e, lv in ((r.u32(), r.u32(), r.u32(), r.u32()) for _ in range(r.i16()))}
+    return out
+
+
+def _stage_autoplay(r):
+    """SC_LOBBY_WorldMap_AutoBattleInfo (story-stage auto-play; TUnstreamizerAutoBattleInfo):
+    [i32 seconds left][i8 world level][i16 runs reported], then per run the wave rewards, the
+    end reward and an extra item (TTurnResult; not read here). Sent when auto-play starts and
+    again after a reload while it runs (TProcessorWorldMap caches it). Each run is 180 s."""
+    return dict(seconds_left=r.i32(), world_level=bool(r.i8()), runs=r.i16())
+
+
+def _task_event(r):
+    """SC_ActivityA_LoadInfoRet (a server-defined task event, sent when its window opens):
+    TProcessorActivityManager [i32 activity][i32 error], then TUnstreamizerActivityA: [u32 begin]
+    [u32 end][str name][str tab name][str description][u32 return type (gold or coupons)]
+    [u32 big reward item][i32 status][u16 n] x ([i32 status][str desc1][str desc2]
+    [u32 reward type][u32 reward code][u32 quantity]). The task texts come from the server, so
+    this is where an event like "consume N Vitality" would show its thresholds."""
+    out = dict(activity=r.i32())
+    err = r.i32()
+    if err:
+        out["error"] = err
+        return out
+    out.update(begin=r.u32(), end=r.u32(), name=_str(r), tab=_str(r), desc=_str(r),
+               return_type=r.u32(), big_reward=r.u32(), status=r.i32())
+    out["tasks"] = [dict(status=r.i32(), desc1=_str(r), desc2=_str(r), reward_type=r.u32(),
+                         reward_code=r.u32(), quantity=r.u32()) for _ in range(r.u16())]
+    return out
+
+
+def _kaguya_info(r):
+    """SC_Dark_Bright_Get_Info (Ohtsutsuki Kaguya Power, the gold-bought privilege subscription;
+    TProcessorOhtsutsukiKaguya): [u32 error][u32 daily pack claimable][u32 level total EXP]
+    [u32 end time][u32 EXP][u32 level][u32 open state: 0 never activated (the window then shows
+    the Free Trial frame, CS_Dark_Bright_Get_Free), 1 active, 2 expired]; more follows (not read)."""
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    return dict(daily_pack=bool(r.u32()), level_exp=r.u32(), end_time=r.u32(), exp=r.u32(),
+                level=r.u32(), state=r.u32())
+
+
+def _svip_info(r):
+    """SC_ConsumeVip_InfoRet (SVIP, from gold spent; TUnstreamizerConsumeVip): [u32 gold spent]
+    [u32 daily award flag][i16 n] x [u32 daily buys][u32 level][i16 n] x [u32 pack flag][u32 level].
+    10-22: gold_spent 1626, daily_award 0, buys 0 and pack flag 1 for all 20 levels."""
+    out = dict(gold_spent=r.u32(), daily_award=r.u32())
+    out["daily_buys"] = {lv: v for v, lv in ((r.u32(), r.u32()) for _ in range(r.i16()))}
+    out["packs"] = {lv: v for v, lv in ((r.u32(), r.u32()) for _ in range(r.i16()))}
+    return out
+
+
+def _potency_ret(r):
+    """SC_NinJaPractice_ExpRet_Ret (TProcessorNinJaPractice.PerformPacket_SC_JinJaPractice_GetRewardOk),
+    the answer to a pill use (CS_NinJaPractice_AddExp_Rep [u32 hero][u16 n] x [u32 x2 pill stack uid]
+    [u32 count], up to 6 stacks): [u32 error], then the hero, its new potency level and the EXP
+    inside that level."""
+    err = r.u32()
+    return _error_or(err) if err else dict(hero=r.u32(), potency=r.u32(), exp=r.u32())
+
+
+def _sability_point(r):
+    """SC_GeneralStar_PointRet (CS_GeneralStar_PointReq, no payload, lights the next point):
+    [u32 error] (105 = not enough S.Ability), then the new star_map (TStarPoint id)."""
+    err = r.u32()
+    return _error_or(err) if err else dict(star_map=r.u32())
+
+
+# TProcessorAccount.ConstructCharBaseInfos: SC_Account_CharBaseInfoUpdate type ids (BASEINFOINDEX_*)
+BASE_INFO = {0: "silver", 1: "coupons", 2: "military_orders", 3: "gold", 4: "soul", 5: "prestige",
+             6: "strengthen_cd", 7: "blue_soul", 8: "purple_soul", 9: "gold_soul", 10: "orange_soul",
+             11: "exp", 12: "exp_target", 13: "integral", 14: "vip_level", 15: "level", 16: "state",
+             17: "vip_exp", 18: "family", 19: "military_orders_buff", 20: "hero_add_times"}
+
+
+def _char_base_info(r):
+    """TProcessorAccount.PacketPerform_SC_CharBaseInfoUpdate: changed character numbers, each
+    [u8 type] + 3 u32 words (ProcessorCharBaseInfo<Type>). Silver is the first two words as a
+    64-bit number; every other type keeps the first word (gold, coupons, exp, souls...; the
+    client ignores "level" here). Sent whenever one changes."""
+    out = {}
+    for _ in range(r.u16()):
+        k, w1, w2, _w3 = r.u8(), r.u32(), r.u32(), r.u32()
+        out[BASE_INFO.get(k, f"type{k}")] = (w1 << 32) | w2 if k == 0 else w1
+    return out
+
+
+def _hero(r):
+    """One hero of the login message (TUnstreamizerCharacter.UnstreamizationPerform_HeroProperties):
+    [u32 id][u32 level][u64 exp][u8 profession][u8 formation position, 0 = not fielded]
+    [u16 n] x skills ([u32 id][u8 mounted]), [u16 n] x 4-byte attributes (BaseAttributes),
+    [u16 n] x worn items (bag item layout; EquipmentsMounted), then potential level / EXP,
+    an inherited flag and the awakening level / skill."""
+    h = dict(hero=r.u32(), level=r.u32(), exp=(r.u32() << 32) | r.u32(), profession=r.u8(),
+             position=r.u8())
+    h["skills"] = [(r.u32(), r.u8()) for _ in range(r.u16())]
+    n = r.u16()                                    # (r.p += 4 * r.u16() would lose the u16)
+    r.p += 4 * n
+    h["items"] = [_item(r) for _ in range(r.u16())]
+    h.update(potential_level=r.u32(), potential_exp=r.u32(), inherited=r.i8(), awake_level=r.u32(),
+             awake_skill=r.u32())
+    return h
+
+
+def _char_info(r):
+    """TProcessorAccount.PacketPerform_SC_CharInfoNtf (login): the character's basic properties
+    (TUnstreamizerCharacter.UnstreamizationPerform_BasicProperties), then the heroes with their
+    worn items ("hero_list", see _hero; equipment() sorts the items into slots). The first hero
+    is the main one, so its level is the character's level ("hero", "level", "exp")."""
+    out = dict(operator=r.u32(), server=r.u32(), user=_str(r))
+    r.u32(), r.u32()                               # (character id, two halves)
+    out.update(name=_str(r), country=r.u32(), rank=r.u32(), prestige=r.u32())
+    out["silver"] = (r.u32() << 32) | r.u32()
+    out.update(gold=r.u32(), coupons=r.u32(), military_orders=r.u32())
+    r.u32(), r.u32()
+    out.update(bag_capacity=r.u16(), bag_expands=r.u8(), town=r.u32(), star_map=r.u32(),
+               soul=r.u32(), blue_soul=r.u32(), purple_soul=r.u32(), gold_soul=r.u32(),
+               orange_soul=r.u32())
+    for _ in range(6):                             # wing, jade, transform, hide wing, formation, first
+        r.u32()
+    [r.u32() for _ in range(r.u16())]
+    heroes = r.u16()
+    out["heroes"] = heroes
+    start = r.p
+    if heroes:
+        out.update(hero=r.u32(), level=r.u32(), exp=(r.u32() << 32) | r.u32())
+    r.p = start
+    try:
+        out["hero_list"] = [_hero(r) for _ in range(heroes)]
+    except struct.error:                           # keep the basics if a hero record misreads
+        pass
+    return out
+
+
+# Worn item slots: the item's minor type (TArticle MinorType) in its category's order
+# (CONST_INVENTORY INDEXEQUIPMENTMOUNTED / INDEXTREASUREMOUNTED / INDEXACCESSORIES / INDEXMEDALS).
+SLOTS = {
+    "equipment": ["Weapon", "Headgear", "Clothing", "Cloak", "Shoe", "Sash"],               # minor 1-6
+    "treasure": ["Force S.Wpn", "Chakra S.Wpn", "Agility S.Wpn", "Life S.Wpn"],            # 7-10
+    "accessory": ["Headwear", "Jade", "Bracelet", "Glove", "Necklace", "Amulet", "Hand Chain", "Ring"],  # 11-18
+    "medal": ["Vanguard Badge", "Middle Badge", "Back Badge"],                             # 19-21
+}
+SLOT_BASE = {"equipment": 1, "treasure": 7, "accessory": 11, "medal": 19}
+_data = {}
+
+
+def _data_file(name, key):
+    if (name, key) not in _data:
+        try:
+            with open(os.path.join(os.path.dirname(ITEMS_PATH), name), encoding="utf-8") as f:
+                _data[name, key] = {int(k): v for k, v in json.load(f)[key].items()}
+        except (OSError, ValueError, KeyError):
+            _data[name, key] = {}
+    return _data[name, key]
+
+
+ADVANCES_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "hero_advances.json")
+
+
+def _hero_list(info):
+    """info["hero_list"] with every Name Hall advance confirmed after this login applied: the old
+    ninja's entry becomes the new form (id, the form's level, nothing worn: its gear came off
+    first). The server sends no new hero list after an advance until the next login (10-29 13:32
+    Nine-Tail Naruto: the formation and the gear lists kept the old id, and bagspace was about to
+    sell 7 Aromatic Mirrors as worn by nobody); modules/namehall.py writes data/hero_advances.json
+    ([{"from", "to", "level", "t"}]) and entries older than the login are ignored."""
+    try:
+        with open(ADVANCES_PATH, encoding="utf-8") as f:
+            adv = json.load(f)
+    except (OSError, ValueError):
+        adv = []
+    out = list(info["hero_list"])
+    for a in adv:
+        if a.get("t", 0) > info.get("_t", 0) and any(h["hero"] == a["from"] for h in out):
+            out = [dict(h, hero=a["to"], level=a["level"], items=[]) if h["hero"] == a["from"] else h for h in out]
+    return out
+
+
+def roster(since=None):
+    """Every owned hero in the order the hero lists show them (Fortify, Potency Advance,
+    Formation...): THeros.SortOnField = the main hero first, then heroes in the formation, then
+    quality (higher first), level (higher first) and hero id (higher first). Each:
+    {"hero", "name", "level", "quality", "position" (formation slot, 0 = benched), "in_team",
+    "row" (0-based list row)}. From the newest login message, with every formation change
+    (SC_TacticalDeploymentChangePositonRet) and level-up (SC_Account_CharUpgradeNtf) since then
+    applied. None without the tap or a login. Heroes recruited after the login appear at the
+    next login."""
+    info = latest("SC_Account_CharInfoNtf", since)
+    if not info or "hero_list" not in info:
+        return None
+    names, quality = _data_file("heroes.json", "heroes"), _data_file("heroes.json", "quality")
+    main = info["hero_list"][0]["hero"] if info["hero_list"] else None
+    heroes = {h["hero"]: dict(hero=h["hero"], level=h["level"], position=h["position"])
+              for h in _hero_list(info)}
+    names_ = {"SC_TacticalDeploymentChangePositonRet", "SC_Account_CharUpgradeNtf"}
+    for _t, name, d, _p in messages(info["_t"] - 1, names_) or []:
+        if not d:
+            continue
+        if name == "SC_Account_CharUpgradeNtf":
+            for u in d.get("heroes", []):
+                if u["hero"] in heroes:
+                    heroes[u["hero"]]["level"] = u["level"]
+        elif d.get("result") == 0 and d.get("hero") in heroes:
+            moved, new = heroes[d["hero"]], d["position"]
+            for h in heroes.values():          # whoever held the slot takes the mover's old one
+                if h is not moved and h["position"] and h["position"] == new:
+                    h["position"] = moved["position"]
+            moved["position"] = new
+    out = []
+    for h in heroes.values():
+        h.update(name=info.get("name") if h["hero"] == main else names.get(h["hero"]),
+                 quality=quality.get(h["hero"], 0), in_team=h["position"] > 0)
+        out.append(h)
+    out.sort(key=lambda h: (h["hero"] != main, not h["in_team"], -h["quality"], -h["level"], -h["hero"]))
+    for i, h in enumerate(out):
+        h["row"] = i
+    return out
+
+
+def team(since=None):
+    """The heroes in the formation (position > 0), in list order: roster() filtered. None without
+    the tap or a login."""
+    r = roster(since)
+    return None if r is None else [h for h in r if h["in_team"]]
+
+
+def _worn(it):
+    """One worn item for equipment(): its slot, gems and holes."""
+    info = items().get(it["template"], {})
+    kind = it["category"]
+    slot = (info.get("minor") or 0) - SLOT_BASE.get(kind, 0)
+    names = SLOTS.get(kind, [])
+    gems = [g["template"] for g in it.get("gems", [])]
+    base = _data_file("equip_holes.json", "holes").get(it["template"])
+    return dict(kind=kind, slot=slot, slot_name=names[slot] if 0 <= slot < len(names) else None,
+                uid=it["uid"], template=it["template"], name=it.get("name"), level=it["level"],
+                gems=gems, gem_names=[items().get(g, {}).get("name") for g in gems],
+                holes=None if base is None else base + it.get("extra_holes", 0),
+                extra_holes=it.get("extra_holes"), enchant=it.get("enchant"))
+
+
+def potency(since=None):
+    """{hero id: {"name", "level", "position", "potency", "exp", "cap", "exp_to_cap"}} from the
+    newest login (each hero's PotentialLv / PotentialExp), with every SC_NinJaPractice_ExpRet_Ret
+    since then applied. cap = min(ninja level, 100) (TNinJaPractice NeedLv; 100 without
+    reincarnation); exp_to_cap is the potency EXP a pill can still add (more is lost). Feed
+    pills to the fielded ninja (position > 0) with the lowest potency: 0->1 gives ~35x the
+    stats per EXP of 92->93 (docs/potency.md). None without the tap or a login."""
+    info = latest("SC_Account_CharInfoNtf", since)
+    if not info or "hero_list" not in info:
+        return None
+    try:
+        with open(os.path.join(os.path.dirname(ITEMS_PATH), "potency.json"), encoding="utf-8") as f:
+            levels = json.load(f)["levels"]
+    except (OSError, ValueError, KeyError):
+        levels = {}
+    names = _data_file("heroes.json", "heroes")
+    out = {}
+    hl = _hero_list(info)
+    for h in hl:
+        out[h["hero"]] = dict(name=info.get("name") if h is hl[0] else names.get(h["hero"]),
+                              level=h["level"], position=h["position"], potency=h["potential_level"],
+                              exp=h["potential_exp"])
+    for _t, _n, d, _p in messages(info["_t"] - 1, {"SC_NinJaPractice_ExpRet_Ret"}) or []:
+        if d and "hero" in d and d["hero"] in out:
+            out[d["hero"]].update(potency=d["potency"], exp=d["exp"])
+    for p in out.values():
+        p["cap"] = _potency_cap(p["level"])
+        top, cur = levels.get(str(p["cap"]), {}), levels.get(str(p["potency"]), {})
+        p["exp_to_cap"] = (top.get("total", 0) - cur.get("total", 0) - p["exp"]) if top and cur else None
+    return out
+
+
+# The bag's tabs (TCharacter Appliances / Equipments / Gems / Treasures / Materials / Accessories /
+# Medals, one per item category). Sorting the bag into tabs (LoadBagResult and every SendThings:
+# TUnstreamizerCharacter.UnstreamizationPerform_Classification_Inventories) sorts these with
+# TInventories.SortFieldCopy and the rest with SortField; a mount or dismount re-sorts the tab it
+# touched with SortField.
+TABS_SORTED_COPY = {"equipment", "treasure", "accessory", "medal"}
+
+
+def _tab_key(it, copy):
+    """TInventories.SortFieldCopy (copy) or SortField as a sort key. SortField: the item's sort
+    index ascending, the stack's level and the template descending. SortFieldCopy: the stack's
+    level, the item's required level and the template, all descending."""
+    t = items().get(it["template"], {})
+    if copy:
+        return -it["level"], -t.get("level", 0), -it["template"]
+    return t.get("sort", it["template"]), -it["level"], -it["template"]
+
+
+def _slot_kind(minor):
+    """The worn-item kind of a slot code (the item's minor type): CONST_INVENTORY's INDEX lists,
+    with medals as the fallback, as in PerformPacket_SC_Heros_Dismount."""
+    for kind, base in SLOT_BASE.items():
+        if base <= minor < base + len(SLOTS[kind]):
+            return kind
+    return "medal"
+
+
+_inv_cache = {}
+
+
+def _inventory(since=None):
+    """_inventory_build(since), reused until a new message arrives (window.__nwn, the tap's
+    counter): bag(), equipment(), bag_held() and the plans call it many times a lap."""
+    tap = _get_tap()
+    n = None
+    if tap is not None:
+        try:
+            n = tap.eval("window.__nwn || 0")
+        except Exception:
+            n = None
+    import copy
+    key = (since, n, id(tap))
+    if n is not None and key in _inv_cache:
+        return copy.deepcopy(_inv_cache[key])      # callers may change what they get (accessories)
+    out = _inventory_build(since)
+    if n is not None:
+        _inv_cache.clear()
+        _inv_cache[key] = copy.deepcopy(out)
+    return out
+
+
+def _inventory_build(since=None):
+    """(bag, worn, login): the bag and every hero's worn items, replayed as the client keeps them
+    from the newest SC_Backpack_LoadBagResult and SC_Account_CharInfoNtf:
+    - SC_Backpack_SendThings: new stacks (bag 1 = the temporary bag), then every tab re-sorted;
+    - SC_Backpack_InventoryNtf: updates a bag stack in place, else a worn item, by uid. It never
+      adds a stack (TProcessorBackpack.ProcessorInventoryUpdateByBackpack);
+    - SC_Backpack_ReduceThings: stacks deleted;
+    - SC_Heros_Mount: the bag item takes the hero's slot for its minor type, and the piece there
+      goes back to the bag (it isn't in the message), then that tab is re-sorted with SortField;
+    - SC_Heros_Dismount: each listed slot's piece goes back to the bag, then the last one's tab is
+      re-sorted (none when the last slot was empty).
+    bag = {uid: item} in each tab's order, temporary stacks last (temporary=True); worn = {hero:
+    {uid: item}}; login = the SC_Account_CharInfoNtf. Parts whose login message is missing are None.
+    SC_Heros_OneKeySwap carries only an error code, so a swap leaves both stale until a login."""
+    info = latest("SC_Account_CharInfoNtf", since)
+    full = latest("SC_Backpack_LoadBagResult", since)
+    info = info if info and "hero_list" in info else None
+    full = full if full and "items" in full else None
+    if not info and not full:
+        return None, None, None
+    worn = {h["hero"]: {it["uid"]: it for it in h["items"]} for h in info["hero_list"]} if info else None
+    if info:
+        for h in _hero_list(info):          # an advanced form starts bare (its old id keeps the
+            worn.setdefault(h["hero"], {})  # snapshot's pieces for the dismounts replayed below)
+    stacks, temp, tabs = {}, {}, {}
+
+    def sort_tabs(kinds, copy=None):
+        for k in kinds:
+            if k in tabs:
+                tabs[k].sort(key=lambda u: _tab_key(stacks[u], k in TABS_SORTED_COPY if copy is None else copy))
+
+    def to_bag(it, kind):
+        stacks[it["uid"]] = it
+        tabs.setdefault(kind, []).append(it["uid"])
+
+    def drop(uid):
+        it = stacks.pop(uid, None)
+        if it is not None:
+            tabs[it["category"]].remove(uid)
+        temp.pop(uid, None)
+
+    def in_slot(hero, minor):
+        return next((it for it in (worn or {}).get(hero, {}).values()
+                     if items().get(it["template"], {}).get("minor") == minor), None)
+
+    if full:
+        for it in full["items"]:
+            to_bag(it, it["category"])
+        temp = {it["uid"]: dict(it, temporary=True) for it in full.get("temporary", [])}
+        sort_tabs(list(tabs))
+    on_bag = on_worn = False
+    bases = {"SC_Backpack_LoadBagResult", "SC_Account_CharInfoNtf"}
+    names_ = bases | {"SC_Backpack_InventoryNtf", "SC_Backpack_SendThings", "SC_Backpack_ReduceThings",
+                      "SC_Heros_Mount", "SC_Heros_Dismount"}
+    start = min(x["_t"] for x in (info, full) if x)
+    for t, name, d, _p in messages(start - 1, names_) or []:
+        d = d or {}
+        if name in bases:        # the replay starts at the snapshots themselves
+            on_bag |= bool(full) and name == "SC_Backpack_LoadBagResult" and abs(t - full["_t"]) < 1e-6
+            on_worn |= bool(info) and name == "SC_Account_CharInfoNtf" and abs(t - info["_t"]) < 1e-6
+        elif name == "SC_Backpack_SendThings" and on_bag:
+            for it in d.get("items", []):
+                if d.get("bag"):
+                    temp[it["uid"]] = dict(it, temporary=True)
+                else:
+                    to_bag(it, it["category"])
+            sort_tabs(list(tabs))
+        elif name == "SC_Backpack_ReduceThings" and on_bag:
+            for uid in d.get("uids", []):
+                drop(uid)
+        elif name == "SC_Backpack_InventoryNtf":
+            for it in d.get("items", []):
+                u = it["uid"]
+                if on_bag and (u in stacks or u in temp):
+                    if not it["quantity"]:
+                        drop(u)
+                    elif u in temp:
+                        temp[u] = dict(it, temporary=True)
+                    else:
+                        stacks[u] = it
+                elif on_worn:
+                    for g in worn.values():
+                        if u in g:
+                            g[u] = it
+        elif name == "SC_Heros_Mount" and d.get("error") == 0 and on_bag and d["uid"] in stacks:
+            item = stacks[d["uid"]]
+            kind = item["category"]
+            old = in_slot(d["hero"], items().get(item["template"], {}).get("minor"))
+            drop(item["uid"])
+            if old:
+                to_bag(old, kind)
+            sort_tabs([kind], copy=False)
+            if on_worn and d["hero"] in worn:
+                if old:
+                    worn[d["hero"]].pop(old["uid"], None)
+                worn[d["hero"]][item["uid"]] = item
+        elif name == "SC_Heros_Dismount" and d.get("error") == 0:
+            last = None
+            for code in d.get("slots", []):
+                kind, old = _slot_kind(code), in_slot(d["hero"], code)
+                last = kind if old else None
+                if old and on_worn and d["hero"] in worn:
+                    worn[d["hero"]].pop(old["uid"], None)
+                if old and on_bag:
+                    to_bag(old, kind)
+            if last and on_bag:
+                sort_tabs([last], copy=False)
+    out = None
+    if full:
+        out = {u: stacks[u] for tab in tabs.values() for u in tab}
+        out.update(temp)
+    return out, worn, info
+
+
+def bag(since=None):
+    """{uid: item} for the bag, each tab in the client's order (_inventory: the login bag with every
+    SendThings / InventoryNtf / ReduceThings / Heros_Mount / Heros_Dismount since). Worn gear isn't
+    in it (equipment()). Stacks in the temporary bag (bag full) come last, with temporary=True.
+    None without the tap or a bag message."""
+    return _inventory(since)[0]
+
+
+def bag_held(since=None):
+    """How many stacks the main bag holds: the server's capacity counts these, not the temporary
+    bag's. bag() lists both, so its length says 249 while the bag window says 211/211 (10-25).
+    None without the tap."""
+    b = bag(since)
+    return None if b is None else sum(1 for it in b.values() if not it.get("temporary"))
+
+
+POTENCY_GRID_PAGE = 10          # Potency Boost "Choose Consumables": 10 stacks a page
+
+
+def potency_grid(since=None):
+    """The Potency Boost window's "Choose Consumables" grid, in its order: every bag stack whose
+    item converts to potency EXP (TPropSwitch; data/potency.json "convertible"), normal items
+    first, then accessories, then materials (TProcessorNinJaPractice.godrelation over
+    Character.Appliances / Accessories / Materials), each tab in the client's order (bag()):
+    - normal and materials (TInventories.SortField): the item's sort index ascending, then the
+      stack's level descending, then template descending;
+    - accessories (SortFieldCopy): the stack's level descending, then the item's required level
+      descending, then template descending (10-23: the Mist set, all required Lv.60, runs from
+      Ring 14850028 down to Headwear 14850021). After an accessory mount or dismount the client
+      re-sorts that tab with SortField until the next SendThings or login; bag() follows that.
+    Worn accessories and the temporary bag aren't in it. Stacks that tie on every key (copies of
+    one item) come in no fixed order, so check the template, not the uid. Each: index, page
+    (0-based), slot (0-9), uid, template, name, quantity, exp (per item) and pill (True only for
+    the potency pills, the only stacks to feed). None without the tap or a bag message."""
+    stacks = bag(since)
+    if stacks is None:
+        return None
+    try:
+        with open(os.path.join(os.path.dirname(ITEMS_PATH), "potency.json"), encoding="utf-8") as f:
+            pot = json.load(f)
+    except (OSError, ValueError):
+        return None
+    conv, pills = pot.get("convertible", {}), pot.get("pills", {})
+    group = {"normal": 0, "accessory": 1, "material": 2}
+    cells = [it for it in stacks.values() if str(it["template"]) in conv and it["category"] in group
+             and not it.get("temporary")]
+    cells.sort(key=lambda it: group[it["category"]])     # stable: each tab keeps bag()'s order
+    return [dict(index=i, page=i // POTENCY_GRID_PAGE, slot=i % POTENCY_GRID_PAGE, uid=it["uid"],
+                 template=it["template"], name=it.get("name"), quantity=it["quantity"],
+                 exp=conv[str(it["template"])], pill=str(it["template"]) in pills)
+            for i, it in enumerate(cells)]
+
+
+def equipment(since=None):
+    """{hero id: {"name", "level", "position", "items": [worn item, by kind and slot]}} from the
+    newest login message (SC_Account_CharInfoNtf), with every change since then replayed
+    (_inventory): SC_Backpack_InventoryNtf by uid (jade inlay/removal, fortify, enchant...),
+    SC_Heros_Mount and SC_Heros_Dismount. None when the tap isn't live or no login is held. Worn
+    items: kind (equipment / treasure = S.Wpn / accessory / medal = badge), slot (0-based) and
+    slot_name, uid, template, name, level, gems (templates) and gem_names, holes (base + drilled)
+    and extra_holes."""
+    _bag, worn, info = _inventory(since)
+    if worn is None:
+        return None
+    names = _data_file("heroes.json", "heroes")
+    gear = {}
+    hl = _hero_list(info)
+    for h in hl:
+        gear[h["hero"]] = dict(name=info.get("name") if h is hl[0] else names.get(h["hero"]),
+                               level=h["level"], position=h["position"], items=worn.get(h["hero"], {}))
+    for g in gear.values():
+        g["items"] = sorted((_worn(it) for it in g["items"].values()),
+                            key=lambda w: (list(SLOT_BASE).index(w["kind"]) if w["kind"] in SLOT_BASE else 9, w["slot"]))
+    return gear
+
+
+def _mount(r):
+    """TProcessorHeros.PerformPacket_SC_Heros_Mount: [u16 error][u32 hero][u32 x2 uid of the bag
+    item now worn]. The piece it replaces isn't in the message: the client takes the hero's item
+    in the slot for the new item's minor type and puts it back in the bag (_inventory does too)."""
+    err = r.u16()
+    return {"error": err} if err else dict(error=0, hero=r.u32(), uid=(r.u32(), r.u32()))
+
+
+def _dismount(r):
+    """TProcessorHeros.PerformPacket_SC_Heros_Dismount: [u32 error][u32 hero][u16 n] x [u8 slot =
+    the worn item's minor type, 1-21 (SLOTS)]. Those slots' items go back to the bag; their uids
+    aren't in the message."""
+    err = r.u32()
+    return {"error": err} if err else dict(error=0, hero=r.u32(), slots=[r.u8() for _ in range(r.u16())])
+
+
+def _char_upgrade(r):
+    """TProcessorAccount.PacketPerform_SC_CharUpgradeNtf: heroes that levelled up, each
+    [u32 hero id][u32 level][u64 exp]. Any hero, not only the main one: the client reacts only
+    when the hero IsMain (TProcessorLobby.ProcessorAccountOnUserLevelUp). A ninja can't pass the
+    character's level, so "level" (the highest) is the character's level only when the main
+    hero is in the list; level_up() checks that."""
+    heroes = [dict(hero=r.u32(), level=r.u32(), exp=(r.u32() << 32) | r.u32()) for _ in range(r.u16())]
+    return dict(heroes=heroes, level=max((h["level"] for h in heroes), default=None))
+
+
+def _fight_value(r):
+    """TProcessorAccount.PacketPerform_SC_UserFightVauleRet (login, and whenever it changes):
+    [u64 PVE power][u64 PVP power][u32 n]. PVE is what the town avatar shows as Battle Points
+    (TWindowAvatar.UpdateCharacterFightingPower) and what the game's recommended powers (Trials'
+    RecommendForce...) compare with. A login sends it 3x as 0 first: 0 = not known yet."""
+    return dict(pve=(r.u32() << 32) | r.u32(), pvp=(r.u32() << 32) | r.u32(), n=r.u32())
+
+
+def _seven_king(r):
+    """TProcessorSevenKing.PacketPerform_SC_Enter_SevenKing (the Top Kages window opens):
+    [u16 CurBattleTimes][u32 CurProgressFlag = the next Kage stage to fight, a TSevenHeroArmy id
+    (live 10-22: 82000006 = the Mizukage, with Kirigakure Vanguard/Elite beaten)][u16 n x u8
+    per-Kage flags (1 = practised today)][u16 m x u32 Kage's Soul owned, by soul index]."""
+    out = dict(battles=r.u16(), progress=r.u32())
+    out["flags"] = [r.u8() for _ in range(r.u16())]
+    out["souls"] = [r.u32() for _ in range(r.u16())]
+    return out
+
+
+TRIALS = {15110001: "Genin's Trial", 15110002: "Akatsuki's Trial", 15110003: "Kage's Trial",
+          15110004: "Warlord's Trial", 15110005: "God's Trial", 15110006: "Samsara Trial",
+          15110007: "Mentor's Trial", 15110008: "Reanimation Trial", 15110009: "Trial of the Nine Tails"}
+
+
+def _world_map(r):
+    """SC_Enter_WorldMap (sent each time the world map is entered) -> TProcessorWorldMap with
+    TUnstreamizerNodal: [u32][i16 n] stage stars (i32 id, i8 stars), [i16 n] camps (i32 id, 3 i8),
+    [i16 n] trial campaigns (i32 id + TUnstreamizerCampaign: Diffculty, LayerIndex, EnemyIndex,
+    EnterCount, ResetCount). The Trials window shows "Challenged <EnterCount>/1"
+    (TCampChoose.UpdataUI), so entered = today's challenges of that trial."""
+    r.u32()
+    stages = {r.i32(): r.i8() for _ in range(r.i16())}
+    camps = [(r.i32(), r.i8(), r.i8(), r.i8()) for _ in range(r.i16())]
+    trials = []
+    for _ in range(r.i16()):
+        tid = r.i32()
+        trials.append(dict(id=tid, name=TRIALS.get(tid, f"#{tid}"), difficulty=r.i8(), layer=r.i8(),
+                           enemy=r.i8(), entered=r.i8(), resets=r.i8()))
+    # camp_stars: a trial mode (TSingle id, e.g. 15200011 Samsara simple) -> its best stars; the
+    # third byte (TUnstreamizerNodal: SetCampStarByID). A mode not cleared yet isn't listed, and
+    # Hard is selectable only once Normal has stars (TCampChoose.UpdataUI).
+    return dict(stages=len(stages), stars=sum(stages.values()), stage_stars=stages, camps=len(camps),
+                camp_stars={c[0]: c[3] for c in camps}, trials=trials)
+
+
+# ---- main / side quests (TProcessorQuest). At login the server sends SC_Task_AlreadyAcceptTaskRet
+# (the accepted quests with their counts), SC_Task_AlreadyFinishTaskRet (every quest handed in) and
+# then SC_Task_CompleteSendInfor (no payload read), after which the client sorts the quest table
+# (TTask, data/tasks.json) by state. Later changes: SC_Task_QuestActionRet (accept / hand in /
+# abandon). There is NO progress message: the client adds 1 to every accepted kill quest whose
+# stage is the one just cleared, on SC_LOBBY_Hurdle_Assessment (TProcessorBattleScene
+# .PacketPerform_SC_StarInfo -> OnCheckTask = TProcessorQuest.NotifyKillMonster(stage, 1)), and
+# the server keeps the same count (checked on the 10-22 recording: every login count = the
+# previous count + the clears in between). quests() does the same sums.
+QUEST_ACTIONS = {0: "accepted", 1: "handed in", 2: "abandoned"}   # CONST_QUEST.ACTIONID_*
+
+
+def _quests_accepted(r):
+    """PerformPacket_SC_AlreadyAcceptTask -> TUnstreamizerQuests: [u16 n] x [u32 quest][u16 count]
+    (the quest's CurrentfKillTime: stage clears so far; may pass the need, 10-22: 78/10)."""
+    return {"accepted": {q: c for q, c in ((r.u32(), r.u16()) for _ in range(r.u16()))}}
+
+
+def _quests_finished(r):
+    """PerformPacket_SC_AlreadyFinishTask -> TUnstreamizerFinishedQuests: [i16 n] x [i32 quest],
+    every main and side quest ever handed in (226 on 10-22)."""
+    return {"finished": [r.i32() for _ in range(r.i16())]}
+
+
+def _quest_action(r):
+    """PerformPacket_SC_QuestActionRet -> TUnstreamizerQuestAction: [u32 result][u32 quest]
+    [i8 action] (0 accepted, 1 handed in, 2 abandoned; the request CS_Task_QuestActionReq is
+    [i32 quest][i8 action]). A non-zero result is an error the client shows as text."""
+    err, quest, action = r.u32(), r.u32(), r.i8()
+    out = dict(quest=quest, action=QUEST_ACTIONS.get(action, action))
+    t = task(quest)
+    if t:
+        out["name"] = t["name"]
+    if err:
+        out.update(error=err, error_text=error_text(err))
+    return out
+
+
+def _hurdle_assessment(r):
+    """SC_LOBBY_Hurdle_Assessment (TProcessorBattleScene.PacketPerform_SC_StarInfo): a stage
+    cleared - [u32 error], then [u32 city][u32 stage][u8 stars]. Sent once per cleared stage, after
+    its last fight; the client then counts the stage toward accepted quests (see above)."""
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    return dict(city=r.u32(), stage=r.u32(), stars=r.u8())
+
+
+TASKS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "tasks.json")
+_tasks = None
+
+
+def tasks():
+    """{quest id: game data} for every main/side quest, from data/tasks.json ({} until generated
+    with `statehook.py tasks`)."""
+    global _tasks
+    if _tasks is None:
+        try:
+            with open(TASKS_PATH, encoding="utf-8") as f:
+                _tasks = {int(k): v for k, v in json.load(f).items()}
+        except (OSError, ValueError):
+            _tasks = {}
+    return _tasks
+
+
+def task(tid):
+    """Game data for a main/side quest (TTask): name, kind ("main" / "side"), stage (the story
+    stage to clear, TTask Complete.campId), need (clears), level (TTask Accept), pre (the main
+    quest that must be handed in first), silver / exp / items rewards, npc ids. None if unknown."""
+    return tasks().get(int(tid))
+
+
+def task_table(raw):
+    """{id: info} for TTask (main / side quests) from the database file (compressed or not).
+    Records (little endian, after a u32 id; TTask.ReadDataByStream): Type, EventType, Point,
+    Rewards (JSON), Cancel, Name, PreTaskId, Accept, TransLevel, AutoAccept, Instant, Complete
+    (JSON: task[0].campId / value), Content (JSON: task[0].init), Plot, Description, GuideBefor,
+    Guide, GuideEnd, TalkBefor, TalkEnd, StartNpcId, FinishNpcId."""
+    import zlib
+    d = zlib.decompress(raw) if raw[:1] == b"\x78" else raw
+    first = struct.pack("<I", 16100001)               # the first main quest, "Stolen Scroll"
+    i = d.find(first)
+    while i != -1:
+        n = struct.unpack_from("<I", d, i - 4)[0]
+        if 0 < n < 5000:
+            try:
+                return _task_rows(d, i, n)
+            except (struct.error, UnicodeDecodeError, ValueError, KeyError):
+                pass
+        i = d.find(first, i + 1)
+    raise ValueError("TTask table not found")
+
+
+_npc_names = {}
+
+
+def _npc_name(d, nid):
+    """An NPC's name from the database (TNPC records start [u32 id][u32 length][name], e.g.
+    22200007 "Gaara"), or None."""
+    if nid not in _npc_names:
+        _npc_names[nid] = None
+        i = d.find(struct.pack("<I", nid)) if nid else -1
+        while i != -1:
+            k = struct.unpack_from("<I", d, i + 4)[0] if i + 8 <= len(d) else 0
+            if 0 < k < 40:
+                try:
+                    s = d[i + 8:i + 8 + k].decode("utf-8")
+                    if s.isprintable() and any(ch.isalpha() for ch in s):
+                        _npc_names[nid] = s
+                        break
+                except UnicodeDecodeError:
+                    pass
+            i = d.find(struct.pack("<I", nid), i + 1)
+    return _npc_names[nid]
+
+
+def _task_rows(d, p, n):
+    def u32():
+        nonlocal p
+        p += 4
+        return struct.unpack_from("<I", d, p - 4)[0]
+
+    def text():
+        nonlocal p
+        k = u32()
+        if k > 20000:
+            raise ValueError("not a string")
+        p += k
+        return d[p - k:p].decode("utf-8")
+    out = {}
+    for _ in range(n):
+        tid, typ, event, point, rewards, cancel, name = u32(), u32(), u32(), u32(), text(), u32(), text()
+        pre, accept, _trans, auto, instant = u32(), u32(), u32(), u32(), u32()
+        complete, content = text(), text()
+        for _s in range(7):                            # plot, description, guides, talks
+            text()
+        start_npc, finish_npc = u32(), u32()
+        goal = (json.loads(complete or "{}").get("task") or [{}])[0]
+        init = (json.loads(content or "{}").get("task") or [{}])[0]
+        row = dict(name=name.strip(), kind={1: "main", 2: "side"}.get(typ, typ), event=event,
+                   stage=goal.get("campId", 0), need=goal.get("value", 0), init=init.get("init", 0),
+                   level=accept, pre=pre, city=point, auto=bool(auto), instant=bool(instant),
+                   cancel=bool(cancel), start_npc=start_npc, finish_npc=finish_npc)
+        row["start_npc_name"], row["finish_npc_name"] = _npc_name(d, start_npc), _npc_name(d, finish_npc)
+        for rw in json.loads(rewards or "{}").get("rewards", []):   # type 0: silver/gold/coupons
+            key = {(0, 0): "silver", (0, 1): "gold", (0, 2): "coupons", (2, 0): "exp"}.get((rw.get("type"), rw.get("code")))
+            if key:
+                row[key] = row.get(key, 0) + rw.get("amount", 0)
+            else:
+                row.setdefault("items", []).append([rw.get("type"), rw.get("code"), rw.get("amount")])
+        out[tid] = row
+    return out
+
+
+QUEST_MESSAGES = ("SC_Task_QuestActionRet", "SC_LOBBY_Hurdle_Assessment")
+
+
+def _quest_messages(after):
+    """messages(after, QUEST_MESSAGES), filtered in the page: quests() runs every bot lap, and a
+    game load's queue holds thousands of messages (the unfiltered call copies them all over CDP)."""
+    tap = _get_tap()
+    ids = [p for p in (_pid(n) for n in QUEST_MESSAGES) if p]
+    if tap is None or not ids:
+        return messages(after, set(QUEST_MESSAGES))
+    try:
+        q = tap.eval(f"(window.__nwq || []).filter(e => e[1] >= {int(after * 1000)} && ("
+                     + " || ".join(f"e[2] == {i}" for i in ids) + "))") or []
+    except Exception:
+        return None
+    out = []
+    for n, t, i, d in q:
+        name, payload = tap.names.get(i, hex(i)), base64.b64decode(d)
+        try:
+            dec = decode(name, payload)
+        except struct.error:
+            dec = None
+        out.append((t / 1000, name, dec, payload))
+    return out
+
+
+def quests(level=None):
+    """The main and side quests as the server has them, or None (tap not live, or no login quest
+    info in this game load). Built like the client does (TProcessorQuest): the login lists, then
+    every accept / hand-in / abandon since, and +1 per clear of an accepted quest's stage.
+
+    {"level", "accepted": [quest], "completable": [quest], "available": [quest],
+     "next_main": quest or None (the next main quest, waiting for its level), "finished": n,
+     "since": login time, "changed": time of the newest message that changed the quest state}
+    A quest: {"id", "name", "kind" (main/side), "stage", "need", "progress", "level", "silver", "exp"}.
+
+    Available = what the tracker's "Available" tab lists and the server accepts: the first main
+    quest not done whose previous main quest is handed in and whose level is reached
+    (SeleteMainQuestCanAccept); side quests in id order while their main quest is handed in
+    (SelectSubQuestCanAccept stops at the first one that isn't), within the level."""
+    acc, fin = latest("SC_Task_AlreadyAcceptTaskRet"), latest("SC_Task_AlreadyFinishTaskRet")
+    if fin and "finished" in fin and not acc:
+        # the server leaves the accepted list out when nothing is accepted (none since 11-19: every
+        # game load then had no quest state, and fights' first lap after each bot start took the
+        # old tracker look and stopped on 'no-stage-picker', 50 times): the finished list alone
+        acc = {"accepted": {}, "_t": fin["_t"]}
+    if not acc or not fin or "accepted" not in acc or "finished" not in fin:
+        return None
+    since = min(acc["_t"], fin["_t"])
+    if level is None:                             # login level, or a later level-up of the main hero
+        info = latest("SC_Account_CharInfoNtf") or {}
+        up = latest("SC_Account_CharUpgradeNtf", info.get("_t", since)) or {}
+        main = [h["level"] for h in up.get("heroes", []) if h["hero"] == info.get("hero")]
+        level = max([info.get("level") or 0] + main) or None
+    accepted = {q: dict(progress=c, since=acc["_t"]) for q, c in acc["accepted"].items()}
+    finished = set(fin["finished"])
+    changed = acc["_t"]
+    for t, name, d, _p in _quest_messages(since - 1) or []:
+        if not d or d.get("error"):
+            continue
+        if name == "SC_Task_QuestActionRet":
+            q, info = d["quest"], task(d["quest"]) or {}
+            if d["action"] == "accepted":
+                accepted[q] = dict(progress=info.get("init", 0), since=t)
+            elif d["action"] == "handed in":
+                accepted.pop(q, None)
+                finished.add(q)
+            elif d["action"] == "abandoned":
+                accepted.pop(q, None)
+            changed = t
+        else:
+            for q, a in accepted.items():
+                info = task(q) or {}
+                if t >= a["since"] and info.get("stage") == d["stage"] and info.get("event") == 2:
+                    before = a["progress"] >= info.get("need", 0)
+                    a["progress"] += 1
+                    if not before and a["progress"] >= info.get("need", 0):
+                        changed = t                     # this clear made it completable
+
+    def entry(q, progress=None):
+        info = task(q) or {}
+        e = dict(id=q, name=info.get("name", f"#{q}"), kind=info.get("kind"), stage=info.get("stage"),
+                 need=info.get("need"), level=info.get("level"), silver=info.get("silver", 0),
+                 exp=info.get("exp", 0))
+        if progress is not None:
+            e["progress"] = progress
+        return e
+    acc_list = [entry(q, a["progress"]) for q, a in sorted(accepted.items())]
+    done = [e for e in acc_list if (task(e["id"]) or {}).get("event") == 1 or e["progress"] >= (e["need"] or 0)]
+    table = tasks()
+    avail, next_main = [], None
+    mains = sorted(q for q, v in table.items() if v["kind"] == "main" and q not in finished and q not in accepted)
+    if mains:
+        q = mains[0]
+        info = table[q]
+        if not info["pre"] or info["pre"] in finished:
+            if level and info["level"] <= level:
+                avail.append(entry(q))
+            elif not any(table.get(a, {}).get("kind") == "main" for a in accepted):
+                next_main = entry(q)
+    for q in sorted(q for q, v in table.items() if v["kind"] == "side"):
+        if q in finished or q in accepted:
+            continue
+        info = table[q]
+        if info["pre"] not in finished:
+            break
+        if level and info["level"] <= level:
+            avail.append(entry(q))
+    return dict(level=level, accepted=acc_list, completable=done, available=avail, next_main=next_main,
+                finished=len(finished), since=since, changed=changed)
+
+
+def _wansheng2(r):
+    """Five Kages' state (TUnstreamizerWanSheng2.UnstreamizationPerform, after [u32 activity 77]
+    [u32 error]): begin/end, description ids, then the numbers, the consumption and top-up boxes,
+    the 5 Sweets (attack icons: Price in Energy Scrolls, Status 1 = can use) and the 5 Kages
+    (Count = kill boxes to claim, Max, Min)."""
+    r.u32()
+    err = r.i32()
+    if err:
+        return _error_or(err)
+    out = dict(begin=r.u32(), end=r.u32())
+    for _ in range(r.i16()):
+        _str(r)
+    names = ("spirit", "rank_point", "my_rank", "scrolls", "scroll_price", "ten_price", "boss", "max_hp", "hp",
+             "eggs_left", "egg_price", "silver_refresh", "gold_refresh", "topped_up", "consumed")
+    out.update({k: r.u32() for k in names})
+    r.i32(), r.i32()                                    # the consumption box: count, price
+    for _ in range(r.u16()):                            # top-up boxes: status, price, items
+        r.i32(), r.i32()
+        for _ in range(r.u16()):
+            r.u32(), r.u32(), r.u32()
+    out["sweets"] = [dict(price=r.u32(), status=r.i32()) for _ in range(r.u16())]
+    out["bosses"] = [dict(count=r.i32(), max=r.i32(), min=r.i32()) for _ in range(r.u16())]
+    return out
+
+
+def _str(r):
+    """TUtilityString.FetchUTF: u32 length + UTF-8 bytes (readUTFBytes)."""
+    n = r.u32()
+    s = r.b[r.p:r.p + n].decode("utf-8", "replace")
+    r.p += n
+    return s
+
+
+DECODERS = {
+    "SC_Arena_Update": _arena_update,
+    "SC_FightingShow_ALLFightRankRet": _fight_rank,
+    "SC_Friend_InquiryFriendIDRet": _friend_inquiry,
+    "SC_Christmas2_2016_LoadInfoRet": _xmas2,
+    "SC_Christmas3_2016_LoadInfoRet": _xmas3,
+    "SC_CrossServerWar_EliteRecRet": _elite_record,
+    # PerformPacket_SC_EliteFightRet: [u32 error]; on 0 the battle report follows (read by the
+    # battle code) and then the result. 282 = "Challenge Cooldown" (pressed too soon after a fight).
+    "SC_CrossServerWar_EliteFightRet": lambda r: _error_or(r.u32(), started=True),
+    "S2C_Eight_Inner_Gates_Mission": _eight_gates,
+    "SC_FateRoulette_LoadInfoRet": _fate_roulette,
+    "SC_CrossServerWar_EliteTargetChartRet": _elite_chart,
+    "SC_TongLingAnimal_Back": _spirit_beasts,
+    "SC_Account_CharBaseInfoUpdate": _char_base_info,
+    "SC_Account_CharUpgradeNtf": _char_upgrade,
+    "SC_Account_CharInfoNtf": _char_info,
+    "SC_Account_UserFightVauleRet": _fight_value,
+    "SC_Enter_SevenKing": _seven_king,
+    "SC_Enter_WorldMap": _world_map,
+    "SC_Backpack_LoadBagResult": _bag,
+    "SC_DailyTask_InfoRet": _daily_task_info,
+    "SC_DailyTask_TaskRet": _daily_task_ret,
+    # PerformPacket_SC_DailyTask_FinishCountRet: the accepted quest's new progress (the "have")
+    "SC_DailyTask_FinishCountRet": lambda r: {"progress": r.i8()},
+    "SC_DailyTask_FreshRet": _daily_task_fresh,
+    "SC_DailyTask_RewardRet": _daily_task_reward,
+    "SC_DailyTask_TargetTaskFreshRet": lambda r: {"targets": _targets(r)},
+    # TProcessorArena.PacketPerform_SC_ColdTime: when the next fight is allowed (Unix seconds;
+    # the game shows it minus STimingCore.GetServerTick())
+    "SC_Arena_ColdTime_Ret": lambda r: {"cooldown_until": r.u32()},
+    "SC_LeadLevelGifts_Info": _lead_level_gifts,
+    "SC_SmithyStrengthenResponse": _smithy_strengthen,
+    # Lost Tower (TProcessorTower; docs/speed-trials-towers.md): lives ("Left HP"), free explores,
+    # HP bought, then each tower's index and current stage id (10001001 + (index-1)*1000 + stage-1)
+    "SC_Tower_LoadInfo_Ret": lambda r: dict(hp=r.u32(), free_explores=r.u32(), hp_bought=r.u32(),
+                                            towers={r.u32(): r.u32() for _ in range(r.i16())}),
+    "SC_Tower_Challenge_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        is_win=r.u32(), index=r.u32(), tower_id=r.u32(), hp=r.u32(), free_explores=r.u32()))(r.u32()),
+    # TProcessorLobby.PacketPerform_SC_Enter_Hurdle: [u32 err][i32 city][i32 stage][i8 layer][i8 enemy]
+    # (docs/speed-fights.md; 10-22 always 0, 15100010, <stage>, 0, 0)
+    "SC_Enter_Hurdle": lambda r: (lambda e: _error_or(e) if e else dict(city=r.i32(), stage=r.i32(), layer=r.i8(),
+                                                                       enemy=r.i8()))(r.u32()),
+    # TProcessorGroupBattle.PerformPacket_SC_BatttleResult_Ret (Ninja Crusade): [i8 WinType, 0 = won,
+    # 1 = lost][i16 n rewards]... (docs/speed-trials-towers.md; 10-23 losses read 01 0000)
+    "SC_GroupBattlt_BatttleResult_Ret": lambda r: {"win_type": r.i8(), "rewards": r.i16()},
+    "SC_PetInfoResponse": _pet_info,
+    # TProcessorPet.PerformPacket_SC_PetTrainResponse (the Summon window's Boost): [u32 error]
+    # [u32 pet][u32 EXP now][u8 small crits][u8 big crits]...
+    "SC_PetTrainResponse": lambda r: (lambda e: _error_or(e) if e else dict(
+        pet=r.u32(), exp=r.u32(), small_crit=r.u8(), big_crit=r.u8()))(r.u32()),
+    "SC_BigDipper_StartsInfoRet": _chakra_stars,
+    "SC_BigDipper_UpgradeStartsInfoRet": _chakra_practice,
+    "SC_GeneralStar_PointRet": _sability_point,
+    "SC_LOBBY_WorldMap_AutoBattleInfo": _stage_autoplay,
+    "SC_ActivityA_LoadInfoRet": _task_event,
+    "SC_Dark_Bright_Get_Info": _kaguya_info,
+    "SC_NinJaPractice_ExpRet_Ret": _potency_ret,
+    # TProcessorTacticalDeployment.PerformPacket_SC_TD_ChangePositionRet (formation change):
+    # [u8 result, 0 = done][u32 hero][u8 new position, 0 = taken off]; a hero already in that
+    # slot moves to the mover's old position (roster() applies this).
+    "SC_TacticalDeploymentChangePositonRet": lambda r: (
+        {"result": r.u8()} if r.b[0] else dict(result=r.u8(), hero=r.u32(), position=r.u8())),
+    "SC_ConsumeVip_InfoRet": _svip_info,
+    # TProcessorBackpack.PerformPacket_SC_InventoryNtf: changed items, matched by uid against the
+    # bag and then every hero's worn equipment / S.Wpns / accessories / badges (equipment()).
+    "SC_Backpack_InventoryNtf": lambda r: {"items": [_item(r) for _ in range(r.u16())]},
+    # TProcessorBackpack (checked 10-22 by the hook session): [u8 bag: 0 main, 1 temporary (bag
+    # full)][u16 n] x bag item. Only new stacks, with their total (the client never merges by uid);
+    # a top-up of an existing stack comes as InventoryNtf with the new total.
+    "SC_Backpack_SendThings": lambda r: (lambda b: {"bag": b, "items": [_item(r) for _ in range(r.u16())]})(r.u8()),
+    # [u8 bag][u16 n] x [u32 uid hi][u32 uid lo]: those stacks are gone (no quantity; partial use
+    # is an InventoryNtf with what remains, the last unit a ReduceThings).
+    # TProcessorBackpack.PerformPacket_SC_SellItem / _SC_DepotToBag: [u32 error] (0 = done); the
+    # stacks themselves move by ReduceThings / SendThings / InventoryNtf
+    "SC_Backpack_SellItem": lambda r: {"error": r.u32()},
+    # TProcessorSmithy.PerformPacket_SC_Equip_Make / _SC_SmithyInheritResponse: [u32 result], 0 = done
+    # (1 = "failure" shows nothing in the client; 6 bag full, 13 silver, 16 gold/coupons, 18 materials)
+    "SC_Equip_Make": lambda r: {"result": r.u32()},
+    # Sakura's Q&A (TProcessorNarutoHelper): [u32 error][u32 question level][u32 a question waiting]
+    "SC_NarutoHelper_Progress_Ret": lambda r: dict(error=r.u32(), level=r.u32(), waiting=r.u32()),
+    # TProcessorSmithy.PerformPacket_SC_Enchant: [u32 result] 0 done, 1 failed (level kept), else an error
+    "SC_SmithyEnchant": lambda r: {"result": r.u32()},
+    # TProcessorWorldMatch.PerformPacket_SC_Buy: [i32 error] (0 = bought; the goods move by bag messages)
+    "SC_WorldMatch_Buy": lambda r: {"error": r.i32()},
+    # Senjutsu (Mount Myoboku, TMagicData; docs/attention-rings.md): the window's open message,
+    # [i16 n] x [u32 id][u32][u32] energies, then [u32 silver trainings used today] (5 a day)
+    "SC_Magic_InitEnergyRet": lambda r: (lambda n: dict(
+        energies=[(r.u32(), r.u32(), r.u32()) for _ in range(n)], silver_used=r.u32()))(r.i16()),
+    "SC_Magic_InitStageRet": lambda r: {"stage": r.u32()},
+    # a Senjutsu training's reply: [u32 error][u32 type] (1 = Silver Training; 10-25 live: five
+    # error-0 replies, then 289 once the 5 a day were used), the rest unmapped
+    "SC_Magic_LevelupRet": lambda r: dict(error=r.u32(), type=r.u32()),
+    "SC_KingWar_Buy_Ret": lambda r: {"error": r.i32()},
+    # Proof Redeem (TProcessorNewProofChange): [u32 error], 0 = converted (the proofs move by bag messages)
+    "SC_TreasureMap_NewProof": lambda r: {"error": r.u32()},
+    "SC_SmithyInheritResponse": lambda r: {"result": r.u32()},
+    "SC_Backpack_DepotToBag": lambda r: {"error": r.u32()},
+    # TProcessorBackpack.PerformPacket_SC_UseAppliance: [u32 error], then (error 0) [u32 template]
+    # [i16 n] x [i16 type][u32 template][u32 quantity] = what the use gave
+    "SC_Backpack_UseAppliance": lambda r: (lambda e: {"error": e} if e else dict(
+        error=0, template=r.u32(), got=[(r.i16(), r.u32(), r.u32()) for _ in range(r.i16())]))(r.u32()),
+    "SC_Backpack_ReduceThings": lambda r: (lambda b: {"bag": b, "uids": [(r.u32(), r.u32()) for _ in range(r.u16())]})(r.u8()),
+    # TProcessorJade replies: only a result byte (0 = done); the changed items follow in
+    # SC_Backpack_InventoryNtf. Requests (TProcessorJade.PacketPerform_C2S_*):
+    #   CS_JadeEquipMount [u32 hero, 0 = bag][u32 x2 gear uid][u32 x2 jade uid]
+    #   CS_JadeEquipUnMount [u32 hero][u32 x2 gear uid][u8 hole]
+    #   CS_OneKeyJadeEquipUnMount [u32 hero][u32 x2 gear uid]
+    #   CS_JadeCombine [u8][u32 x2 jade uid][u16 count][u8]; CS_OneKeyJadeHeCheng [u8][u8]
+    "SC_Heros_Mount": _mount,
+    # a base-activity box draw (Weapon Guide's Treasure House...): [u32 activity][i32 error] then the items
+    "SC_BaseActivity_BuyBoxRet": lambda r: (r.u32(), _error_or(r.i32(), done=True))[1],
+    # Five Kages (modules/fivekages.py): its state, and the reply to any of its actions
+    "SC_WanSheng2_LoadInfoRet": _wansheng2,
+    "SC_AllActivity_Ret": lambda r: (r.u32(), _error_or(r.i32(), done=True))[1],     # [u32 activity][i32 error]
+    # TProcessorTalisman.PacketPerform_SC_TalismanUpgradeResponse: [u8 result] (0 = "Upgraded!")
+    "SC_TalismanUpgradeResponse": lambda r: {"result": r.u8()},
+    "SC_Heros_Dismount": _dismount,
+    "SC_JadeEquipMount": lambda r: {"result": r.u8()},
+    "SC_JadeEquipUnMount": lambda r: {"result": r.u8()},
+    "SC_JadeCombine": lambda r: {"result": r.u8()},
+    "SC_OneKeyJadeHeCheng": lambda r: {"result": r.u8()},
+    "SC_OneKeyJadeEquipUnMount": lambda r: {},
+    # TProcessorSmithy.PerformPacket_SC_PunchHole (drill a gem hole): [u32 result]
+    "SC_SmithyPunchHole": lambda r: _error_or(r.u32(), done=True),
+    # main / side quests (quests() puts them together)
+    "SC_Task_AlreadyAcceptTaskRet": _quests_accepted,
+    "SC_Task_AlreadyFinishTaskRet": _quests_finished,
+    "SC_Task_CompleteSendInfor": lambda r: {},     # end of the login quest info (nothing read)
+    "SC_Task_QuestActionRet": _quest_action,
+    "SC_LOBBY_Hurdle_Assessment": _hurdle_assessment,
+}
+
+
+# ---- "ready?" from server state (docs/speed-polling.md, 2026-10-23): the messages modules used to
+# open windows for. Layouts checked against the 10-22 recording by the research agent.
+def _tree(r):
+    """SC_Organization_ShowRet -> TUnstreamizerOrganization.UnstreamizationPerformTreasureTree."""
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    water = [dict(member=(r.u32(), r.u32()), next_water=r.u32()) for _ in range(r.i16())]
+    fruits = [dict(fruit=r.u32(), level=r.u32(), mature=r.u32(), evolve=r.u32()) for _ in range(r.i16())]
+    out = dict(water=water, fruits=fruits, guild_fruit_mature=r.u32(), guild_fruit_picks=r.u32(),
+               picks_left=r.u32(), waters_left=r.u32(), injects_left=r.u32(), guild_fruit_update=r.u32(),
+               tree_exp=r.u32(), inject_rest=r.u32())
+    out["online"] = [(r.u32(), r.u32()) for _ in range(r.i16())]
+    for _ in range(r.i16()):                       # the tree log (TOperatingShowInfo), skipped
+        r.u32(); r.u32(); _str(r)
+        for _k in range(7):
+            r.u32()
+    out.update(inject_cd=r.u32(), picked_guild_fruit=r.u32())
+    return out
+
+def _fruit_pick(r):     # SC_Organization_PickUserFruitRet
+    err = r.u32()
+    return _error_or(err) if err else dict(index=r.u32(), fruit=r.u32(), mature=r.u32())
+
+def _tree_inject(r):    # SC_Organization_AddExpRet
+    err = r.u32()
+    return _error_or(err) if err else dict(tree_exp=r.u32(), inject_cd=r.u32())
+
+def _mentorship(r):     # SC_Mentorship_LoadBaseDataRet (no error field)
+    out = dict(identity=r.u8(), arrests=r.u32(), rescues=r.u32(), exp_today=r.u32(),
+               interactions=r.u32(), sos=r.u32(), resists=r.u32(), master=(r.u32(), r.u32()),
+               master_name=_str(r), master_level=r.u32(), master_hero=r.u32(), master_guild=_str(r),
+               interact_cd=r.u32())
+    out["slaves"] = [dict(uid=(r.u32(), r.u32()), name=_str(r), level=r.u32(), hero=r.u32(),
+                          guild=_str(r), interact_cd=r.u32(), work_start=r.u32(), draw_time=r.u32(),
+                          exp=r.u32()) for _ in range(r.i16())]
+    out["work_start"] = r.u32()
+    return out
+
+
+def _wing_load_info(r):
+    """SC_Wing_LoadInfoRet (TUnstreamizerWing)."""
+    err = r.i32()
+    if err:
+        return _error_or(err)
+    out = dict(error=0, wing_id=r.u32(), cur_exp=r.u32(), transform_id=r.u32(), transform_time=r.u32())
+    modes = []
+    for _ in range(r.u16()):
+        modes.append(dict(count=r.u32(), exp=r.u32(), price=r.u32(), small_crit=r.u32(), big_crit=r.u32()))
+    out["modes"] = modes
+    if modes:
+        out["coin_count"], out["coin_exp"], out["coin_price"] = modes[0]["count"], modes[0]["exp"], modes[0]["price"]
+    out["colorful_feather"] = r.u32()
+    out["stone"] = r.u32()
+    out["campaigns"] = [dict(id=r.u32(), cur_stage=r.u32(), history_stage=r.u32(), resets=r.u32())
+                        for _ in range(r.u16())]
+    return out
+
+
+def _wing_common(r):
+    """SC_Wing_CommonRet (TProcessorWing.ProcessorOnCommonRet)."""
+    err = r.i32()
+    if err:
+        return _error_or(err)
+    op = r.u32()
+    n = r.i16()
+    out = dict(error=0, op=op, n=n)
+    if op in (1, 2) and n >= 11:
+        out.update(crit_type=r.u32(), exp_gained=r.u32(), cur_exp=r.u32(), wing_id=r.u32(),
+                   price=r.u32(), count_left=r.u32(), exp_per=r.u32(),
+                   small_crits=r.u32(), big_crits=r.u32(),
+                   colorful_feather=r.u32(), stone=r.u32())
+    elif op == 7:
+        if len(r.b) - r.p >= 8:
+            out.update(colorful_feather=r.u32(), stone=r.u32())
+        if len(r.b) - r.p >= 4:
+            out["tail_hex"] = r.b[r.p:min(len(r.b), r.p + 24)].hex()
+    elif op == 8:
+        out["extra"] = r.u32()
+        out["cur_stage"] = r.u32()
+        cnt = r.i32()
+        items = []
+        for _ in range(max(0, cnt)):
+            items.append((r.u32(), r.u32(), r.u32()))
+        out["items"] = items
+        if len(r.b) - r.p >= 8:
+            out.update(colorful_feather=r.u32(), stone=r.u32())
+    return out
+
+
+def _illustrated_load_info(r):
+    """SC_Illustrated_LoadInfoRet (TProcessorIllustrated.ProcessorOnLoadInfoRet)."""
+    err = r.i32()
+    if err:
+        return _error_or(err)
+    out = dict(error=0, chapter_count=r.u32(), exp=r.u32(),
+               chapter_upgrades=r.u32(), gold_upgrades=r.u32())
+    entries = []
+    for _ in range(r.u16()):
+        eid = r.u32()
+        parts = [r.u32() for _ in range(r.u16())]
+        entries.append(dict(id=eid, parts=parts))
+    out["entries"] = entries
+    return out
+
+
+def _beast_put_take(r):
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    extra = r.u32() if len(r.b) - r.p >= 4 else 0
+    return dict(error=0, extra=extra)
+
+
+DECODERS.update({
+    "SC_TongLingZhenXingPut_Back": _beast_put_take,
+    "SC_TongLingZhenXingTake_Back": _beast_put_take,
+    "Jade_SC_Load_User_Ret": lambda r: dict(cur_exp=r.i32(), cur_level=r.i32(), cur_use_count=r.i32()),
+    "Jade_SC_Level_Up_Ret": lambda r: (lambda e: _error_or(e) if e else dict(error=0, cur_exp=r.i32(), cur_use_count=r.i32()))(r.i32()),
+    "Jade_SC_Active_Ret": lambda r: (lambda e: _error_or(e) if e else dict(error=0, cur_exp=r.i32(), cur_level=r.i32()))(r.i32()),
+    "SC_Wing_LoadInfoRet": _wing_load_info,
+    "SC_Wing_CommonRet": _wing_common,
+    "SC_Illustrated_LoadInfoRet": _illustrated_load_info,
+    "SC_Illustrated_UpgradeRet": lambda r: (lambda e: _error_or(e) if e else dict(error=0))(r.i32()),
+    "SC_Illustrated_ExchangeRet": lambda r: (lambda e: _error_or(e) if e else dict(error=0))(r.i32()),
+    "S2C_Awaken_Exchange_Idolum_Info": lambda r: _error_or(r.u32(), error=0),
+    "SC_Organization_ShowRet": _tree,
+    "SC_Organization_PickUserFruitRet": _fruit_pick,
+    "SC_Organization_AddExpRet": _tree_inject,
+    "SC_Mentorship_LoadBaseDataRet": _mentorship,
+    # SalaryState = (byte == 0): 0 = claimable (0xFF all 10-22 afternoon, 0x00 at the 10-23 00:02 login)
+    "SC_MilitaryRank_MilitaryRankInfoRet": lambda r: dict(rank=r.u32(), credit=r.u32(), salary_ready=r.i8() == 0),
+    "SC_MilitaryRank_ReceiveSalaryRet": lambda r: dict(result=r.i8()),
+    # a promotion's reply (11-24 12:03 live: 00 | 0263e0b4 = rank 40100020): [u8 result][u32 new rank] ...
+    "SC_MilitaryRank_UpgradeRet": lambda r: dict(result=r.u8(), rank=r.u32()),
+    "SC_Enter_Arena": _arena_update,                       # same layout as SC_Arena_Update
+    "SC_Arena_GetReward_Ret": lambda r: _error_or(r.u32(), done=True),
+    "SC_CrossServerWar_EntrantStatus": lambda r: dict(today_is_join=r.u8()),
+    # Guild Vault (TProcessorOrganization.PerformPacket_SC_Organization_LoadGulidDepotRet, sent when
+    # the Vault tab opens; the reply to an assignment lists what went): [u32 error][i16 n] x
+    # [u32 uid hi][u32 uid lo][u32 template][u32 quantity]
+    "SC_Organization_LoadGulidDepotRet": lambda r: (lambda e: _error_or(e) if e else dict(items=[
+        dict(uid=(r.u32(), r.u32()), template=r.u32(), quantity=r.u32()) for _ in range(r.i16())]))(r.u32()),
+    "SC_Organization_AssignGulidDepotRet": lambda r: (lambda e: _error_or(e) if e else dict(items=[
+        dict(uid=(r.u32(), r.u32()), template=r.u32(), quantity=r.u32()) for _ in range(r.i16())]))(r.u32()),
+    # TProcessorCrossServerWar.PacketPerform_SC_EliteApplyRet (the Join button): [u32 error], 0 = in
+    "SC_CrossServerWar_EliteApplyRet": lambda r: _error_or(r.u32(), applied=True),
+    # TProcessorCrossServerWar.PacketPerform_SC_EliteToastRet (Plum Wine toast): [u32 error], 0 = ok
+    "SC_CrossServerWar_EliteToastRet": lambda r: _error_or(r.u32(), toasted=True),
+    "SC_CrossServerWar_SeasonStatusRet": lambda r: dict(status=r.u32(), start=r.u32(), end=r.u32(),
+                                                        next_start=r.u32(), battle=r.u32()),
+    "SC_TopTeam_Left_Btl_Cnt_Ret": lambda r: (lambda e: _error_or(e) if e else dict(rest=r.u32()))(r.u32()),
+    "SC_TopTeam_Sys_Open_Ret": lambda r: dict(status=r.u32()),     # 2 opened, 3 closed, 1/4 window, 0 no
+    "S2C_World_Tree_Get_Info": lambda r: dict(online=r.u32(), offline=r.u32(), server_time=r.u32(),
+        bonus_end=r.u32(), begin=r.u32(), x=r.u32(), props=r.u32(), tree_exp=r.u32(), tree_level=r.u32(),
+        watering=r.u32(), rain=r.u32(), state=r.u32()),
+    "SC_Organization_ChangeActivityRet": lambda r: dict(type=r.i8(), status=r.i8()),
+    "SC_Organization_ActivityStatusRet": lambda r: dict(status={t: r.i8() for t in (2, 4, 5, 6, 7, 8, 9)}),
+    # TUnstreamizerRamen.UnstreamizationPerform: our shop, then UnstreamizationFriendRamen: [u16 n] x
+    # ([u32 uid hi][u32 uid lo][u32 sends][u32 level][u32 exp]) = the friend panel's shops
+    "SC_Ramen_QueryInfoRet": lambda r: (lambda e: _error_or(e) if e else dict(level=r.u32(), exp=r.u32(),
+        sends=r.u32(), bowls=r.u32(), send_cd=r.u32(), friends=[dict(uid=(r.u32(), r.u32()), sends=r.u32(),
+        level=r.u32(), exp=r.u32()) for _ in range(r.u16())]))(r.u32()),
+    "SC_Counter_CounterRet": lambda r: dict(counters={k: v for k, v in ((r.u32(), r.u32()) for _ in range(r.u16()))}),
+    "SC_Enter_KillHeros": lambda r: (lambda e: _error_or(e) if e else dict(rounds=[
+        dict(round=r.u32(), entered=r.i8(), resets=r.i8()) for _ in range(r.i16())]))(r.i32()),
+    "SC_LOBBY_KillHeros_Notify": lambda r: dict(rounds=[
+        dict(round=r.u32(), entered=r.i8(), resets=r.i8()) for _ in range(r.i16())]),
+})
+
+
+# ---- Occult Techniques, Treasure Hunt, Ninja Crusade (decoded 10-26 from the client and checked
+# against the stored payloads; every byte read but the 1-4 trailing ones all messages carry)
+# Occult Techniques / Gather Spirits (TProcessorNijiaMystic; docs/occult.md)
+_OCC = lambda r: [r.u32() for _ in range(r.i16())]   # [i16 n] n x u32
+
+# PerformPacket_SC_InitRet (login, after CS_NijiaMystic_InitReq): no error field.
+# spirits: 9 totals, index 0 Universe, 1 Fire .. 8 Wood; ids: 8 technique ids (key+1)*1e6 + level;
+# orbs: the 8 ring slots, orb id prefix*1e6 + level (prefix 9 = Universe), 0 = empty;
+# resets_today = FlushTimes (free while < 3: TConfigValue 60500101 has 3 zeros);
+# harvests_today = CollectTimes (never read by the client; 4 after 4 harvests on 10-26)
+def _occult_init(r):
+    out = dict(spirits=_OCC(r), ids=_OCC(r), equipped=r.u32(), orbs=_OCC(r),
+               resets_today=r.u32(), harvests_today=r.u32())
+    out["free_resets_left"] = max(3 - out["resets_today"], 0)
+    return out
+
+DECODERS.update({
+    "SC_NijiaMystic_InitRet": _occult_init,
+    # PerformPacket_SC_CollectResetRet: [u32 err][i16 n=8] n x [u32 orb id]; the client adds 1 to
+    # FlushTimes itself. 794 = orbs still on the ring.
+    "SC_NijiaMystic_CollectResetRet": lambda r: (lambda e: _error_or(e) if e else dict(orbs=_OCC(r)))(r.u32()),
+    # PerformPacket_SC_CollectTask (= the Harvest reply): [u32 err][i16 n] n x [u32 spirit total];
+    # the client then empties all 8 slots. The server sends n = 0 (10-26 05:02): the new totals come
+    # in SC_NijiaMystic_EffectRecordRet, pushed just before it. 795 = nothing to harvest.
+    "SC_NijiaMystic_CollectRet": lambda r: (lambda e: _error_or(e) if e else dict(spirits=_OCC(r)))(r.u32()),
+    # PerformPacket_SC_EffectRecordRet: no error; spirits, technique ids, equipped (a push, e.g. before CollectRet)
+    "SC_NijiaMystic_EffectRecordRet": lambda r: dict(spirits=_OCC(r), ids=_OCC(r), equipped=r.u32()),
+    # PerformPacket_SC_UpgradeRet: [u32 err][u32 mystic_id][i16 n] n x [u32 spirits]
+    "SC_NijiaMystic_UpgradeRet": lambda r: (lambda e: _error_or(e) if e else dict(mystic_id=r.u32(), spirits=_OCC(r)))(r.u32()),
+})
+
+# ---- Treasure Hunt (TProcessorTreasureMap; TUnstreamizerTreasureMap)
+def _tm_hero(r):
+    """UnstreamizeTreasureMap_FightHero, one map hero. last_time = Unix seconds the hunt started
+    (StartRet 10-26 04:13:12.371 carried 1793002392); the window counts down
+    Digging[quality].Digtime (1200 s for all five maps) - (300 s, TConfigValue 60150004, if won)
+    - (now - last_time)."""
+    uid = (r.u32() << 32) | r.u32()
+    return dict(uid=uid, user_index=r.u8(), hero=r.u32(), nick=_str(r), military=r.u32(),
+                level=r.u16(), guild=_str(r), dial_won=bool(r.u8()), last_time=r.u32(),
+                robbed=r.u8(), quality=r.u32())
+
+def _tm_report(r):
+    return dict(nick=_str(r), star=r.u32(), robber=_str(r), robber_star=r.u32(), quality=r.u32())
+
+def _treasure_map(r):
+    """[u32 err] then UnstreamizationBaseInfo [u8 hunts_used][u8 refreshes_used][u32 quality =
+    the offered map, Digging id 101 Death Coffin .. 105 Golem Treasure][u8 hunting][u8 robberies],
+    [u16 n] n x hero, [u16 m] m x report. Limits: 5 hunts (60150014), 4 robberies (60150013);
+    refreshes 60150006 = 5 silver (1,000 each) then 10 gold (10 each): "Silver Refresh(N)" with
+    N = 5 - refreshes_used, then "Gold Refresh(15 - refreshes_used)"."""
+    e = r.u32()
+    if e:
+        return _error_or(e)
+    out = dict(hunts_used=r.u8(), refreshes_used=r.u8(), quality=r.u32(), hunting=bool(r.u8()),
+               robberies=r.u8())
+    out["heroes"] = [_tm_hero(r) for _ in range(r.u16())]
+    out["reports"] = [_tm_report(r) for _ in range(r.u16())]
+    out["hunts_left"] = max(5 - out["hunts_used"], 0)
+    out["silver_refreshes_left"] = max(5 - out["refreshes_used"], 0)
+    return out
+
+DECODERS.update({
+    # TProcessorLobby.PacketPerform_SC_Enter_TreasureMap -> TProcessorTreasureMap.PacketPerform_SC_Enter_TreasureMap
+    "SC_Enter_TreasureMap": _treasure_map,
+    # TProcessorTreasureMap.PacketPerform_SC_TreasureMap_UpdataUserBaseInfo: same Unstreamize
+    "SC_TreasureMap_UpdataUserBaseInfo": _treasure_map,
+    # PacketPerform_SC_TreasureMap_StartRet: [u32 err][u16 n] n x hero (the client sets hunting, hunts_used += 1)
+    "SC_TreasureMap_StartRet": lambda r: (lambda e: _error_or(e) if e else dict(
+        heroes=[_tm_hero(r) for _ in range(r.u16())]))(r.u32()),
+    # PacketPerform_SC_TreasureMap_RefreshRet: [u32 err][u32 new quality]; refreshes_used += 1 client-side
+    "SC_TreasureMap_RefreshRet": lambda r: (lambda e: _error_or(e) if e else dict(quality=r.u32()))(r.u32()),
+    # PacketPerform_SC_TreasureMap_UpdataMapHero: [u32 err][u16 n] n x hero
+    "SC_TreasureMap_UpdataMapHero": lambda r: (lambda e: _error_or(e) if e else dict(
+        heroes=[_tm_hero(r) for _ in range(r.u16())]))(r.u32()),
+})
+
+# ---- Ninja Crusade (TProcessorGroupBattle.PerformPacket_SC_LeagueInfoNtf_Ret; sent at login after
+# TProcessorAccount's CS_GroupBattlt_LeagueInfoNtf_Req). No error field.
+# [i16 PVPTimes][i16 PVETimes = "Battles left today: %0" (FORMAT_RestPlayCount)][u32 HonorPoint]
+# [i16 n] n x [u32 TLeagueMapPve id the server has open]. Ring 23 = pve_left > 0.
+DECODERS["SC_GroupBattlt_LeagueInfoNtf_Ret"] = lambda r: dict(
+    pvp_left=r.i16(), pve_left=r.i16(), honor=r.u32(), levels=[r.u32() for _ in range(r.i16())])
+
+
+# ---- Global Arena, Ninja Training, Transformation, Yggdrasil doll, Top Kages practice (decoded
+# 10-26 from the client and checked against the stored payloads)
+def _world_match_info(r):
+    """TProcessorWorldMatch.PerformPacket_SC_Info -> TUnstreamizerWorldMatch.UnstreamizerWorldMatchReport:
+    [i32 ? (unused)][i32 CurTimes = "Challenges Chance : N"][i32 WinCount][i32 FBuyCnt], then [i16 n] x
+    [utf rival][u8 0 = we attacked][i16 rank change][u32 when, Unix s][utf report id]."""
+    out = dict(unknown=r.i32(), chances=r.i32(), wins=r.i32(), bought=r.i32())
+    out["reports"] = [dict(rival=_str(r), we_attacked=r.u8() == 0, rank_change=r.i16(), when=r.u32(),
+                           report=_str(r)) for _ in range(r.i16())]
+    return out
+
+
+def _world_match_user(r):
+    """TProcessorWorldMatch.PerformPacket_SC_UserInfo -> UnstreamizeInquirePlayerInfo: [i16 n] x ([u32 uid hi]
+    [u32 uid lo][utf server][utf name][u32 level][u32 power][u32 pet][i16 m x u32 heroes][u32 hero][u32 rank];
+    our own plate included), [i32 SelfRank][i32 RewardConditon]; the chest glows if cond & 1 on day
+    12/13/27/28 (IfDuringAwardPeriod)."""
+    players = []
+    for _ in range(r.i16()):
+        o = dict(uid=(r.u32(), r.u32()), server=_str(r), name=_str(r))
+        lv = r.u32()
+        o.update(level=lv % 1000, ri=lv // 1000, power=r.u32(), pet=r.u32())
+        o["heroes"] = [r.u32() for _ in range(r.i16())]
+        o.update(hero=r.u32(), rank=r.u32())
+        players.append(o)
+    rank, cond = r.i32(), r.i32()
+    return dict(rank=rank, reward_condition=cond, reward_ready=bool(cond & 1),
+                me=next((p for p in players if p["rank"] == rank), None),
+                rivals=sorted((p for p in players if p["rank"] != rank), key=lambda p: p["rank"]))
+
+
+def _challenge_camp(r):
+    """TProcessorChallengeCamp.PerformPacket_SC_ChallengeCamp_Info_Ret -> TUnstreamizerChallengeCamp:
+    [i32 err][u16 n] x [i32 stage][i32 Status][i32 SpecialStatus][i32 BattleStatus][i32 LimitCount][i32 BuyCount].
+    attempts = that stage's "Challenge Attempts"; battle -1 locked / 0 open / 1 cleared; status 1 = reward taken."""
+    err = r.i32()
+    if err:
+        return _error_or(err)
+    return dict(stages=[dict(id=r.i32(), status=r.i32(), special=r.i32(), battle=r.i32(), attempts=r.i32(),
+                             buy=r.i32()) for _ in range(r.u16())])
+
+
+def _copy_heroes(r):
+    """TProcessorCopyClassroom.PerformPacket_SC_Copy_LoadingHeroListRet -> TUnstreamizerCopyHero: [u16 n] x
+    [u32 card][u8 State (1 = transformed now)]. Free tries: SC_Counter_CounterRet id 1 (300004 bought left)."""
+    return dict(cards={c: s for c, s in ((r.u32(), r.u8()) for _ in range(r.u16()))})
+
+
+RISK_TOY_FREE = (1, 0, 0)   # TConfigValue 90800004 EverydayRiskCount; 90800005 ticket cost [1, 9, 25]
+
+
+def _risk_toy(r):
+    """TProcessorWindowTheWorldTree.PACKETID_S2C_RISK_TOY_GET_USER_INFO: [u32 tickets][3 x u32 played today]
+    [u32 progress (0 = no game)][u32 mode 1-3][u32 SystemBid][i16 n x (u32,u32)][i16 m x (u32 Unix s, u32 silver)];
+    free = EverydayRiskCount - played (DuoTasking_ChangeType.UpdateFreeCount)."""
+    out = dict(tickets=r.u32(), played=[r.u32(), r.u32(), r.u32()], progress=r.u32(), mode=r.u32(), offer=r.u32())
+    out["free"] = [max(0, f - p) for f, p in zip(RISK_TOY_FREE, out["played"])]
+    out["opened"] = [(r.u32(), r.u32()) for _ in range(r.i16())]
+    out["records"] = [(r.u32(), r.u32()) for _ in range(r.i16())]
+    return out
+
+
+def _tree_settle(r):
+    """TProcessorWindowTheWorldTree.PACKETID_S2C_World_Tree_Get_Calcu_Info ("Settle rewards"): [u32 err] then
+    seconds and u64 EXP (hi, lo): online, drop, VIP, bought, Kaguya; total exp, treePower, total time, base, level."""
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    def u64():
+        return (r.u32() << 32) | r.u32()
+    return dict(online_s=r.u32(), online_exp=u64(), drop_s=r.u32(), vip_s=r.u32(), vip_exp=u64(),
+                buy_s=r.u32(), buy_exp=u64(), kaguya_s=r.u32(), kaguya_exp=u64(), exp=u64(), energy=r.u32(),
+                total_s=r.u32(), base_exp=u64(), tree_level=r.u32())
+
+
+def _seven_king_respect(r):
+    """TProcessorSevenKing.PacketPerform_SC_RespectRet: [u32 err][u32 soul id (index = id % 100)][u32 gained]
+    [u32 crit][u8 one-key]. Free practice = SC_Enter_SevenKing flags[kage] == 0 (not in this message)."""
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    soul = r.u32()
+    return dict(soul=soul, index=soul % 100 if soul % 100 < 8 else 0, gained=r.u32(), crit=r.u32(),
+                one_key=bool(r.u8()))
+
+
+DECODERS.update({
+    "SC_WorldMatch_Info": _world_match_info,
+    "SC_WorldMatch_UserInfo": _world_match_user,
+    "SC_ChallengeCamp_Info_Ret": _challenge_camp,
+    # PerformPacket_SC_ChallengeCamp_Fight_Ret: [u32 stage][i32 -> Status; 27090312 seen, meaning unknown]
+    "SC_ChallengeCamp_Fight_Ret": lambda r: dict(stage=r.u32(), status=r.i32()),
+    "SC_CopyHero_LoadingHeroRet": _copy_heroes,
+    "S2C_RISK_TOY_GET_USER_INFO": _risk_toy,
+    "S2C_World_Tree_Get_Calcu_Info": _tree_settle,
+    "SC_SevenKing_RespectRet": _seven_king_respect,
+})
+
+
+# ---- More Events (the per-event open notices), their free sub-events, Daily Benefit, the guild,
+# Road to Hokage, Eight Gates and the slave catch list (decoded 10-26 from the client, checked
+# against the stored payloads; SC_CatWomen_LoadInfoRet from the code only: none stored yet)
+EVENT_IDS = {28: "happy_scratch", 55: "ferris_wheel", 59: "egg_smash", 61: "ancient_treasure",
+             71: "stamp_spree", 76: "wheel_of_fate", 79: "cats_giveback"}
+
+# TProcessorActivityManager.PerformPacket_SC_OpenActiveRet: one per More Events item at login
+# (and when one opens/closes): [u32 event (TYPE_NewActiveList_*)][u8 open][i32 end Unix s]
+_event_open = lambda r: dict(event=r.u32(), open=r.u8() != 0, end=r.i32())
+
+
+def _activity_info(r):
+    """TProcessorActivityData.PacketPerform_SC_LoadActiviesInfoRet: the "Events" window's gift/rank
+    activities (group = KEY_Activity_*: 1 online gift bag ... 30 level gift, 33 recharge ranking),
+    not the More Events panel. [u16 n] x [u32 id][u32 group][u32 begin][u32 end][u8 on]."""
+    return dict(rows=[dict(id=r.u32(), group=r.u32(), begin=r.u32(), end=r.u32(), on=r.u8() != 0)
+                      for _ in range(r.u16())])
+
+
+# PacketPerform_SC_ActivieStatusRet: [u16 n] x [u32 id][u32 group][i8 ActiveStatus]
+_activity_status = lambda r: dict(rows=[dict(id=r.u32(), group=r.u32(), status=r.i8()) for _ in range(r.u16())])
+
+
+def _event_head(r):
+    """TProcessorActivityManager.PerformPacket_SC_LoadInfoRet: [i32 event][i32 error] (then the event's
+    own ProcessorOnLoadInfoRet), [u32 begin][u32 end] Unix s."""
+    out = dict(activity=r.i32())
+    err = r.i32()
+    if err:
+        out["error"] = err
+        return out, False
+    out.update(begin=r.u32(), end=r.u32())
+    return out, True
+
+
+def _event_items(r):
+    return [dict(type=r.u32(), id=r.u32(), qty=r.u32()) for _ in range(r.u16())]
+
+
+def _happy_scratch(r):
+    out, ok = _event_head(r)
+    if not ok:
+        return out
+    out.update(desc=_str(r), free_points=r.u32(), free_status=r.i32(), points=r.u32(), gold=r.u32(),
+               gold_rate=r.u32(), point_rate=r.u32())
+    out["tiers"] = [dict(credit=r.u32(), points=r.u32(), status=r.i32()) for _ in range(r.u16())]
+    out["boxes"] = [dict(price=r.u32(), discount=r.u32(), items=_event_items(r)) for _ in range(r.u16())]
+    return out
+
+
+def _wheel_items(r):
+    return [dict(fire=r.u32(), new=r.u32(), type=r.u32(), id=r.u32(), qty=r.u32()) for _ in range(r.i16())]
+
+
+def _ferris_wheel(r):
+    out, ok = _event_head(r)
+    if not ok:
+        return out
+    out["desc"] = [_str(r) for _ in range(r.i16())]
+    out.update(gold_spins=r.u32(), today=r.u32(), max=r.u32(), free=r.u32(), gold_add=r.u32(),
+               recharge_gold=r.u32(), free_other=r.u32())
+    out["gold_prizes"], out["coupon_prizes"] = _wheel_items(r), _wheel_items(r)
+    out["news"] = []
+    for _ in range(r.u16()):
+        nick = _str(r)
+        out["news"].append(dict(nick=nick, type=r.u32(), id=r.u32(), qty=r.u32(), source=r.u32(), t=r.u32()))
+    return out
+
+
+def _ancient_treasure(r):
+    out, ok = _event_head(r)
+    if not ok:
+        return out
+    out["desc"] = [_str(r) for _ in range(r.i16())]
+    out.update(game_status=r.i32(), sign_status=r.i32(), cell=r.u32(), surprise_status=r.i32())
+    out["cells"] = [dict(cell=r.u32(), kind=r.u32(), type=r.u32(), id=r.u32(), qty=r.u32())
+                    for _ in range(r.i16())]
+    return out
+
+
+def _cats_giveback(r):
+    out, ok = _event_head(r)
+    if not ok:
+        return out
+    out["desc"] = [_str(r) for _ in range(r.i16())]
+    out.update(total_recharge=r.u32(), recharge=r.u32(), server_recharge=r.u32(), discount=r.u32(),
+               daily_status=r.i32(), daily_items=_event_items(r))
+    return out
+
+
+def _daily_welfare(r):
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    return dict(world_level=r.u32(), boxes={r.u32(): r.i32() for _ in range(r.u16())})
+
+
+def _wash_beast_ret(r):
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    uid = (r.u32(), r.u32())
+    return dict(uid=uid, attrs=[(r.u32(), r.u32()) for _ in range(r.u16())])
+
+
+def _wash_beast_confirm_ret(r):
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    return dict(uid=(r.u32(), r.u32()), confirm=r.u32())
+
+
+def _retrieve(r):
+    rows = [dict(times=r.u32(), module=r.u32(), status=r.u32()) for _ in range(r.i16())]
+    return dict(rows=rows, retrievable=sum(x["status"] == 1 for x in rows), end_timer=r.i32(), offdays=r.i32())
+
+
+def _guild_donate(r):
+    err = r.u32()
+    return _error_or(err) if err else dict(contribution=r.u32(), exploit=(r.u32() << 32) | r.u32(), funds=r.u32())
+
+
+def _guild_info(r):
+    out = dict(guild=r.u32())
+    if out["guild"]:
+        out.update(name=_str(r), family=r.i16(), funds=r.u32(), leader=_str(r), level=r.u32(),
+                   contribution=r.u32(), members=r.u32(), exploit=(r.u32() << 32) | r.u32(),
+                   notice=_str(r), power=r.i8())
+        out["bonuses"] = [dict(type=r.u32(), level=r.u32()) for _ in range(r.i16())]
+    return out
+
+
+def _hokage_shown(r):
+    out = dict(task=r.u32(), count=r.u32(), status=r.i8())
+    out["stages"] = [dict(reward=r.i8(), complete=r.i8()) for _ in range(r.u16())]
+    out["receivable"] = any(s["reward"] for s in out["stages"])
+    return out
+
+
+def _hokage_tasks(r):
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    out = dict(group=r.u32())
+    out["tasks"] = [dict(id=r.u32(), status=r.i8(), count=r.u32(), reward=r.i8(), vip_reward=r.i8())
+                    for _ in range(r.u16())]
+    out["bought"] = [r.i8() for _ in range(r.u16())]
+    out["receivable"] = [t["id"] for t in out["tasks"] if t["status"] == 2 and t["reward"] == 0]
+    return out
+
+
+def GATE_NEED(node):
+    """Vigor the Eight Gates node needs (TEightInnerGates_Attr.Consumption, checked against all 192
+    rows): 40 x the gate (24 nodes each) x the node's place in it."""
+    return 40 * ((node - 10000001) // 24 + 1) * ((node - 10000001) % 24 + 1)
+
+
+def _gate_boxes(r):
+    boxes = []
+    for _ in range(r.i16()):
+        box = r.u32()
+        boxes.append(dict(box=box, prizes=[dict(type=r.i16(), id=r.u32(), qty=r.u32()) for _ in range(r.i16())]))
+    return boxes
+
+
+def _gates_blast(r):
+    err = r.u32()
+    return _error_or(err) if err else dict(boxes=_gate_boxes(r))
+
+
+def _gates_blast_award(r):
+    return dict(boxes=_gate_boxes(r), flag=r.u32(), vigor=r.u32())
+
+
+def _catch_list(r):
+    err = r.u32()
+    if err:
+        return _error_or(err)
+    return dict(players=[dict(list=r.u8(), uid=(r.u32(), r.u32()), name=_str(r), level=r.u16(), guild=_str(r),
+                              identity=r.u8(), slaves=r.u16(), interact_cd=r.u32(), master=_str(r))
+                         for _ in range(r.i16())])
+
+
+DECODERS.update({
+    "SC_BaseActivity_OpenActivityRet": _event_open,
+    "SC_Activity_LoadActivityInfoRet": _activity_info,
+    "SC_Activity_ActivityStatusRet": _activity_status,
+    "SC_GuaGuaLe_LoadInfoRet": _happy_scratch,
+    "SC_FerrisWheel_LoadInfoRet": _ferris_wheel,
+    "SC_AncientTreasure_LoadInfoRet": _ancient_treasure,
+    "SC_CatWomen_LoadInfoRet": _cats_giveback,
+    "SC_DailyWelfare_LoadInfo_Ret": _daily_welfare,
+    "SC_DailyGetBackRecordRet": _retrieve,
+    "SC_DailyGetBackGroupRewardRet": lambda r: _error_or(r.u32(), ok=True),
+    "SC_Reward_NewInfo": lambda r: dict(last_id=r.u32(), month=r.u32(), claimable=r.u32(), total_days=r.u32()),
+    "SC_Reward_NewGet": lambda r: _error_or(r.u32(), claimed=True),
+    "SC_WashBeast_Ret": _wash_beast_ret,
+    "SC_WashBeastConfirm_Ret": _wash_beast_confirm_ret,
+    "SC_TongLingGet_Back": lambda r: (lambda e: _error_or(e) if e else dict(error=0, slot=r.u32(), exp=r.u32()))(r.u32()),
+    "SC_TavernRecruitRet": _tavern_recruit,
+    "SC_NinjaRelation_Get_Hero_Ret": _ninja_relation_info,
+    "SC_NinjaRelation_Add_Exp_Ret": _ninja_relation_add_exp,
+    "SC_NinjaReincarnation_Emergence_Ret": _reincarnation_ret,
+    "SC_Rune_UpgradeRet": lambda r: _error_or(r.i32(), upgraded=True),
+    "SC_Rune_RefinedRet": _rune_refined_ret,
+    "SC_Emblem_Unlock_Ret": lambda r: _error_or(r.i32(), ok=True),
+    "SC_Emblem_Set_Ret": lambda r: dict(emblem_id=r.i32(), ok=True),
+    "S2C_OnLineMicroLogin_Info": lambda r: dict(shown=r.u32(), tier=r.u32(), online=r.u32()),
+    "S2C_OnLineMicroLogin_Get_Award": lambda r: _error_or(r.u32(), claimed=True),
+    "SC_Organization_DonateRet": _guild_donate,
+    "SC_Organization_GetGulidInfoRet": _guild_info,
+    "SC_Organization_UpGradeRet": lambda r: (lambda e: _error_or(e) if e else dict(level=r.u32(), type=r.u32(), funds=r.u32()))(r.u32()),
+    "SC_Organization_UpGradeGuildTechRet": lambda r: (lambda e: _error_or(e) if e else dict(type=r.u32(), level=r.u32(), exploit=(r.u32() << 32) | r.u32()))(r.u32()),
+    "SC_Organization_GetCampRet": lambda r: (lambda e: _error_or(e) if e else dict(camps={r.u32(): r.u32() for _ in range(r.i16())}))(r.u32()),
+    "SC_Organization_PickGuildFruitRet": lambda r: _error_or(r.u32(), picked=True),
+    "SC_LeadLevelGifts_Reward": lambda r: (lambda e: _error_or(e) if e else dict(id=r.i32(), type=r.i32()))(r.i32()),
+    "SC_TrainSoulResponse": lambda r: (lambda e: _error_or(e) if e else dict(soul=r.u32(), soul_exp=r.u32(), small_crit=r.u16(), big_crit=r.u16(), gain_exp=r.u32()))(r.u32()),
+    "SC_Discord_CDKAwardRet": lambda r: _error_or(r.i32(), received=True),
+    "SC_Heros_OneKeySwap": lambda r: _error_or(r.u32(), swapped=True),
+    "SC_NarutoRoad_LoadTaskRet": _hokage_shown,
+    "SC_NarutoRoad_TaskDataRet": _hokage_tasks,
+    "S2C_Eight_Inner_Gates_Open_Gates": lambda r: _error_or(r.u32(), opened=True),
+    "S2C_Eight_Inner_Gates_Blast_Cliffs": _gates_blast,
+    "S2C_Eight_Inner_Gates_Blast_Award": _gates_blast_award,
+    "S2C_Eight_Inner_Gates_Blast_Double": lambda r: (lambda e: _error_or(e) if e else dict(a=r.u32(), kind=r.u32()))(r.u32()),
+    "SC_Mentorship_CatchListRet": _catch_list,
+})
+
+
+def _awards(r):
+    """[i16 n] x [i16 award type][u32 template][u32 count]: a reward list."""
+    return [(r.i16(), r.u32(), r.u32()) for _ in range(r.i16())]
+
+
+def _attrs(r):
+    return [(r.u32(), round(r.f32(), 4)) for _ in range(r.i16())]
+
+
+# The Lv.100 functions (docs/lv100-functions.md; layouts checked against the 10-25 live captures
+# where one was seen). Each reply starts with [u32 error], 0 = OK.
+DECODERS.update({
+    # Samsara Land (TProcessorWindowRebirthRealmAllManager)
+    # the login message SC_RebirthRealm_AttributeInitili_Ret has the base id (named SC_RebirthRealm)
+    "SC_RebirthRealm": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, today_times=r.u32(), today_type=r.u32(), cur_custom=r.u32(), spins=r.u32(),
+        six_samsara=r.u32(), gained=_attrs(r), wheel_today=_attrs(r)))(r.u32()),
+    "SC_RebirthRealm_Combat_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, cur_custom=r.u32(), win=r.u32(), spins=r.u32()))(r.u32()),
+    "SC_RebirthRealm_turntable_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, attr=r.u32(), value=round(r.f32(), 4), spins=r.u32()))(r.u32()),
+    "SC_RebirthRealm_Upgrade_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, six_samsara=r.u32()))(r.u32()),
+    # Six Paths Arcanum (TProcessorWindowSixFairyMain)
+    "SC_SixFairyMan_CustomsInitili_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, cur_custom=r.u32(), reward_state=r.u32(), losses=r.u32(), awards=_awards(r),
+        statue=r.u32()))(r.u32()),
+    "SC_SixFairyMan_AttributeInitili_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, pet=r.u32(), exp=r.u32(), gold_times=r.u32()))(r.u32()),
+    "SC_SixFairyMan_Combat_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, cur_custom=r.u32(), win=r.u32()))(r.u32()),
+    "SC_SixFairyMan_Practice_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, kind=r.u32(), small=r.u32(), big=r.u32(), pet=r.u32(), added=r.u32(), exp=r.u32(),
+        times=r.u32()))(r.u32()),
+    "SC_SixFairyMan_Breakthrough_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, kind=r.u32(), success=r.u32()))(r.u32()),
+    "SC_SixFairyMan_GetReward_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, awards=_awards(r)))(r.u32()),
+    # Forbidden Jutsu Lab = Blood Soul Purgatory (TProcessorWindowBloodSoulPurgatoryMain)
+    "SC_BloodSoulPurgatory_Customs_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, cur_custom=r.u32(), reward_taken=r.u32()))(r.u32()),
+    # live 10-25: [i16 n] x [u32 soul id = type*1000000 + level][u32 exp][u32 gold practices], then
+    # one [u32 silver practices today] for the whole lab (the popup's "Basic Research 0/5")
+    "SC_BloodSoulPurgatory_Initili_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, souls=[dict(soul=r.u32(), exp=r.u32(), gold_times=r.u32()) for _ in range(r.i16())],
+        silver_times=r.u32()))(r.u32()),
+    "SC_BloodSoulPurgatory_Practice_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, kind=r.u32(), small=r.u32(), big=r.u32(), slot=r.u32(), soul=r.u32(), added=r.u32(),
+        exp=r.u32(), times=r.u32()))(r.u32()),
+    "SC_BloodSoulPurgatory_Combat_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, cur_custom=r.u32(), win=r.u32()))(r.u32()),
+    "SC_BloodSoulPurgatory_GetReward_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, awards=_awards(r)))(r.u32()),
+    # Jinchuriki Awakening (AwakenLogicDate): per statue type 1-3, free-explore timer (Unix s) and
+    # today's counts; the explore reply is [u32 error] then what it found
+    # TProcessorOnLineLiBao.PACKETID_S2C_OnLineLiBao_InforMation (at login and after each claim):
+    # [u32 shown (the town icon)][u32 tier: TDailyOnlineReward id, 0 = every tier taken today]
+    # [u32 seconds online]; the tier is claimable once online reaches its NeedTime
+    # (data/online_reward.json), the town timer's OnLineGiftTime - (tick + online)
+    # TProcessorOnLineLiBao.PACKETID_S2C_OnLineLiBao_Get_Award: [u32 error]; on 0 the client asks for
+    # the next tier (OnLine_Req -> S2C_OnLineLiBao_InforMation)
+    "S2C_OnLineLiBao_Get_Award": lambda r: _error_or(r.u32(), claimed=True),
+    # TProcessorSuperHero.HeroSLevel_SC_Enlist: [i32 error]; on 0 the client refreshes the Name Hall
+    # (the new or advanced ninja itself arrives in a fresh SC_Account_CharInfoNtf)
+    "SC_HeroSLevel_EnlistRet": lambda r: _error_or(r.i32(), enlisted=True),
+    "S2C_OnLineLiBao_InforMation": lambda r: dict(shown=r.u32(), tier=r.u32(), online=r.u32()),
+    # TProcessorBackpack.PACKETID_SC_Backpack_OnlineExtendInforMation_Ret -> the bag window's
+    # SetTimeAndBegin: [u32 online slots taken][u32 seconds online toward the next][u32 level slots
+    # taken]; the next online slot needs data/bag_ladders.json online[taken][1] seconds, the next
+    # level slot main level >= level[taken][1] (TProcessorWindowUserAssets.UpdateTime/GetMainLevelNum)
+    "SC_Backpack_OnlineExtendInforMation_Ret": lambda r: dict(online_taken=r.u32(), online_secs=r.u32(),
+                                                               level_taken=r.u32()),
+    "S2C_Awaken_Get_Idolum_Info": lambda r: dict(statues={t: dict(next_free=nf, redeemed=a, redeem_used=b,
+        singles=c, bulks=d) for t, nf, a, b, c, d in
+        [(r.u32(), r.u32(), r.u32(), r.u32(), r.u32(), r.u32()) for _ in range(r.i16())]}),
+    "S2C_Awaken_Search_Idolum_Info": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, found=_awards(r)))(r.u32()),
+    "S2C_Awaken_Get_Bag_Info": lambda r: dict(pieces=[(r.u32(), r.u32()) for _ in range(r.i16())], general=r.u32()),
+    # a bag change after a synthesis/explore: [u32 id][u32 new total] (0 = gone)
+    "S2C_Awaken_Change_Bag": lambda r: dict(id=r.u32(), count=r.u32()),
+    "S2C_Awaken_Synthesis_Skill_Info": lambda r: (lambda e: _error_or(e) if e else dict(error=0, general=r.u32()))(r.u32()),
+    # the equip / take-off reply (PACKETID_S2C_Awaken_OnOff_Skill_Info): [u32 error]
+    "S2C_Awaken_OnOff_Skill_Info": lambda r: _error_or(r.u32(), done=True),
+    "S2C_Awaken_Get_OnOff_Skill_Info": lambda r: dict(heroes={h: (sp, no) for h, sp, no in
+        [(r.u32(), r.u32(), r.u32()) for _ in range(r.i16())]}),
+    # Jinchuriki Battle (TProcessorSummonBattle; docs/jinchuriki-battle.md)
+    "SC_SummonBattle_Field_Ret": lambda r: _summon_field(r),
+    "SC_SummonBattle_Occupy_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, a=r.u32(), b=r.u32(), fight=r.u32()))(r.u32()),
+    "SC_SummonBattle_Finish_Ret": lambda r: dict(seconds=r.u32(), points=r.u32()),
+    "SC_SummonBattle_Buy_Ret": lambda r: _error_or(r.i32(), done=True),
+    # Tournament Ninja Badge shop (TProcessorTopTeam): the balance, and a buy's [u32 error] then
+    # (on 0) [u32 ?][u32 badges left]
+    "SC_TopTeam_LoadPointShopInfo_Ret": lambda r: dict(points=r.u32()),
+    "SC_TopTeam_Charge_Ret": lambda r: (lambda e: _error_or(e) if e else dict(error=0, x=r.u32(), points=r.u32()))(r.u32()),
+    # Ninja Gacha (TProcessorRecruit; docs/gacha.md): card lists are [u16 n] x [u32 hero][u32 activated]
+    # [u32 star][u32 copies]
+    "SC_Recruit_Info_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, cards=_cards(r), score=r.i32(), point=r.i32()))(r.i32()),
+    "SC_Recruit_Draw_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, type=r.i32(), count=r.i32(), cards=_cards(r)))(r.i32()),
+    "SC_Recruit_Activate_Ret": lambda r: (lambda e: _error_or(e) if e else dict(error=0, cards=_cards(r)))(r.i32()),
+    "SC_Recruit_UpStar_Ret": lambda r: (lambda e: _error_or(e) if e else dict(error=0, cards=_cards(r)))(r.i32()),
+    "SC_Recruit_WarOrder_Info_Ret": lambda r: dict(
+        gifts=[dict(id=r.u32(), reward=r.i32(), top_reward=r.i32()) for _ in range(r.u16())], score=r.i32()),
+    "SC_Recruit_WarOrder_Reward_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, id=r.i32(), type=r.i32()))(r.i32()),
+    "SC_Recruit_Buy_Ret": lambda r: _error_or(r.i32(), done=True),
+    "SC_Recruit_Open_Ret": lambda r: dict(open=r.u32(), x=r.u32()),
+    # Check-in (every login, 32 B): bytes 12-15 are the Login Points (docs/state-db-plan.md: matched
+    # every "integral" change in the 10-22/23 recording); the rest isn't mapped
+    # Top Kages Ninja Stars (TProcessorNijiaStar; live 10-25): per hero its 10 Kage slots, each the
+    # TSevenHeroLittleStar id of the newest star (0 none yet, -1 locked: that Kage not beaten), e.g.
+    # Pajeet Kazekage 82300002 = star 2; the souls held (8 u32; [1] = Kazekage's Soul, 110 on 10-25
+    # with the window's pink row); a star's reply is [u32 error]
+    "SC_NijiaStar_NijiaStarUpdate": lambda r: dict(heroes={h: s for h, s in
+        [(r.u32(), [r.i32() for _ in range(10)]) for _ in range(r.u16())]}),
+    "SC_NijiaStar_NijiaSoulUpdate": lambda r: dict(souls=[r.u32() for _ in range(8)]),
+    "SC_NijiaStar_LevelUpRet": lambda r: _error_or(r.u32(), done=True),
+    "SC_Sign_Load": lambda r: (lambda w: dict(points=w[3], words=w))([r.u32() for _ in range(4)]),
+})
+
+
+def _cards(r):
+    return [dict(hero=r.u32(), active=r.u32(), star=r.u32(), copies=r.u32()) for _ in range(r.u16())]
+
+
+def _summon_field(r):
+    """SC_SummonBattle_Field_Ret: one page of the map (9 beasts), the defence reports, our Points
+    and the page holding our beast (0 = none). Holder id 0/0 = an empty beast."""
+    e = r.u32()
+    if e:
+        return _error_or(e)
+    beasts = []
+    for _ in range(r.i16()):
+        page, slot, agent, end = r.i32(), r.i32(), r.i32(), r.i32()
+        uid = (r.u32(), r.u32())
+        _str(r)
+        name, level, pvp = _str(r), r.u32(), r.u32() * 2 ** 32 + r.u32()
+        r.u32()
+        heroes = [r.u32() for _ in range(r.i16())]
+        r.u32()
+        beasts.append(dict(page=page, slot=slot, agent=agent, end=end, uid=uid, name=name, level=level,
+                           pvp=pvp, heroes=heroes, empty=uid == (0, 0)))
+    reports = []
+    for _ in range(r.i16()):
+        a = [r.u32() for _ in range(4)]
+        r.u8()
+        r.u32(), r.u32()
+        nick = _str(r)
+        r.u32()
+        when, won = r.u32(), r.u16()
+        reports.append(dict(nick=nick, when=when, attacker_won=won, ids=a))
+    return dict(error=0, beasts=beasts, reports=reports, points=r.i32(), my_page=r.i32())
+
+
+def decode(name, payload):
+    """A dict for messages with a decoder, else None. Raises struct.error on a short payload."""
+    fn = DECODERS.get(name)
+    return fn(Buf(payload)) if fn else None
+
+
+# ---- item names: the game's item table (TArticle) is the first table of its database file,
+# Resources/Bin/CombinServer/01000000.bin (zlib). Records are little-endian and read by
+# TArticle.ReadDataByStream after a u32 id. `statehook.py items [URL|FILE]` -> data/items.json.
+ITEMS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "items.json")
+ITEMS_URL = "https://narutous.plaync100.net/public/2026101414/Resources/Bin/CombinServer/01000000.bin"
+_items_url = [None]
+
+
+def items_url():
+    """The game database the client loaded in this game load (its build path moves with each update:
+    12-10 the game read public/2026120814 while ITEMS_URL still named the 10-14 build, so 78 newer
+    items had no names), else the last one seen (data/items_url.txt), else ITEMS_URL."""
+    if _items_url[0]:
+        return _items_url[0]
+    saved = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "items_url.txt")
+    try:
+        tap = _get_tap()
+        urls = tap.eval("performance.getEntriesByType('resource').map(e => e.name)"
+                        ".filter(n => n.indexOf('/CombinServer/01000000.bin') >= 0)") if tap else None
+        if urls:
+            _items_url[0] = urls[-1].split("?")[0]
+            with open(saved, "w", encoding="utf-8") as f:
+                f.write(_items_url[0])
+            return _items_url[0]
+    except Exception:
+        pass
+    try:
+        return open(saved, encoding="utf-8").read().strip() or ITEMS_URL
+    except OSError:
+        return ITEMS_URL
+
+
+def item_table(raw):
+    """{id: info} from the database file (compressed or not)."""
+    import zlib
+    d = zlib.decompress(raw) if raw[:1] == b"\x78" else raw
+    p = 0
+
+    def u32():
+        nonlocal p
+        p += 4
+        return struct.unpack_from("<I", d, p - 4)[0]
+
+    def text():
+        nonlocal p
+        n = u32()
+        p += n
+        return d[p - n:p].decode("utf-8", "replace")
+    out = {}
+    for _ in range(u32()):
+        i, name = u32(), text()
+        major, minor, level, quality, card, sort, stack, bind, obtain = (u32() for _ in range(9))
+        text(), u32()  # description, picture
+        flags = [f == "1" for f in text().split("_")]  # EXPANDINDEX_Usable, IsCanSell, IsCanDiscard, ...
+        cost, sell, function, value, exchange, gold = (u32() for _ in range(6))
+        out[i] = dict(name=name, major=major, minor=minor, level=level, quality=quality, stack=stack, sell=sell,
+                      usable=flags[0], can_sell=flags[1], can_discard=flags[2], sort=sort)
+    return out
+
+
+# level = the item's required level; sort = the bag's sort index (TInventory.SortIndex)
+ITEM_FIELDS = ["name", "major", "minor", "level", "quality", "stack", "sell", "usable", "can_sell", "can_discard",
+               "sort"]
+_items = None
+
+
+def items():
+    """{template id: {name, quality, stack, sell, ...}} from data/items.json ({} until generated)."""
+    global _items
+    if _items is None:
+        try:
+            with open(ITEMS_PATH, encoding="utf-8") as f:
+                d = json.load(f)
+            _items = {int(k): dict(zip(d["fields"], v)) for k, v in d["items"].items()}
+        except OSError:
+            _items = {}
+    return _items
+
+
+def load_names():
+    try:
+        with open(IDS_PATH, encoding="utf-8") as f:
+            out = {int(k): v for k, v in json.load(f).items()}
+    except OSError:
+        out = {}
+    out.update(EXTRA_PACKET_NAMES)
+    return out
+
+
+class Tap:
+    """Reads what the hooked client queued in the game frame. Uses its own DevTools
+    connection, so it doesn't disturb the bot's. Read-only: it never touches the game."""
+
+    def __init__(self):
+        import cdp
+        self.s = cdp.Session(cdp.game_page())
+        self.ctx = None
+        self.names = load_names()
+        self._lock = threading.RLock()       # the bot loop and bot.DirectWorker share this connection
+
+    def _context(self):
+        """The game frame's page (main-world) JavaScript context; the tap's data lives there."""
+        tree = self.s.send("Page.getFrameTree")["frameTree"]
+        frame = next((c["frame"]["id"] for c in tree.get("childFrames", [])
+                      if GAME_HOST in c["frame"].get("url", "")), None)
+        if not frame:
+            raise RuntimeError("game frame not found")
+        self.s.events.clear()
+        self.s.send("Runtime.enable")  # announces every existing context first
+        self.s.send("Runtime.disable")
+        for ev in self.s.events:
+            c = ev["params"].get("context", {}) if ev.get("method") == "Runtime.executionContextCreated" else {}
+            aux = c.get("auxData", {})
+            if aux.get("frameId") == frame and aux.get("isDefault"):
+                self.ctx = c["id"]
+        self.s.events.clear()
+        if self.ctx is None:
+            raise RuntimeError("game frame context not found")
+
+    def eval(self, expr):
+        with self._lock:
+            return self._eval(expr)
+
+    def _eval(self, expr):
+        for attempt in (0, 1):
+            if self.ctx is None:
+                self._context()
+            try:
+                r = self.s.send("Runtime.evaluate", contextId=self.ctx, expression=expr, returnByValue=True)
+                return r["result"].get("value")
+            except RuntimeError:  # context gone (page reloaded): find the new one once
+                self.ctx = None
+                if attempt:
+                    raise
+
+    def hooked(self):
+        """Messages seen since the game frame loaded (None = the tap isn't in this load)."""
+        return self.eval("window.__nwn")
+
+    def drain(self):
+        """New messages since the last drain: [(seq, time_ms, id, name, payload bytes)].
+        A gap in seq means the queue overflowed in between (drain more often)."""
+        q = self.eval("(() => { const q = window.__nwq || []; window.__nwq = []; return q; })()") or []
+        return [(n, t, i, self.names.get(i, hex(i)), base64.b64decode(d)) for n, t, i, d in q]
+
+    def last(self, pid):
+        """The latest message with this id (int, or name like 'SC_Backpack_LoadBagResult'):
+        (seq, time_ms, payload bytes) or None."""
+        if isinstance(pid, str):
+            pid = next(k for k, v in self.names.items() if v == pid)
+        v = self.eval(f"(window.__nwlast || {{}})[{int(pid)}] || null")
+        return (v[0], v[1], base64.b64decode(v[2])) if v else None
+
+
+# ---- for modules: read the tap without disturbing anyone else (nothing is drained), and get
+# None whenever the tap isn't live, so callers fall back to OCR.
+_tap = None
+_tap_down_until = 0.0
+_tap_ok_at = 0.0
+
+
+_tap_lock = threading.RLock()
+
+
+def _get_tap():
+    """The shared Tap, or None when it can't be had (no client, or the load isn't hooked).
+    The hook is re-checked every 5 s; after a failure the tap isn't retried for 30 s, so a
+    module's OCR fallback stays fast. Thread-safe (bot.DirectWorker)."""
+    with _tap_lock:
+        return _get_tap_locked()
+
+
+def _get_tap_locked():
+    global _tap, _tap_down_until, _tap_ok_at
+    now = time.time()
+    if now < _tap_down_until:
+        return None
+    if _tap is not None and now - _tap_ok_at < 5:
+        return _tap
+    try:
+        if _tap is None:
+            _tap = Tap()
+        if _tap.hooked() is None:
+            raise RuntimeError("tap not in this game load")
+        _tap_ok_at = now
+        return _tap
+    except Exception:
+        if _tap is not None:
+            try:
+                _tap.s.close()
+            except Exception:
+                pass
+        _tap, _tap_down_until = None, now + 30
+        return None
+
+
+def live():
+    """True when the hooked client is feeding messages."""
+    return _get_tap() is not None
+
+
+def _pid(name):
+    tap = _get_tap()
+    return next((k for k, v in tap.names.items() if v == name), None) if tap else None
+
+
+def latest(name, since=None):
+    """The newest `name` message decoded (a dict with its arrival time as "_t", Unix seconds),
+    or None: tap not live, none seen, none since `since`, or no decoder for it (then
+    {"_t", "_raw"} with the payload bytes)."""
+    tap, pid = _get_tap(), _pid(name)
+    if tap is None or pid is None:
+        return None
+    try:
+        v = tap.eval(f"(window.__nwlast || {{}})[{pid}] || null")
+    except Exception:
+        return None
+    if not v or (since is not None and v[1] / 1000 < since):
+        return None
+    return _decoded(name, v[1], base64.b64decode(v[2]))
+
+
+def _decoded(name, t_ms, payload):
+    try:
+        d = decode(name, payload)
+    except struct.error:
+        d = None
+    d = dict(d) if d is not None else {"_raw": payload}
+    d["_t"] = t_ms / 1000
+    return d
+
+
+def wait_for(name, after, timeout=5.0, poll=0.05):
+    """The first `name` message that arrived at or after `after` (Unix seconds, taken just
+    before the click), decoded; None on timeout or when the tap isn't live. Replaces fixed
+    sleeps after an action: `t = time.time(); click(); r = statehook.wait_for(NAME, t)`."""
+    end = time.time() + timeout
+    while time.time() < end:
+        d = latest(name, since=after)
+        if d is not None:
+            return d
+        if _get_tap() is None:
+            return None
+        time.sleep(poll)
+    return None
+
+
+def day_start():
+    """Unix time of today's 00:00 US Eastern, the game's daily reset: a day counter read from a
+    message older than this is stale (the midnight push covers only some of them)."""
+    import datetime as dt
+    from zoneinfo import ZoneInfo
+    now = dt.datetime.now(ZoneInfo("America/New_York"))
+    return now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+
+
+def wallet(since=None):
+    """The character's numbers (silver, gold, coupons, blue/purple/gold/orange souls, level...):
+    the login SC_Account_CharInfoNtf with every later SC_Account_CharBaseInfoUpdate applied.
+    None without the tap or a login message."""
+    info = latest("SC_Account_CharInfoNtf", since)
+    if not info:
+        return None
+    out = {k: v for k, v in info.items() if isinstance(v, int)}
+    for _t, _n, d, _p in messages(info["_t"] - 1, {"SC_Account_CharBaseInfoUpdate"}) or []:
+        out.update(d or {})
+    return out
+
+
+def vitality():
+    """Vitality an entry can spend now: military_orders (the stock) + military_orders_buff (Extra
+    Vitality, spent first), from the newest login / change messages carrying them; None without
+    the tap. A story stage costs 1, a realm round 3; at 0 the client refuses and offers the gold
+    purchase (docs/vitality.md)."""
+    tap = _get_tap()
+    ids = [p for p in (_pid("SC_Account_CharBaseInfoUpdate"), _pid("SC_Account_CharInfoNtf")) if p]
+    if tap is None or not ids:
+        return None
+    try:
+        q = tap.eval("(window.__nwq || []).filter(e => " + " || ".join(f"e[2] == {i}" for i in ids)
+                     + ").slice(-60)") or []
+    except Exception:
+        return None
+    stock = buff = None
+    for n, t, i, d in reversed(q):
+        try:
+            dec = decode(tap.names.get(i), base64.b64decode(d)) or {}
+        except struct.error:
+            continue
+        if stock is None and dec.get("military_orders") is not None:
+            stock = dec["military_orders"]
+        if buff is None and dec.get("military_orders_buff") is not None:
+            buff = dec["military_orders_buff"]
+        if stock is not None and buff is not None:
+            break
+    return None if stock is None else stock + (buff or 0)
+
+
+def level():
+    """The highest ninja level the server has sent (the login snapshot, then a level-up push).
+    Bench ninjas never pass the main one, so the maximum is Pajeet's. None without the tap."""
+    levels = [d["level"] for d in (latest("SC_Account_CharInfoNtf"),
+                                   latest("SC_Account_CharUpgradeNtf"))
+              if d and d.get("level")]
+    return max(levels) if levels else None
+
+
+def messages(after, names=None):
+    """All messages since `after` (Unix seconds) still in the tap's queue, oldest first, as
+    (time, name, decoded-or-None, payload); None when the tap isn't live. Nothing is removed."""
+    tap = _get_tap()
+    if tap is None:
+        return None
+    # filtered in the page: the queue holds up to 20,000 messages and every unfiltered call copied
+    # them all over CDP (10-25 timing pass: ~100 min a day of idle laps between modules went to
+    # ready() checks reading the bag this way)
+    ids = [k for k, v in tap.names.items() if v in names] if names else None
+    if names and not ids:
+        return []
+    cond = f"e[1] >= {int(after * 1000)}" + (f" && ({{{','.join(f'{i}:1' for i in ids)}}})[e[2]]" if ids else "")
+    try:
+        q = tap.eval(f"(window.__nwq || []).filter(e => {cond})") or []
+    except Exception:
+        return None
+    out = []
+    for n, t, i, d in q:
+        name = tap.names.get(i, hex(i))
+        if names and name not in names:
+            continue
+        payload = base64.b64decode(d)
+        try:
+            dec = decode(name, payload)
+        except struct.error:
+            dec = None
+        out.append((t / 1000, name, dec, payload))
+    return out
+
+
+def level_up(since):
+    """The character's level-up since `since` (Unix seconds): {"level", "exp", "_t"} from the
+    newest SC_Account_CharUpgradeNtf that lists the main hero (the first hero of the login's
+    SC_Account_CharInfoNtf), or None (none yet, only ninjas levelled, or the tap isn't live).
+    Without a login message in the tap, the highest hero of the newest level-up is taken."""
+    ms = messages(since, {"SC_Account_CharUpgradeNtf"})
+    if not ms:
+        return None
+    info = latest("SC_Account_CharInfoNtf")
+    main = info.get("hero") if info else None
+    for t, _name, d, _payload in reversed(ms):
+        heroes = (d or {}).get("heroes", [])
+        if main is None and heroes:
+            h = max(heroes, key=lambda h: h["level"])
+            return dict(level=h["level"], exp=h["exp"], _t=t)
+        for h in heroes:
+            if h["hero"] == main:
+                return dict(level=h["level"], exp=h["exp"], _t=t)
+    return None
+
+
+def _check(path):
+    """Offline: patch, re-parse both ways, check every method, and print the patched loop."""
+    import fpsboost
+    import swfabc
+    raw = open(path, "rb").read()
+    new = patch(raw)
+    abc = abcfile.read_swf(new)
+    bad = [bd["method"] for bd in abc.bodies if abcfile.check_body(abc, bd)]
+    swfabc.find_const(swfabc.swf_body(new), "STAGE_FrameRate")  # the old minimal parser still reads it
+    boosted, old = fpsboost.patch_swf(new, 60, "TApplication.swf")  # and fpsboost's own edits still apply
+    again = abcfile.read_swf(boosted)
+    print(f"{os.path.basename(path)}: {len(raw):,} -> {len(new):,} bytes (uncompressed); "
+          f"{len(abc.bodies)} bodies, {len(bad)} fail the check; fpsboost on top: fps {old} -> 60, "
+          f"tap kept: {JS_TAP in again.strings}")
+    mi = abc.find_method("TApplication", "Process_Network")
+    print("TApplication.Process_Network after the patch:")
+    print(abcfile.disassemble(abc, mi))
+    return not bad
+
+
+def _watch(secs):
+    tap, end = Tap(), time.time() + secs
+    print("messages so far:", tap.hooked())
+    while time.time() < end:
+        for n, t, i, name, d in tap.drain():
+            try:
+                shown = str(decode(name, d) or d[:24].hex(" "))[:300]
+            except struct.error as e:
+                shown = f"decode failed ({e}): {d[:24].hex(' ')}"
+            print(f"{time.strftime('%H:%M:%S', time.localtime(t / 1000))} #{n} {name} ({i:#x}) "
+                  f"{len(d)} B  {shown}", flush=True)
+        time.sleep(1)
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "check":
+        sys.exit(0 if _check(sys.argv[2]) else 1)
+    elif cmd == "ids":
+        raw = open(sys.argv[2], "rb").read()
+        names, handlers = packet_names(raw), packet_handlers(raw)
+        with open(IDS_PATH, "w", encoding="utf-8") as f:
+            json.dump({str(k): v for k, v in sorted(names.items())}, f, indent=0)
+        with open(HANDLERS_PATH, "w", encoding="utf-8") as f:
+            json.dump(dict(sorted(handlers.items())), f, indent=0)
+        print(f"{len(names)} packet ids -> {IDS_PATH}\n{len(handlers)} with handlers -> {HANDLERS_PATH}")
+    elif cmd == "items":
+        src = sys.argv[2] if len(sys.argv) > 2 else items_url()
+        if src.startswith("http"):
+            import urllib.request
+            with urllib.request.urlopen(src, timeout=60) as r:
+                raw = r.read()
+        else:
+            raw = open(src, "rb").read()
+        table = item_table(raw)
+        with open(ITEMS_PATH, "w", encoding="utf-8") as f:  # one item per line, values in ITEM_FIELDS order
+            rows = (f'"{k}":{json.dumps([v[x] for x in ITEM_FIELDS], ensure_ascii=False, separators=(",", ":"))}'
+                    for k, v in sorted(table.items()))
+            f.write('{"fields":' + json.dumps(ITEM_FIELDS) + ',"items":{\n' + ",\n".join(rows) + "\n}}\n")
+        print(f"{len(table)} items -> {ITEMS_PATH}")
+    elif cmd == "dailytasks":
+        src = sys.argv[2] if len(sys.argv) > 2 else items_url()
+        if src.startswith("http"):
+            import urllib.request
+            with urllib.request.urlopen(src, timeout=60) as r:
+                raw = r.read()
+        else:
+            raw = open(src, "rb").read()
+        table = daily_task_table(raw)
+        with open(DAILY_TASKS_PATH, "w", encoding="utf-8") as f:
+            json.dump({str(k): v for k, v in sorted(table.items())}, f, indent=0, ensure_ascii=False)
+        print(f"{len(table)} daily quests -> {DAILY_TASKS_PATH}")
+    elif cmd == "tasks":
+        src = sys.argv[2] if len(sys.argv) > 2 else items_url()
+        if src.startswith("http"):
+            import urllib.request
+            with urllib.request.urlopen(src, timeout=60) as r:
+                raw = r.read()
+        else:
+            raw = open(src, "rb").read()
+        table = task_table(raw)
+        with open(TASKS_PATH, "w", encoding="utf-8") as f:   # one quest per line
+            f.write("{\n" + ",\n".join(f'"{k}":{json.dumps(v, ensure_ascii=False, separators=(",", ":"))}'
+                                       for k, v in sorted(table.items())) + "\n}\n")
+        print(f"{len(table)} main/side quests -> {TASKS_PATH}")
+    elif cmd == "quests":
+        q = quests()
+        if q is None:
+            print("no quest state (tap not live, or no login quest info in this game load)")
+        else:
+            print(f"Lv{q['level']}, {q['finished']} handed in")
+            for k in ("completable", "accepted", "available"):
+                for e in q[k]:
+                    have = f" {e['progress']}/{e['need']}" if "progress" in e else ""
+                    print(f"  {k:11} {e['kind']:4} {e['id']} {e['name']}: stage {e['stage']}{have}, "
+                          f"Lv{e['level']}, {e['exp']} EXP + {e['silver']} silver")
+            if q["next_main"]:
+                print(f"  next main quest at Lv{q['next_main']['level']}: {q['next_main']['name']}")
+    elif cmd == "errors":
+        src = sys.argv[2] if len(sys.argv) > 2 else items_url()
+        if src.startswith("http"):
+            import urllib.request
+            with urllib.request.urlopen(src, timeout=60) as r:
+                raw = r.read()
+        else:
+            raw = open(src, "rb").read()
+        table = error_table(raw)
+        with open(ERRORS_PATH, "w", encoding="utf-8") as f:
+            json.dump({str(k): v for k, v in sorted(table.items())}, f, indent=0, ensure_ascii=False)
+        print(f"{len(table)} error codes -> {ERRORS_PATH}")
+    elif cmd == "watch":
+        _watch(float(sys.argv[2]) if len(sys.argv) > 2 else 60)
+    else:
+        print(__doc__)

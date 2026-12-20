@@ -1,0 +1,4 @@
+{
+ "replays": true,
+ "note": "Stage replays enabled by default (the client has no vitality pet event: docs/vitality.md). Set false to pause replays."
+}

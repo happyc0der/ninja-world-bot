@@ -1,0 +1,1691 @@
+{
+ "_about": "Spiritual Beasts (TBB_Status / TBB_Exp, 01000000.bin 2026101414): max_level = the last level with an EXP row; a beast there can't be raised (the game opens no Raise Mode) until an Evolve, which re-rolls it into a random beast (TBB_Status.EvoTarget weights).",
+ "beasts": {
+  "100001": {
+   "name": "Egg",
+   "rarity": 1,
+   "max_level": 5,
+   "evolve_level": 5
+  },
+  "100002": {
+   "name": "Akamaru",
+   "rarity": 1,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100003": {
+   "name": "Toad Kichi",
+   "rarity": 2,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100004": {
+   "name": "Ninja Dog Pakkun",
+   "rarity": 1,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100005": {
+   "name": "Ninja Turtle",
+   "rarity": 2,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100006": {
+   "name": "Toad Tatsu",
+   "rarity": 3,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100007": {
+   "name": "Spider",
+   "rarity": 1,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100008": {
+   "name": "Taka Sasuke",
+   "rarity": 2,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100009": {
+   "name": "Aoda",
+   "rarity": 3,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100010": {
+   "name": "Toad Ken",
+   "rarity": 4,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100011": {
+   "name": "Triple-headed Snake",
+   "rarity": 5,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100012": {
+   "name": "Split Dog",
+   "rarity": 1,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100013": {
+   "name": "Clam",
+   "rarity": 2,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100014": {
+   "name": "Baku",
+   "rarity": 3,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100015": {
+   "name": "Katsuyu",
+   "rarity": 4,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100016": {
+   "name": "Salamanders",
+   "rarity": 5,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100017": {
+   "name": "Enma",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100018": {
+   "name": "Toad Boss",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100019": {
+   "name": "Manda",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100020": {
+   "name": "Egg",
+   "rarity": 1,
+   "max_level": 2,
+   "evolve_level": 2
+  },
+  "100022": {
+   "name": "Archangel",
+   "rarity": 4,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100023": {
+   "name": "Ofanim",
+   "rarity": 5,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100024": {
+   "name": "Seraph",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100026": {
+   "name": "Spirit Fox",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100021": {
+   "name": "Dragonfish",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100027": {
+   "name": "Crystal Blue Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100028": {
+   "name": "Lucky Clown",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100030": {
+   "name": "Caddie Fuleco",
+   "rarity": 4,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100031": {
+   "name": "Star Fuleco",
+   "rarity": 5,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100032": {
+   "name": "Master Fuleco",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100033": {
+   "name": "Flaming Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100034": {
+   "name": "Lucky Cat",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100035": {
+   "name": "Death God",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100036": {
+   "name": "Undead Firebird",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100037": {
+   "name": "Reindeer Jingle",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100038": {
+   "name": "Icefield Bear",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100039": {
+   "name": "Numen",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100040": {
+   "name": "Lucky Pig",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100041": {
+   "name": "Sakura Fairy",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100042": {
+   "name": "Black Witch",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100043": {
+   "name": "Shark",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100044": {
+   "name": "Magpie",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100046": {
+   "name": "The Son of Demons",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100047": {
+   "name": "Red Nose Reindeer",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100101": {
+   "name": "Sky Wing·Azure Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100102": {
+   "name": "Holy Light·Tiger",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100103": {
+   "name": "SkyFlame·Rosefinch",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101001": {
+   "name": "Furious Bear",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100104": {
+   "name": "Nether·Tortoise",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100105": {
+   "name": "Mythical Animals·kirin",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101007": {
+   "name": "Mr.Wang",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101010": {
+   "name": "Mael",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101011": {
+   "name": "Tengu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101012": {
+   "name": "Virgo",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101013": {
+   "name": "The Predator",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101014": {
+   "name": "Ragnar",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101015": {
+   "name": "Xaya",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101016": {
+   "name": "Koudo",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101017": {
+   "name": "Onamazu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101018": {
+   "name": "Valkyrie",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101019": {
+   "name": "Lando",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101020": {
+   "name": "Maternal Love",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101021": {
+   "name": "Kyoka Suigetsu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101022": {
+   "name": "瑪格麗塔",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101023": {
+   "name": "Poland",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101024": {
+   "name": "Toji the slayer",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "101025": {
+   "name": "Ulquiorra Cifer",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101026": {
+   "name": "Aatrox",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101027": {
+   "name": "[Baryon Mode",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101028": {
+   "name": "Lieutenant",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101029": {
+   "name": "Beru The General",
+   "rarity": 6,
+   "max_level": 27,
+   "evolve_level": 27
+  },
+  "101030": {
+   "name": "Gojō Satoru",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101031": {
+   "name": "The Legendary SSJ",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101032": {
+   "name": "Satoru Gojo",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101033": {
+   "name": "Luffy",
+   "rarity": 6,
+   "max_level": 27,
+   "evolve_level": 27
+  },
+  "101034": {
+   "name": "Mastered Ui Goku",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101035": {
+   "name": "Uchiha Gepa",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101036": {
+   "name": "Сукуныч",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101037": {
+   "name": "Алик",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101038": {
+   "name": "Лабубушка",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101039": {
+   "name": "Римуру",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101040": {
+   "name": "Римуру",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101041": {
+   "name": "Римуру",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101042": {
+   "name": "Римуру",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101043": {
+   "name": "Мака",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101044": {
+   "name": "Mahoraga's Aura",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101045": {
+   "name": "Тодзи",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101046": {
+   "name": "Санёк",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101047": {
+   "name": "Лемур",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101048": {
+   "name": "Бер",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101049": {
+   "name": "Igris",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101050": {
+   "name": "Лантания",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101051": {
+   "name": "Вождь ебанатиков",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101052": {
+   "name": "Гайвер",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101053": {
+   "name": "Висп",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101054": {
+   "name": "Теневой Монарх",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101055": {
+   "name": "Леон Кеннеди",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101056": {
+   "name": "hummus",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101057": {
+   "name": "Архонт",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101058": {
+   "name": "Ю Сухён",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101059": {
+   "name": "Гин",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101060": {
+   "name": "Niksik",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101061": {
+   "name": "Хэппи",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101062": {
+   "name": "Aizen",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101063": {
+   "name": "Rhyzoko",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101064": {
+   "name": "LA-1304-Shisui",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101065": {
+   "name": "LA-1305-Augur Doma Felix",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101066": {
+   "name": "Zniwiarz",
+   "rarity": 6,
+   "max_level": 27,
+   "evolve_level": 27
+  },
+  "101067": {
+   "name": "Igris The Red",
+   "rarity": 6,
+   "max_level": 27,
+   "evolve_level": 27
+  },
+  "101068": {
+   "name": "Knight Commander Ingrid",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "101069": {
+   "name": "Roronoa Zoro",
+   "rarity": 6,
+   "max_level": 27,
+   "evolve_level": 27
+  },
+  "102001": {
+   "name": "Broadsword·Samehada",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102002": {
+   "name": "Explosive Knife·Shibuki",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102003": {
+   "name": "Dull Knife·Kabutowari",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102004": {
+   "name": "Thunder Knife Fang",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102005": {
+   "name": "Twinsword·Soto",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102006": {
+   "name": "Sealing Tag",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102007": {
+   "name": "Explosive Tag",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102008": {
+   "name": "Bloody Crescent Scythe",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102009": {
+   "name": "Kubikiribōchō",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102010": {
+   "name": "Chōtō Nuibari",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102011": {
+   "name": "Totsuka Sword",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102012": {
+   "name": "Ame-no-Nuboko",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102013": {
+   "name": "Madara’s Staff",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102014": {
+   "name": "Kusanagi Sword",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "102015": {
+   "name": "Shisui’s Spiral Sword",
+   "rarity": 7,
+   "max_level": 26,
+   "evolve_level": 26
+  },
+  "100048": {
+   "name": "Firelord",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100049": {
+   "name": "Baby Naruto",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100050": {
+   "name": "Baby Sasuke",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100051": {
+   "name": "Sindragosa",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100052": {
+   "name": "Kung Fu Panda",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100053": {
+   "name": "Sun Wukong",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100054": {
+   "name": "Hydra",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100055": {
+   "name": "Magic Fox",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100057": {
+   "name": "Headless Knight",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100058": {
+   "name": "Gedo Statue",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100059": {
+   "name": "Shinju",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100061": {
+   "name": "Dragon Horse",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100062": {
+   "name": "Lover",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100063": {
+   "name": "Amaterasu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100064": {
+   "name": "Moon Rabbit",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100065": {
+   "name": "Nine-tailed Cat",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100066": {
+   "name": "Mermaid",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100067": {
+   "name": "Dryad",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100068": {
+   "name": "Hinata",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100069": {
+   "name": "Butterfly",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100070": {
+   "name": "Cheetah",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100071": {
+   "name": "Meng Po",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100072": {
+   "name": "Santa Claus",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100073": {
+   "name": "Uzumaki Himawari",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100074": {
+   "name": "Ōtsutsuki Puppet",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100075": {
+   "name": "Nue",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100076": {
+   "name": "Little Witch",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100077": {
+   "name": "Nezha",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100078": {
+   "name": "Zabivaka",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100079": {
+   "name": "Hiruko",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100080": {
+   "name": "Amaterasu (White Wolf )",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100081": {
+   "name": "Sakura",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100082": {
+   "name": "Miyamoto Musashi",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100083": {
+   "name": "javvin 69",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100084": {
+   "name": "Halloweenie",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100085": {
+   "name": "Skull Sucks",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100086": {
+   "name": "Obito-Sham",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100087": {
+   "name": "NA 金币",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100088": {
+   "name": "NA 礼券",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100089": {
+   "name": "美服金币",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100090": {
+   "name": "Dark Memoria 愛",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100091": {
+   "name": "万圣订制",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100092": {
+   "name": "万圣订制",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100093": {
+   "name": "万圣订制",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100094": {
+   "name": "万圣订制",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100095": {
+   "name": "Chun-Li",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100096": {
+   "name": "Kami Girl",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100097": {
+   "name": "Asuka",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100098": {
+   "name": "Shuten-dōji",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100099": {
+   "name": "Timo",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100201": {
+   "name": "Pikachu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100202": {
+   "name": "Triple-headed Snake",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100203": {
+   "name": "Katsuyu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100204": {
+   "name": "Phoenix",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100205": {
+   "name": "Anbu Ninja",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100206": {
+   "name": "1-Tail Shukaku",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100207": {
+   "name": "2-Tails Matatabi",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100208": {
+   "name": "3-Tails Isobu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100209": {
+   "name": "4-Tails Son Gokuu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100210": {
+   "name": "5-Tails Kokuou",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100211": {
+   "name": "6-Tails Saiken",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100212": {
+   "name": "7-Tails Choumei",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100213": {
+   "name": "8-Tails Gyuuki",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100214": {
+   "name": "9-Tails Kurama",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100215": {
+   "name": "10-Tails Shinju",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100216": {
+   "name": "Shima",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100217": {
+   "name": "Fukasaku",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100218": {
+   "name": "Gamahiro",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100219": {
+   "name": "Great Toad Sage",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100220": {
+   "name": "Gourd Toad",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100221": {
+   "name": "Salome",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100222": {
+   "name": "Sonwman",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100223": {
+   "name": "Kamatari",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100224": {
+   "name": "Kuromaru",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100225": {
+   "name": "Ghost Dog",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100226": {
+   "name": "Uchiha Tom",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100025": {
+   "name": "Campanillas",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100100": {
+   "name": "Atommasterz",
+   "rarity": 4,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100227": {
+   "name": "Naruto Jerry",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100228": {
+   "name": "Jerry & Spike",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100229": {
+   "name": "Hidan Cousin",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100230": {
+   "name": "Susanoo·Tom·Itachi",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100231": {
+   "name": "Hurricane Tom",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100232": {
+   "name": "PikaRama",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100233": {
+   "name": "NejiChu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100234": {
+   "name": "PiKaTen",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100235": {
+   "name": "TobiSquirt",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100236": {
+   "name": "Itachimander",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100237": {
+   "name": "GarraShrew",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100238": {
+   "name": "9 Tails Chungus",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100239": {
+   "name": "1 Tails Chungus",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100240": {
+   "name": "PikaDara",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100241": {
+   "name": "JerryRama",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100242": {
+   "name": "Sage Tomraiya",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100243": {
+   "name": "Tomchi",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100244": {
+   "name": "Susanoo Jerry",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100245": {
+   "name": "Blue Eyes White Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100246": {
+   "name": "La'eeb",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100247": {
+   "name": "Blue Eyes Ultimate Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100248": {
+   "name": "Blue-Eyes Chaos MAX Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100249": {
+   "name": "Dragonmaid Sheou",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100250": {
+   "name": "Stardust Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100251": {
+   "name": "Branded Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100252": {
+   "name": "Starry Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100253": {
+   "name": "Gear Reactor Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100254": {
+   "name": "Conductor Tyranno",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100255": {
+   "name": "Shooting Quasar Dragon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100256": {
+   "name": "Doraemon",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100257": {
+   "name": "Mickey",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100258": {
+   "name": "Bugs Bunny",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100259": {
+   "name": "Ninneko",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100260": {
+   "name": "Tonton",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100261": {
+   "name": "Toriyama Akira",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100262": {
+   "name": "Zetsu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100263": {
+   "name": "Fubuki Kakuyoku",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100264": {
+   "name": "Hyuga Hizashi",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100265": {
+   "name": "Akimichi Choza",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100266": {
+   "name": "Inuzuka Hana",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100267": {
+   "name": "Yakushi Nonou",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100268": {
+   "name": "Nara Shikaku",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100269": {
+   "name": "Inuzuka Tsume",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100270": {
+   "name": "Fuu",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100271": {
+   "name": "Hatake Sakumo",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100272": {
+   "name": "Mizuki",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100273": {
+   "name": "Uchiha Izuna",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100274": {
+   "name": "Six Paths Madara",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100275": {
+   "name": "Susanoo Kakashi",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100276": {
+   "name": "Deidara",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100277": {
+   "name": "Pain",
+   "rarity": 6,
+   "max_level": 20,
+   "evolve_level": 20
+  },
+  "100278": {
+   "name": "Haku SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100279": {
+   "name": "Kabuto SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100280": {
+   "name": "Gaara SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100281": {
+   "name": "Tsunade SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100282": {
+   "name": "Itachi SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100283": {
+   "name": "Madara SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100284": {
+   "name": "Zabuza SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100285": {
+   "name": "Sasuke SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100286": {
+   "name": "Sakura SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100287": {
+   "name": "Jiraiya SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100288": {
+   "name": "Sasori SR",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100289": {
+   "name": "SR Summer Konan",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100290": {
+   "name": "SR Nagato",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100291": {
+   "name": "SR Cyber Tobi",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100292": {
+   "name": "SR Halloween Kabuto",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100293": {
+   "name": "SR Christmas Sasori",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100294": {
+   "name": "46388.0",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100295": {
+   "name": "46388.0",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100296": {
+   "name": "46419.0",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100297": {
+   "name": "46447.0",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100298": {
+   "name": "46478.0",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100299": {
+   "name": "46508.0",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100997": {
+   "name": "SR Clutch",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100998": {
+   "name": "SR Maple",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100999": {
+   "name": "SR Zayu",
+   "rarity": 6,
+   "max_level": 25,
+   "evolve_level": 25
+  },
+  "100996": {
+   "name": "Naranjito",
+   "rarity": 6,
+   "max_level": 26,
+   "evolve_level": 26
+  }
+ }
+}

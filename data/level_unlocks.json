@@ -1,0 +1,1261 @@
+{
+ "_about": "What opens at each character level from Lv.95, read from the game database 01000000.bin: TBlockPoint (story stages, field Level), TTask (main/side quests, field Accept), the realm round table (level per realm), TSingle (Trials: Level, RecommendForce), TLeadLevelGifts (Main Level chests), THeroLevelGifts (Ninja Growth), the function-unlock config 60130001-60130074 ([group, slot, 2=level, value, name]) and TProcessorActivityLevelManager (every rotating event has one floor: Lv.30). See docs/level-up.md.",
+ "_already_open_at_95": "All level-gated functions up to Lv.90 (Elite Match 72, Lost Tower 75, Senjutsu/Myoboku 80, Occult/Eight Gates/World War/Global Arena/Jinchuriki Battle/Ninja Training/Badges 90); realms Purplewind (30), Time (50), Frost (70), Magicwind (80), Greenspring (90); Trials up to God's Trial (90); stages up to Konoha Battlefield (9) (15110010).",
+ "_exp_to_next": {
+  "95": 36688128,
+  "96": 38185923,
+  "97": 39738316,
+  "98": 41351575,
+  "99": 43025049,
+  "100": 44759820,
+  "101": 61458714,
+  "102": 69943658,
+  "103": 79210731,
+  "104": 89301031,
+  "105": 100275966,
+  "106": 112180641,
+  "107": 125075912,
+  "108": 139026952,
+  "109": 154089237,
+  "110": 162716148,
+  "111": 171927487,
+  "112": 181757366,
+  "113": 192241492,
+  "114": 203411816,
+  "115": 215318092,
+  "116": 227995908,
+  "117": 241482072,
+  "118": 255826717,
+  "119": 271076368,
+  "120": 287279568
+ },
+ "_exp_note": "THeroExp 'need' = EXP from level L to L+1; the game's EXP bar resets each level (SC_Account_CharInfoNtf exp = progress inside the level). 2026-10-22 17:39: Lv.95 at 19,131,599 / 36,688,128.",
+ "96": [
+  {
+   "what": "2 new story stages: Konoha Battlefield (10) (15110011) / Konoha Battlefield (11) (15110012)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15110011,
+    15110012
+   ]
+  },
+  {
+   "what": "main quest 'Evil Boast' (16100112): clear stage 15110011 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100112,
+   "reward": {
+    "silver": 6960,
+    "exp": 25400
+   }
+  },
+  {
+   "what": "side quests: 'Collect Jade Mine' (clear stage 15110011 x10) / 'Collect Spore' (clear stage 15110012 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200141,
+    16200142
+   ],
+   "reward_each": {
+    "silver": 6960,
+    "exp": 25400
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "97": [
+  {
+   "what": "2 new story stages: Konoha Battlefield (12) (15110013) / Konoha Battlefield (13) (15110014)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15110013,
+    15110014
+   ]
+  },
+  {
+   "what": "main quest 'Hero of Honoha' (16100113): clear stage 15110013 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100113,
+   "reward": {
+    "silver": 7210,
+    "exp": 26400
+   }
+  },
+  {
+   "what": "side quests: 'Collect Bell' (clear stage 15110013 x10) / 'Collect Lost Statue' (clear stage 15110014 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200143,
+    16200144
+   ],
+   "reward_each": {
+    "silver": 7210,
+    "exp": 26400
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "98": [
+  {
+   "what": "2 new story stages: Konoha Battlefield (14) (15110015) / Konoha Battlefield(15) (15110016)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15110015,
+    15110016
+   ]
+  },
+  {
+   "what": "main quest 'Endo's Conspiracy' (16100114): clear stage 15110015 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100114,
+   "reward": {
+    "silver": 7460,
+    "exp": 27500
+   }
+  },
+  {
+   "what": "side quests: 'Collect Pearl' (clear stage 15110015 x10) / 'Collect Vine' (clear stage 15110016 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200145,
+    16200146
+   ],
+   "reward_each": {
+    "silver": 7460,
+    "exp": 27500
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "99": [
+  {
+   "what": "2 new story stages: Akatsuki's Cave (15110017) / Akatsuki's Cave (1) (15110018)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15110017,
+    15110018
+   ]
+  },
+  {
+   "what": "main quest 'Five Kage Summit's Eve' (16100115): clear stage 15110017 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100115,
+   "reward": {
+    "silver": 7730,
+    "exp": 28600
+   }
+  },
+  {
+   "what": "side quests: 'Collect Mana Powder' (clear stage 15110017 x10) / 'Collect Fire Stone' (clear stage 15110018 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200147,
+    16200148
+   ],
+   "reward_each": {
+    "silver": 7730,
+    "exp": 28600
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "100": [
+  {
+   "what": "2 new story stages: Akatsuki's Cave (2) (15110019) / Akatsuki's Cave (3) (15110020)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15110019,
+    15110020
+   ]
+  },
+  {
+   "what": "main quest 'The team Taka' (16100116): clear stage 15110019 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100116,
+   "reward": {
+    "silver": 8000,
+    "exp": 29700
+   }
+  },
+  {
+   "what": "side quests: 'Collect Totem' (clear stage 15110019 x10) / 'Collect Plume' (clear stage 15110020 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200149,
+    16200150
+   ],
+   "reward_each": {
+    "silver": 8000,
+    "exp": 29700
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  },
+  {
+   "what": "Water Realm: realm page 6, rounds 15306001-15306005 (heroes/armies 20306001-5), award pool Demon Blade/Yata Mirror/Banana Fan/Red Gourd",
+   "where": "top bar Realm; the page after Greenspring (the last page says 'Next page is available at Lv.100' until then)",
+   "kind": "realm"
+  },
+  {
+   "what": "Samsara Trial (TCity 15110006): simple 15200011 (stages 15206001-010, recommended power 490,680); hard 15200012 after simple is cleared (726,120)",
+   "where": "World Map -> Trials (trials module)",
+   "kind": "trial"
+  },
+  {
+   "what": "Main Level chest Lv.100 (free): 140 coupons + 1 S Weapon Box V (14120919). The 'Claim' tier (420 gold + S Weapon Box VII) needs a 400-gold recharge: never",
+   "where": "town icon 'Jiraiy.Main Level' (freebies main_level; server message SC_LeadLevelGifts_Info row 11000006 goes reward -1 -> 0)",
+   "kind": "gift"
+  },
+  {
+   "what": "Forbidden Jutsu Lab (UNLOCK_Laboratory; the client's \"Blood Soul Purgatory\"): levelled Blood/Soul/Spirit jutsu that add HP. Free daily: \"Get stuff\" jade claim, stage challenges until a loss or the cap; silver practice 5 x 100k a day. Gold/Advanced practice without jades charges gold or coupons: never",
+   "where": "Activity-bar icon (unlock table group 2, slot 24); not automated yet; recipe in docs/lv100-functions.md",
+   "kind": "function"
+  },
+  {
+   "what": "Six Paths Arcanum (UNLOCK_SixFairy, 六道秘境): 30 stages paying Practice/Promotion Pills; Claim All daily; Jinchuriki practice with pills gives team-wide attributes. Practice without pills, batch below 100 pills and forced promotion cost gold: never",
+   "where": "Activity-bar icon (unlock table group 2, slot 25); not automated yet; recipe in docs/lv100-functions.md",
+   "kind": "function"
+  },
+  {
+   "what": "Samsara Land (UNLOCK_RebirthRealm, 轮回之境): one difficulty a day (Normal, stage 10 recommends 331,866 power), 10 stages of Samsara Stones, then 1 Wheel of Fate spin; stones upgrade Six-Path Rebirth. Auto buttons need gold Kaguya Power: never",
+   "where": "Activity-bar icon (unlock table group 2, slot 26); not automated yet; recipe in docs/lv100-functions.md",
+   "kind": "function"
+  },
+  {
+   "what": "Jinchuriki Awakening (UNLOCK_Awaken, 人柱力觉醒): explore 3 statues for skill pieces. Free: one \"Free Explore\" per statue when its timer is up, Exploration Cards from Piece Dust; Seal rounds 1-10 cost silver; everything else is gold, and its dialog doesn't say \"Gold\"",
+   "where": "Activity-bar icon (unlock table group 2, slot 36); not automated yet; recipe in docs/lv100-functions.md",
+   "kind": "function"
+  }
+ ],
+ "101": [
+  {
+   "what": "2 new story stages: Five Kage Summit (15111001) / Five Kage Summit (1) (15111002)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15111001,
+    15111002
+   ]
+  },
+  {
+   "what": "main quest 'Kage Summit starts' (16100117): clear stage 15111001 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100117,
+   "reward": {
+    "silver": 8280,
+    "exp": 30900
+   }
+  },
+  {
+   "what": "side quests: 'Collect Shiny Crystal' (clear stage 15111001 x10) / 'Assist Kage's Summit' (clear stage 15111002 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200151,
+    16200152
+   ],
+   "reward_each": {
+    "silver": 8280,
+    "exp": 30900
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "102": [
+  {
+   "what": "2 new story stages: Five Kage Summit (2) (15111003) / Five Kage Summit (3) (15111004)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15111003,
+    15111004
+   ]
+  },
+  {
+   "what": "main quest 'Endo's Trick' (16100118): clear stage 15111003 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100118,
+   "reward": {
+    "silver": 8570,
+    "exp": 31800
+   }
+  },
+  {
+   "what": "side quests: 'Collect Demask Jade' (clear stage 15111003 x10) / 'Collect Enemy Info' (clear stage 15111004 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200153,
+    16200154
+   ],
+   "reward_each": {
+    "silver": 8570,
+    "exp": 31800
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "103": [
+  {
+   "what": "2 new story stages: Conference Room Collapse (15111005) / Forest outside of Conference Room (1) (15111006)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15111005,
+    15111006
+   ]
+  },
+  {
+   "what": "main quest '4th Lightning Master VS Taka' (16100119): clear stage 15111005 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100119,
+   "reward": {
+    "silver": 8880,
+    "exp": 32700
+   }
+  },
+  {
+   "what": "side quests: 'Collect Zetsu's Cells' (clear stage 15111005 x10) / 'Collect Powder' (clear stage 15111006 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200155,
+    16200156
+   ],
+   "reward_each": {
+    "silver": 8880,
+    "exp": 32700
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "104": [
+  {
+   "what": "2 new story stages: Forest outside of Conference Room (2) (15111007) / Forest outside of Conference Room (3) (15111008)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15111007,
+    15111008
+   ]
+  },
+  {
+   "what": "main quest 'Declare war' (16100120): clear stage 15111007 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100120,
+   "reward": {
+    "silver": 9190,
+    "exp": 33700
+   }
+  },
+  {
+   "what": "side quests: 'Collect Glass Moonstone' (clear stage 15111007 x10) / 'Collect Curse Stone' (clear stage 15111008 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200157,
+    16200158
+   ],
+   "reward_each": {
+    "silver": 9190,
+    "exp": 33700
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "105": [
+  {
+   "what": "2 new story stages: Forest outside of Conference Room (4) (15111009) / Forest outside of Conference Room (5) (15111010)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15111009,
+    15111010
+   ]
+  },
+  {
+   "what": "main quest 'Chase Endo 1' (16100121): clear stage 15111009 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100121,
+   "reward": {
+    "silver": 9510,
+    "exp": 34700
+   }
+  },
+  {
+   "what": "side quests: 'Collect Steel Ingot' (clear stage 15111009 x10) / 'Collect Night Breath Stone' (clear stage 15111010 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200159,
+    16200160
+   ],
+   "reward_each": {
+    "silver": 9510,
+    "exp": 34700
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  },
+  {
+   "what": "Main Level chest Lv.105 (free): 160 coupons + 5 Super Potency Pill (14107022). Claim tier needs an 800-gold recharge: never",
+   "where": "town icon 'Jiraiy.Main Level'",
+   "kind": "gift"
+  }
+ ],
+ "106": [
+  {
+   "what": "2 new story stages: Forest outside of Conference Room (6) (15111011) / Forest outside of Conference Room (7) (15111012)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15111011,
+    15111012
+   ]
+  },
+  {
+   "what": "main quest 'Chase Endo 2' (16100122): clear stage 15111011 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100122,
+   "reward": {
+    "silver": 9850,
+    "exp": 35800
+   }
+  },
+  {
+   "what": "side quests: 'Collect Tendril Leaves' (clear stage 15111011 x10) / 'Collect Ebony' (clear stage 15111012 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200161,
+    16200162
+   ],
+   "reward_each": {
+    "silver": 9850,
+    "exp": 35800
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "107": [
+  {
+   "what": "2 new story stages: Forest outside of Conference Room (8) (15111013) / Forest outside of Conference Room (9) (15111014)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15111013,
+    15111014
+   ]
+  },
+  {
+   "what": "main quest 'Chase Endo 3' (16100123): clear stage 15111013 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100123,
+   "reward": {
+    "silver": 10200,
+    "exp": 36800
+   }
+  },
+  {
+   "what": "side quests: 'Collect Silver Crystal' (clear stage 15111013 x10) / 'Collect Eye Jade' (clear stage 15111014 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200163,
+    16200164
+   ],
+   "reward_each": {
+    "silver": 10200,
+    "exp": 36800
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "108": [
+  {
+   "what": "2 new story stages: Land of Iron's Border (15111015) / Land of Iron's Border (1) (15111016)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15111015,
+    15111016
+   ]
+  },
+  {
+   "what": "main quest 'Sora VS Endo' (16100124): clear stage 15111015 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100124,
+   "reward": {
+    "silver": 10560,
+    "exp": 38000
+   }
+  },
+  {
+   "what": "side quests: 'Collect Eye Jade' (clear stage 15111015 x10) / 'Collect Tears of Crystal' (clear stage 15111016 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200165,
+    16200166
+   ],
+   "reward_each": {
+    "silver": 10560,
+    "exp": 38000
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "109": [
+  {
+   "what": "2 new story stages: Land of Iron's Border (2) (15111017) / Land of Iron's Border (3) (15111018)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15111017,
+    15111018
+   ]
+  },
+  {
+   "what": "main quest '8 Tails VS Kimura' (16100125): clear stage 15111017 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100125,
+   "reward": {
+    "silver": 10930,
+    "exp": 39100
+   }
+  },
+  {
+   "what": "side quests: 'Collect Raven Plume' (clear stage 15111017 x10) / 'Collect Rainy Moonstone' (clear stage 15111018 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200167,
+    16200168
+   ],
+   "reward_each": {
+    "silver": 10930,
+    "exp": 39100
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  }
+ ],
+ "110": [
+  {
+   "what": "2 new story stages: Land of Iron's Border (4) (15111019) / Land of Iron's Border (5) (15111020)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15111019,
+    15111020
+   ]
+  },
+  {
+   "what": "main quest 'Fates' (16100126): clear stage 15111019 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100126,
+   "reward": {
+    "silver": 11310,
+    "exp": 40300
+   }
+  },
+  {
+   "what": "side quests: 'Collect Log' (clear stage 15111019 x10) / 'Collect Spirit Stone' (clear stage 15111020 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200169,
+    16200170
+   ],
+   "reward_each": {
+    "silver": 11310,
+    "exp": 40300
+   }
+  },
+  {
+   "what": "fortify cap +1: every gear piece can be fortified one more level (cap = character level)",
+   "where": "bottom bar Fortify -> Fortify tab (fortify module)",
+   "kind": "fortify_cap"
+  },
+  {
+   "what": "Sakura's Q&A: new question(s) unlock with each level (quiz logs 'no question until next level')",
+   "where": "Functions -> Help -> Sakura's Q&A (quiz module); pays silver",
+   "kind": "quiz"
+  },
+  {
+   "what": "Lotus Realm: realm page 7, rounds 15307001-15307005; award pool adds Soul Cutter/Engraved Mirror/Ivory Fan/Spirit Gourd",
+   "where": "top bar Realm",
+   "kind": "realm"
+  },
+  {
+   "what": "Mentor's Trial: simple 15200013 (recommended power 745,200); hard 15200014 (1,136,400)",
+   "where": "World Map -> Trials",
+   "kind": "trial"
+  },
+  {
+   "what": "Ninja Wings (UNLOCK_Wing): wing enhancing; Firewing Cave instance, each mode once a day (reset = VIP8+)",
+   "where": "new function icon (group 2, slot 42); not automated yet",
+   "kind": "function"
+  },
+  {
+   "what": "Main Level chest Lv.110 (free): 180 coupons + 10 Super Potency Pill",
+   "where": "town icon 'Jiraiy.Main Level'",
+   "kind": "gift"
+  }
+ ],
+ "111": [
+  {
+   "what": "2 new story stages: Valley of The End (15112001) / Valley of The End (15112002)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15112001,
+    15112002
+   ]
+  },
+  {
+   "what": "main quest 'Back Home' (16100127): clear stage 15112001 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100127,
+   "reward": {
+    "silver": 11710,
+    "exp": 41500
+   }
+  },
+  {
+   "what": "side quests: 'Collect Muddy Stone' (clear stage 15112001 x10) / 'Collect Vigor Crystal' (clear stage 15112002 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200171,
+    16200172
+   ],
+   "reward_each": {
+    "silver": 11710,
+    "exp": 41500
+   }
+  }
+ ],
+ "112": [
+  {
+   "what": "2 new story stages: Konoha Village (15112003) / Konoha Village (1) (15112004)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15112003,
+    15112004
+   ]
+  },
+  {
+   "what": "main quest 'Hokage's Return' (16100128): clear stage 15112003 once",
+   "where": "quest tracker (left of town); accepted when the level is reached and the previous main quest is done",
+   "kind": "main_quest",
+   "task": 16100128,
+   "reward": {
+    "silver": 12130,
+    "exp": 42700
+   }
+  },
+  {
+   "what": "side quests: 'Collect Jade of Night' (clear stage 15112003 x10) / 'Collect Enemy Info' (clear stage 15112004 x10)",
+   "where": "quest tracker; each needs 10 clears of one of the new stages",
+   "kind": "side_quests",
+   "tasks": [
+    16200173,
+    16200174
+   ],
+   "reward_each": {
+    "silver": 12130,
+    "exp": 42700
+   }
+  }
+ ],
+ "113": [
+  {
+   "what": "2 new story stages: Training Ground (15112005) / Gloomy Forest (15112006)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15112005,
+    15112006
+   ]
+  }
+ ],
+ "114": [
+  {
+   "what": "2 new story stages: Gloomy Forest (1) (15112007) / Gloomy Forest (2) (15112008)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15112007,
+    15112008
+   ]
+  }
+ ],
+ "115": [
+  {
+   "what": "2 new story stages: Gloomy Forest (3) (15112009) / Gloomy Forest (4) (15112010)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15112009,
+    15112010
+   ]
+  }
+ ],
+ "116": [
+  {
+   "what": "2 new story stages: Gloomy Forest (5) (15112011) / Gloomy Forest (6) (15112012)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15112011,
+    15112012
+   ]
+  }
+ ],
+ "117": [
+  {
+   "what": "2 new story stages: Training Place (15112013) / Training Tunnel (15112014)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15112013,
+    15112014
+   ]
+  }
+ ],
+ "118": [
+  {
+   "what": "2 new story stages: Training Tunnel (1) (15112015) / Training Tunnel (2) (15112016)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15112015,
+    15112016
+   ]
+  }
+ ],
+ "119": [
+  {
+   "what": "2 new story stages: Training Tunnel (3) (15112017) / Training Tunnel (4) (15112018)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15112017,
+    15112018
+   ]
+  }
+ ],
+ "120": [
+  {
+   "what": "2 new story stages: Training Chamber (15112019) / Training Chamber (1) (15112020)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15112019,
+    15112020
+   ]
+  },
+  {
+   "what": "Main Level chest Lv.120 (free): 200 coupons + 15 Super Potency Pill",
+   "where": "town icon 'Jiraiy.Main Level'",
+   "kind": "gift"
+  },
+  {
+   "what": "Reanimation Trial: simple 15200015 (1,132,680), hard 15200016 (2,354,880)",
+   "where": "World Map -> Trials",
+   "kind": "trial"
+  },
+  {
+   "what": "Ninja Growth event: next free tier is 'Lv.120' (the event also needs its specified ninja; recharge tier 2000 gold: never)",
+   "where": "event panel 'Ninja Growth' while it runs (THeroLevelGifts)",
+   "kind": "event"
+  }
+ ],
+ "121": [
+  {
+   "what": "2 new story stages: Path of Necromancy (15113001) / Path of Necromancy (1) (15113002)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15113001,
+    15113002
+   ]
+  }
+ ],
+ "122": [
+  {
+   "what": "2 new story stages: Path of Necromancy (2) (15113003) / Path of Necromancy (3) (15113004)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15113003,
+    15113004
+   ]
+  }
+ ],
+ "123": [
+  {
+   "what": "2 new story stages: Path of Necromancy (4) (15113005) / Path of Necromancy (5) (15113006)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15113005,
+    15113006
+   ]
+  }
+ ],
+ "124": [
+  {
+   "what": "2 new story stages: Path of Necromancy (6) (15113007) / Path of Necromancy (7) (15113008)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15113007,
+    15113008
+   ]
+  }
+ ],
+ "125": [
+  {
+   "what": "2 new story stages: Gloomy Ground (15113009) / Gloomy Ground (1) (15113010)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15113009,
+    15113010
+   ]
+  }
+ ],
+ "126": [
+  {
+   "what": "2 new story stages: Raid Abyss (15113011) / Raid Abyss (1) (15113012)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15113011,
+    15113012
+   ]
+  }
+ ],
+ "127": [
+  {
+   "what": "2 new story stages: Raid Abyss (2) (15113013) / Raid Abyss (3) (15113014)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15113013,
+    15113014
+   ]
+  }
+ ],
+ "128": [
+  {
+   "what": "2 new story stages: Raid Abyss (4) (15113015) / Raid Abyss (5) (15113016)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15113015,
+    15113016
+   ]
+  }
+ ],
+ "129": [
+  {
+   "what": "2 new story stages: Raid Abyss (6) (15113017) / Raid Abyss (7) (15113018)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15113017,
+    15113018
+   ]
+  }
+ ],
+ "130": [
+  {
+   "what": "2 new story stages: Raid Abyss (8) (15113019) / Raid Abyss (9) (15113020)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15113019,
+    15113020
+   ]
+  }
+ ],
+ "131": [
+  {
+   "what": "2 new story stages: Mummy Land (15114001) / Mummy Land (1) (15114002)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15114001,
+    15114002
+   ]
+  }
+ ],
+ "132": [
+  {
+   "what": "2 new story stages: Mummy Land (2) (15114003) / Mummy Land (3) (15114004)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15114003,
+    15114004
+   ]
+  }
+ ],
+ "133": [
+  {
+   "what": "2 new story stages: Mummy Land (4) (15114005) / Mummy Land (5) (15114006)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15114005,
+    15114006
+   ]
+  }
+ ],
+ "134": [
+  {
+   "what": "2 new story stages: Mummy Land (6) (15114007) / Mummy Land (7) (15114008)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15114007,
+    15114008
+   ]
+  }
+ ],
+ "135": [
+  {
+   "what": "2 new story stages: Mummy Land (8) (15114009) / Mummy Land (9) (15114010)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15114009,
+    15114010
+   ]
+  }
+ ],
+ "136": [
+  {
+   "what": "2 new story stages: Impure World Wards (15114011) / Impure World Wards (1) (15114012)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15114011,
+    15114012
+   ]
+  }
+ ],
+ "137": [
+  {
+   "what": "2 new story stages: Impure World Wards (2) (15114013) / Impure World Wards (3) (15114014)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15114013,
+    15114014
+   ]
+  }
+ ],
+ "138": [
+  {
+   "what": "2 new story stages: Impure World Wards (4) (15114015) / Impure World Wards (5) (15114016)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15114015,
+    15114016
+   ]
+  }
+ ],
+ "139": [
+  {
+   "what": "2 new story stages: Impure World Wards (6) (15114017) / Impure World Wards (7) (15114018)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15114017,
+    15114018
+   ]
+  }
+ ],
+ "140": [
+  {
+   "what": "2 new story stages: Impure World Wards (8) (15114019) / Impure World Wards (9) (15114020)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15114019,
+    15114020
+   ]
+  }
+ ],
+ "141": [
+  {
+   "what": "2 new story stages: Reanimation Land (15115001) / Reanimation Land(1) (15115002)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15115001,
+    15115002
+   ]
+  }
+ ],
+ "142": [
+  {
+   "what": "2 new story stages: Reanimation Land(2) (15115003) / Reanimation Land(3) (15115004)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15115003,
+    15115004
+   ]
+  }
+ ],
+ "143": [
+  {
+   "what": "2 new story stages: Reanimation Land(4) (15115005) / Reanimation Land(5) (15115006)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15115005,
+    15115006
+   ]
+  }
+ ],
+ "144": [
+  {
+   "what": "2 new story stages: Reanimation Land(6) (15115007) / Reanimation Land(7) (15115008)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15115007,
+    15115008
+   ]
+  }
+ ],
+ "145": [
+  {
+   "what": "2 new story stages: Reanimation Land(8) (15115009) / Reanimation Land(9) (15115010)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15115009,
+    15115010
+   ]
+  }
+ ],
+ "146": [
+  {
+   "what": "2 new story stages: Plain of Crusade (15115011) / Plain of Crusade(1) (15115012)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15115011,
+    15115012
+   ]
+  }
+ ],
+ "147": [
+  {
+   "what": "2 new story stages: Plain of Crusade(2) (15115013) / Plain of Crusade(3) (15115014)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15115013,
+    15115014
+   ]
+  }
+ ],
+ "148": [
+  {
+   "what": "2 new story stages: Plain of Crusade(4) (15115015) / Plain of Crusade(5) (15115016)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15115015,
+    15115016
+   ]
+  }
+ ],
+ "149": [
+  {
+   "what": "2 new story stages: Plain of Crusade(6) (15115017) / Plain of Crusade(7) (15115018)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15115017,
+    15115018
+   ]
+  }
+ ],
+ "150": [
+  {
+   "what": "2 new story stages: Plain of Crusade(8) (15115019) / Plain of Crusade(9) (15115020)",
+   "where": "World Map (Maps) -> latest area; the fights module's 'replaying the latest' stage moves up",
+   "kind": "story_stages",
+   "stages": [
+    15115019,
+    15115020
+   ]
+  }
+ ],
+ "1001": [
+  {
+   "what": "1 RI Lv.1 (reincarnation): Aqua Realm (realm page 8); Blood Limit, Epic Equip, Taboo, Transmigration accessory, Undertown, Lost Mystery, Alien Invasion; Summoned Beast 10-Tailed Juubi can transform",
+   "where": "needs reincarnation (levels >= 1000 mean 'RI'); max normal level is 150",
+   "kind": "reincarnation"
+  }
+ ]
+}

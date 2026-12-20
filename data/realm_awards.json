@@ -1,0 +1,232 @@
+{
+"_source": "01000000.bin realm rounds (name, hero, army, award pool of S.Wpn templates); page = the realm's page in the Realm window (army id 203PPnnn); tiers from data/swpn.json",
+"realms": {
+"Purplewind Realm": {
+"page": 1,
+"armies": [
+20301002,
+20301003,
+20301004,
+20301005,
+20302001
+],
+"award": [
+14840001,
+14840002,
+14840003,
+14840004
+],
+"tiers": [
+1
+],
+"names": [
+"Katana",
+"Dark Mirror",
+"Cedar Fan",
+"Wishful Gourd"
+]
+},
+"Time Realm": {
+"page": 2,
+"armies": [
+20302002,
+20302003,
+20302004,
+20302005,
+20303001
+],
+"award": [
+14840005,
+14840006,
+14840007,
+14840008
+],
+"tiers": [
+2
+],
+"names": [
+"Daisy Sword",
+"Heart Mirror",
+"Golden Fan",
+"Jade Gourd"
+]
+},
+"Frost Realm": {
+"page": 3,
+"armies": [
+20303002,
+20303003,
+20303004,
+20303005,
+20304001
+],
+"award": [
+14840009,
+14840010,
+14840011,
+14840012
+],
+"tiers": [
+3
+],
+"names": [
+"Muramasa Blade",
+"Aromatic Mirror",
+"Square Fan",
+"Gem Gourd"
+]
+},
+"Magicwind Realm": {
+"page": 4,
+"armies": [
+20304002,
+20304003,
+20304004,
+20304005,
+20305001
+],
+"award": [
+14840013,
+14840014,
+14840015,
+14840016
+],
+"tiers": [
+4
+],
+"names": [
+"Black Blade",
+"Glazed Mirror",
+"Specter Fan",
+"Holy Gourd"
+]
+},
+"Greenspring Realm": {
+"page": 5,
+"armies": [
+20305002,
+20305003,
+20305004,
+20305005,
+20306001
+],
+"award": [
+14840017,
+14840018,
+14840019,
+14840020
+],
+"tiers": [
+5
+],
+"names": [
+"Demon Blade",
+"Yata Mirror",
+"Banana Fan",
+"Red Gourd"
+]
+},
+"Water Realm": {
+"page": 6,
+"armies": [
+20306002,
+20306003,
+20306004,
+20306005,
+20307001
+],
+"award": [
+14840017,
+14840018,
+14840019,
+14840020
+],
+"tiers": [
+5
+],
+"names": [
+"Demon Blade",
+"Yata Mirror",
+"Banana Fan",
+"Red Gourd"
+]
+},
+"Lotus Realm": {
+"page": 7,
+"armies": [
+20307002,
+20307003,
+20307004,
+20307005,
+20308001
+],
+"award": [
+14840021,
+14840022,
+14840023,
+14840024,
+14840017,
+14840018,
+14840019,
+14840020
+],
+"tiers": [
+5,
+6
+],
+"names": [
+"Soul Cutter",
+"Engraved Mirror",
+"Ivory Fan",
+"Spirit Gourd",
+"Demon Blade",
+"Yata Mirror",
+"Banana Fan",
+"Red Gourd"
+]
+},
+"Aqua Realm": {
+"page": 8,
+"armies": [
+20308002,
+20308003,
+20308004,
+20308005,
+20309001
+],
+"award": [
+14840025,
+14840026,
+14840027,
+14840028,
+14840021,
+14840022,
+14840023,
+14840024,
+14840017,
+14840018,
+14840019,
+14840020
+],
+"tiers": [
+5,
+6,
+7
+],
+"names": [
+"Kusanagi Sword",
+"Devil Mirror",
+"Madara's Fan",
+"Chaotic Gourd",
+"Soul Cutter",
+"Engraved Mirror",
+"Ivory Fan",
+"Spirit Gourd",
+"Demon Blade",
+"Yata Mirror",
+"Banana Fan",
+"Red Gourd"
+]
+}
+}
+}

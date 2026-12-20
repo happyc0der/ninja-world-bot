@@ -1,0 +1,176 @@
+{
+ "functions": {
+  "label": "lbl_functions",
+  "alt": ["lbl_functions_winter"],
+  "dy": -28
+ },
+ "arena": {
+  "label": "lbl_arena",
+  "dy": -28
+ },
+ "realm": {
+  "label": "lbl_realm",
+  "dy": -28
+ },
+ "checkin": {
+  "label": "lbl_checkin",
+  "alt": ["lbl_checkin_winter"],
+  "dy": -28
+ },
+ "treasure_map": {
+  "label": "lbl_treasure_map",
+  "alt": ["lbl_treasure_map_winter"],
+  "dy": -28
+ },
+ "ninja_club": {
+  "label": "lbl_ninja_club",
+  "dy": -28
+ },
+ "daily_task": {
+  "label": "lbl_daily_task",
+  "alt": ["lbl_daily_task_winter"],
+  "dy": -28
+ },
+ "activity": {
+  "label": "lbl_activity",
+  "dy": -28
+ },
+ "more_events": {
+  "label": "lbl_more_events",
+  "dy": -28,
+  "alt": [
+   "lbl_more_events_2"
+  ]
+ },
+ "cornucopia": {
+  "label": "lbl_cornucopia",
+  "dy": -28,
+  "alt": [
+   "lbl_cornucopia_2"
+  ]
+ },
+ "cats_giveback": {
+  "label": "lbl_cats_giveback",
+  "dy": -34,
+  "alt": [
+   "lbl_cats_giveback_2"
+  ]
+ },
+ "ninja_growth": {
+  "label": "lbl_ninja_growth",
+  "dy": -28,
+  "alt": [
+   "lbl_ninja_growth_2"
+  ]
+ },
+ "collect_pack": {
+  "label": "lbl_collect_pack",
+  "dy": -28
+ },
+ "gift_code": {
+  "label": "lbl_gift_code",
+  "dy": -28
+ },
+ "discord": {
+  "label": "lbl_discord",
+  "dy": -28
+ },
+ "daily_events": {
+  "label": "lbl_daily_events",
+  "dy": -28
+ },
+ "rank": {
+  "label": "lbl_rank",
+  "dy": -28
+ },
+ "main_level": {
+  "label": "lbl_main_level",
+  "alt": ["lbl_main_level_winter"],
+  "dy": -28
+ },
+ "team": {
+  "label": "lbl_team",
+  "dy": -22
+ },
+ "sability": {
+  "label": "lbl_sability",
+  "dy": -22
+ },
+ "formation": {
+  "label": "lbl_formation",
+  "dy": -22
+ },
+ "bag": {
+  "label": "lbl_bag",
+  "dy": -22
+ },
+ "swpn": {
+  "label": "lbl_swpn",
+  "dy": -22
+ },
+ "summon": {
+  "label": "lbl_summon",
+  "dy": -22
+ },
+ "fortify": {
+  "label": "lbl_fortify",
+  "dy": -22
+ },
+ "mail": {
+  "label": "lbl_mail",
+  "dy": -22
+ },
+ "spiritual_beast": {
+  "label": "lbl_spiritual_beast",
+  "alt": ["lbl_spiritual_beast_winter"],
+  "dy": -22
+ },
+ "guild": {
+  "label": "lbl_guild",
+  "dy": -22
+ },
+ "svip": {
+  "label": "lbl_svip",
+  "dy": 0
+ },
+ "ev_happy_scratch": {
+  "label": "lbl_ev_happy_scratch",
+  "dy": -34
+ },
+ "ev_daily_bargain": {
+  "label": "lbl_ev_daily_bargain",
+  "dy": -34
+ },
+ "ev_gold_ferris_wheel": {
+  "label": "lbl_ev_gold_ferris_wheel",
+  "dy": -34
+ },
+ "ev_ancient_treasure": {
+  "label": "lbl_ev_ancient_treasure",
+  "dy": -34
+ },
+ "ev_wheel_of_fate": {
+  "label": "lbl_ev_wheel_of_fate",
+  "dy": -34
+ },
+ "ev_egg_smash": {
+  "label": "lbl_ev_egg_smash",
+  "dy": -34
+ },
+ "ev_stamp_spree": {
+  "label": "lbl_ev_stamp_spree",
+  "dy": -34
+ },
+ "ev_treasure": {
+  "label": "lbl_ev_treasure",
+  "dy": -34
+ },
+ "ev_weapon_guide": {
+  "label": "lbl_ev_weapon_guide",
+  "dy": -34
+ },
+ "five_kages": {
+  "label": "lbl_five_kages",
+  "dy": -32
+ }
+}

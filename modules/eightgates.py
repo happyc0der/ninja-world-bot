@@ -1,0 +1,279 @@
+"""Eight Gates (Functions -> Eight Gates), Keshav 2026-10-21: automate it.
+
+The gate map shows the current gate ("Gate of Opening 1-2"), Vigor (76 on 2026-10-21) and,
+over the next node (the glowing one), "Force +150 / Requirement 120 Vigor". Opening a node
+spends Vigor only, so the bot clicks it as soon as Vigor covers the requirement.
+Vigor comes from "Lee's Guide" (button top left; mapped 2026-10-21, costs from the game's
+config via the game-state session): 20 attempts a day shared by three guides. Gentle Guide
+costs SILVER, rising with each press of the day: 100K, 200K, 200K, 300K, 300K, 400K, 400K,
+500K, 500K, 600K, 700K, 800K, 900K, 1M, 1.5M ... 5M. Each press asks "Would you like to spend
+<N>Silver to guide Gentle Guide?" and then shows a treasure (e.g. Purple: Vigor 18 +
+S.Ability) with "Stop" ("Receive current rewards directly": free) beside "Double" (100 gold)
+and "100% Double" (200 gold). The bot uses all 20 daily attempts on Gentle Guide (Keshav 10-22:
+"i want all 20 attempts to be gentle guide and use silver for it"; ~24.9M silver a day), the
+cost judged by the Attempts counter, not the dialog's number (OCR split "100000" into "1"),
+and takes each treasure with Stop.
+Never: Nightmare / Hellish Guide (50 / 100 gold-or-coupons), Purchases, Double, "Don't remind
+me again".
+"""
+import os
+import re
+import time
+
+import ocr
+import ui
+
+NAME = "eightgates"
+EVERY = 2 * 60 * 60
+
+VIGOR_BOX = (520, 183, 650, 205)
+GUIDE_TOGGLE = (91, 105)                 # "Lee's Guide" <-> "Open the Eight Gates"
+GENTLE = (395, 500)
+ATTEMPTS_BOX = (500, 70, 650, 100)       # "Attempts: 19" (a tighter box reads nothing)
+GENTLE_COST = [100_000, 200_000, 200_000, 300_000, 300_000, 400_000, 400_000, 500_000, 500_000,
+               600_000, 700_000, 800_000, 900_000, 1_000_000, 1_500_000, 2_000_000, 2_500_000,
+               3_000_000, 4_000_000, 5_000_000]
+# Keshav 11-04 (docs/bp-plan.md): 14 of the 20 presses cost 7.2M of the 24.9M; the silver saved goes to chakra
+MAX_GUIDE_COST = 5_000_000                # all 20 presses again (Keshav 11-15 pointed Eight Gates out: automate it fully)
+MAP_BOX = (495, 130, 1150, 530)
+TRAIL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "logs", "eightgates")
+
+
+def _open(bot):
+    if not ui.open_function(bot, "Eight Gates"):
+        return False
+    time.sleep(1)
+    bot.g.move(1230, 600)
+    time.sleep(0.5)
+    return "eight gates" in ocr.read(bot.shot(), (540, 10, 720, 42)).lower()
+
+
+def _num(text):
+    nums = re.findall(r"\d+", text)          # the box can include the word "Vigor": no O->0 here
+    return int(nums[-1]) if nums else None
+
+
+def _orange_number(img, box):
+    """The number in outlined orange text ("Requirement 120 Vigor"), which plain OCR can't
+    read: keep only the orange pixels, black on white, and read a few mask strengths."""
+    import collections
+    import numpy as np
+    from PIL import Image, ImageFilter
+    c = img.convert("RGB").crop(box)
+    a = np.asarray(c).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    votes = collections.Counter()
+    for lo, d, thicken in ((110, 60, False), (120, 70, True), (100, 60, False)):
+        m = (r > lo) & (r - b > d) & (r > g + 30)
+        out = Image.fromarray(np.where(m, 0, 255).astype("uint8")).resize((c.width * 4, c.height * 4), Image.LANCZOS)
+        if thicken:
+            out = out.filter(ImageFilter.MinFilter(3))
+        pad = Image.new("L", (out.width + 80, out.height + 80), 255)
+        pad.paste(out, (40, 40))
+        pad = pad.convert("RGB")
+        m2 = re.search(r"(\d{2,4})\D{0,3}V", ocr.read(pad, (0, 0, pad.width, pad.height), scale=1))
+        if m2:
+            votes[int(m2.group(1))] += 1
+    best = votes.most_common(1)
+    return best[0][0] if best and best[0][1] >= 2 else None    # two readings must agree
+
+
+def _requirement(img):
+    """(required vigor, node centre) from the label over the next node: "Requirement 120 Vigor"."""
+    groups = ocr.groups(img, MAP_BOX)
+    for t, (x1, y1, x2, y2) in groups:
+        if t.lower().replace(" ", "").startswith(("requirement", "reauirement", "requlrement", "requitement")):
+            need = _orange_number(img, (int(x1) - 4, int(y1) - 6, int(x1) + 131, int(y2) + 6))
+            return need, ((x1 + x2) / 2 + 10, y2 + 30)
+    for t, (x1, y1, x2, y2) in groups:            # OCR can skip the line: it sits under "Force +150"
+        if re.search(r"\+\s*\d", t):
+            box = (int(x1) - 4, int(y2) + 1, int(x1) + 131, int(y2) + 22)
+            return _orange_number(img, box), (x1 + 44, y2 + 45)
+    return None, None
+
+
+def _trail(img, what):
+    os.makedirs(TRAIL, exist_ok=True)
+    img.save(os.path.join(TRAIL, f"{time.strftime('%m%d-%H%M%S')}-{what}.jpg"), quality=80)
+
+
+TOGGLE_BOX = (25, 90, 160, 122)          # reads "Lee's Guide" on the gate map, "Open the Eight Gates" on the guide
+STOP = (418, 514)                         # "Stop" on a treasure (Double 100 gold is at x 630: never)
+
+
+def _on_guide(img):
+    return "open" in ocr.read(img, TOGGLE_BOX).lower()
+
+
+def _take(bot, img):
+    """A treasure waiting: "Stop" = receive it (free). Returns True if taken. The caption under it
+    ("Receive current rewards directly") proves it is Stop; the button's own word only reads in a
+    wider crop (12-15..12-17 the old 110x35 crop read nothing, a treasure stayed up, it covered the
+    Gentle Guide button and no press was made for 3 days)."""
+    if "receivecurrent" not in ocr.read(img, (300, 535, 520, 575)).lower().replace(" ", ""):
+        return False
+    hit = ui.find_text(img, (330, 480, 500, 540), "Stop")
+    if hit and abs(hit[0] - STOP[0]) > 30:
+        return False                              # not where Stop sits: don't click blind
+    bot.g.click(*(hit or STOP))
+    time.sleep(3)
+    return True
+
+
+def _guide_cap():
+    """(max_cost_per_press, max_daily_presses) scaled to current silver reserve (1.8 BP/M ROI):
+    >=850M: all 20 presses; 550M-850M: 10 presses up to 500K (3.3M/d); <550M: 0 silver presses."""
+    import statehook
+    silver = (statehook.wallet() or {}).get("silver")
+    if silver is None or silver < 550_000_000:
+        return 0, 0
+    if silver >= 850_000_000:
+        return MAX_GUIDE_COST, GUIDES
+    return 500_000, 10
+
+
+def guide(bot, used=None):
+    """Gentle Guide presses for Vigor (see the docstring). Returns how many were made. `used` = the
+    server's presses today (S2C_Eight_Inner_Gates_Mission guides_used, sent when the gate map opens):
+    the window's "Attempts: N" OCR read nothing on 10-25 13:36 / 15:37 and no press was made all
+    afternoon; the counter is then only a fallback, and a press is confirmed by the server's reply."""
+    import statehook
+    img = bot.shot()
+    if not _on_guide(img):                        # the window reopens on the guide while a treasure waits
+        bot.g.click(*GUIDE_TOGGLE)
+        time.sleep(2.5)
+        bot.g.move(1230, 630)
+        time.sleep(0.5)
+        img = bot.shot()
+    if _take(bot, img):                           # one left from an interrupted run
+        bot.g.move(1230, 630)
+        time.sleep(0.5)
+        img = bot.shot()
+    if not any("gentle" in t.lower() for t, _ in ocr.groups(img, (280, 525, 520, 600))):
+        _trail(img, "guide-no-gentle")
+        _to_map(bot)
+        return 0
+    max_cost, max_guides = _guide_cap()
+    made = 0
+    for _ in range(len(GENTLE_COST)):
+        img = bot.shot()
+        left = (20 - used) if used is not None else _num(ocr.read(img, ATTEMPTS_BOX))
+        if left is None or left > 20 or left <= 0:
+            break
+        presses = 20 - left
+        if presses >= max_guides or presses >= len(GENTLE_COST) or GENTLE_COST[presses] > max_cost:
+            break
+        bot.g.click(*GENTLE)
+        time.sleep(2)
+        img = bot.shot()
+        text = " ".join(t for t, _ in ocr.groups(img, (440, 230, 820, 400))).lower()
+        ok = ui.find_text(img, (500, 365, 620, 400), "confirm")
+        if "silver to guide" not in text or "gentle" not in text or "gold" in text or "coupon" in text or not ok:
+            _trail(img, "guide-dialog")
+            c = ui.find_text(img, (630, 365, 740, 400), "cancel")
+            if c:
+                bot.g.click(*c)
+            break
+        t_press = time.time()
+        bot.g.click(*ok)
+        replied = statehook.wait_for("S2C_Eight_Inner_Gates_Blast_Cliffs", t_press, timeout=5)
+        time.sleep(1.5 if replied else 3)
+        if not _take(bot, bot.shot()):
+            time.sleep(2)
+            if not _take(bot, bot.shot()):
+                _trail(bot.shot(), "guide-no-stop")
+                break
+        made += 1
+        if used is not None:
+            if not replied:
+                _trail(bot.shot(), "guide-no-reply")
+                break                             # the server didn't answer: don't loop blind
+            used += 1
+            continue
+        # without server data, the counter, read up to 3 times: right after Stop the treasure
+        # dialog is still fading (10-25 10:24: one press a run)
+        for _try in range(3):
+            now = _num(ocr.read(bot.shot(), ATTEMPTS_BOX))
+            if now == left - 1:
+                break
+            time.sleep(0.7)
+        if now != left - 1:
+            _trail(bot.shot(), f"counter-{now}")
+            break                                 # the counter didn't move: don't loop blind
+    _to_map(bot)
+    return made
+
+
+def _to_map(bot):
+    if _on_guide(bot.shot()):
+        bot.g.click(*GUIDE_TOGGLE)                # back to the gate map
+        time.sleep(2.5)
+    bot.g.move(1230, 600)
+    time.sleep(0.5)
+
+
+def _pink(img):
+    """Centre of the next node, the only pink one on the gate map (opened ones are blue, locked
+    ones grey); None when no node is pink. Colour, not OCR: the small Vigor digits and the
+    orange requirement label read as nothing on some frames (10-22 09:08)."""
+    import numpy as np
+    a = np.asarray(img.convert("RGB").crop(MAP_BOX)).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    ys, xs = np.nonzero((r > 200) & (b > 170) & (g < 130))
+    if len(xs) < 50:
+        return None
+    return xs.mean() + MAP_BOX[0], ys.mean() + MAP_BOX[1]
+
+
+GUIDES = 20                               # every Gentle Guide a day (11-15; was 14 under the 1M cap from 11-04)
+
+
+def ready(bot):
+    """Something to do by the server's numbers: Lee's Guide presses left today (S2C_Eight_Inner_Gates_Mission
+    guides_used, a count that restarts at the daily reset) or Vigor for the next node (the newest Vigor
+    from the Mission or a Blast_Award; the node's need from TEightInnerGates_Attr:
+    statehook.GATE_NEED(last_opened + 1)). 10-26 it opened the map every 2 h with 20/20 guides used
+    and 89 Vigor against the 280 the next node needs. Without the message it looks, as before."""
+    import state
+    import statehook
+    m = state.latest("S2C_Eight_Inner_Gates_Mission")
+    if not m or "guides_used" not in m:
+        return True
+    used = m["guides_used"] if m["_t"] >= statehook.day_start() else 0
+    award = state.latest("S2C_Eight_Inner_Gates_Blast_Award", since=m["_t"])
+    vigor = award["vigor"] if award and "vigor" in award else m["vigor"]
+    _max_cost, max_guides = _guide_cap()
+    return used < max_guides or vigor >= statehook.GATE_NEED(m["last_opened"] + 1)
+
+
+def run(bot):
+    import statehook
+    t = time.time()
+    if not _open(bot):
+        ui.to_town(bot)
+        return "Eight Gates not found"
+    m = statehook.wait_for("S2C_Eight_Inner_Gates_Mission", t, timeout=4) or {}
+    pressed = guide(bot, m.get("guides_used"))
+    opened = 0
+    for _ in range(8):
+        img = bot.shot()
+        node = _pink(img)
+        if node is None:
+            _trail(img, "no-pink-node")
+            break
+        bot.g.click(*node)
+        time.sleep(2.5)
+        bot.g.move(1230, 600)                 # its hover tooltip covers the next node's label
+        time.sleep(0.5)
+        after = bot.shot()
+        moved = _pink(after)
+        if moved is not None and abs(moved[0] - node[0]) < 15 and abs(moved[1] - node[1]) < 15:
+            break                              # still the pink one: not enough Vigor yet
+        _trail(after, "opened")
+        opened += 1
+    need, _ = _requirement(bot.shot())        # for the log only (OCR, may be unreadable)
+    ui.to_town(bot)
+    m2 = statehook.latest("S2C_Eight_Inner_Gates_Mission") or m
+    return ((f"{pressed} Gentle Guide presses; " if pressed else "") + f"opened {opened} node(s)"
+            + (f"; next needs {need} Vigor" if need else "")
+            + (f"; Vigor {m2.get('vigor')}, guides used {m2.get('guides_used')}/20" if m2 else "; no gate-map data"))

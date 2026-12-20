@@ -1,0 +1,943 @@
+{
+ "_about": "S.Ability (General Star) points by profession (TStarPoint ids 1711xxxx/1712xxxx/1713xxxx; maps Rin, Pyou, Tou, Kou, Hi, Earth, Heaven, Hollow, lit in id order). A point is lit with CS_GeneralStar_PointReq (no payload) when soul >= soul and awakened soul >= awakened_soul; nothing else is checked. chakra_cap = the Chakra Practice level cap once the point is lit (ServenStarLevelLimit + config 60103012 = 20). The current point is SC_Account_CharInfoNtf star_map; the next is the following id in 'order'. See docs/sability.md.",
+ "order": [
+  17110001,
+  17110002,
+  17110003,
+  17110004,
+  17110005,
+  17110006,
+  17110007,
+  17110008,
+  17110009,
+  17110010,
+  17111001,
+  17111002,
+  17111003,
+  17111004,
+  17111005,
+  17111006,
+  17111007,
+  17111008,
+  17111009,
+  17111010,
+  17112001,
+  17112002,
+  17112003,
+  17112004,
+  17112005,
+  17112006,
+  17112007,
+  17112008,
+  17112009,
+  17112010,
+  17112011,
+  17112012,
+  17112013,
+  17112014,
+  17112015,
+  17113001,
+  17113002,
+  17113003,
+  17113004,
+  17113005,
+  17113006,
+  17113007,
+  17113008,
+  17113009,
+  17113010,
+  17113011,
+  17113012,
+  17113013,
+  17113014,
+  17113015,
+  17113016,
+  17113017,
+  17113018,
+  17113019,
+  17113020,
+  17114001,
+  17114002,
+  17114003,
+  17114004,
+  17114005,
+  17114006,
+  17114007,
+  17114008,
+  17114009,
+  17114010,
+  17114011,
+  17114012,
+  17114013,
+  17114014,
+  17114015,
+  17114016,
+  17114017,
+  17114018,
+  17114019,
+  17114020,
+  17115001,
+  17115002,
+  17115003,
+  17115004,
+  17115005,
+  17115006,
+  17115007,
+  17115008,
+  17115009,
+  17115010,
+  17115011,
+  17115012,
+  17115013,
+  17115014,
+  17116001,
+  17116002,
+  17116003,
+  17116004,
+  17116005,
+  17116006,
+  17116007,
+  17116008,
+  17116009,
+  17116010,
+  17116011,
+  17116012,
+  17116013,
+  17116014,
+  17117001,
+  17117002,
+  17117003,
+  17117004,
+  17117005,
+  17117006,
+  17117007,
+  17117008,
+  17117009,
+  17117010,
+  17117011,
+  17117012,
+  17117013,
+  17117014
+ ],
+ "points": {
+  "17110001": {
+   "name": "Rin 1",
+   "soul": 100,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's Force +20; Captain's Chakra +20; Assaulter's Damage +5%"
+  },
+  "17110002": {
+   "name": "Rin 2",
+   "soul": 100,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Nets you Captain's Skill\"13100002\"(Damages the vanguard and reduces his/her armor)"
+  },
+  "17110003": {
+   "name": "Rin 3",
+   "soul": 100,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's Force +20; Captain's Chakra +20; Assaulter's Damage +5%"
+  },
+  "17110004": {
+   "name": "Rin 4",
+   "soul": 150,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's Force +20; Captain's Chakra +20; Assaulter's Damage +5%"
+  },
+  "17110005": {
+   "name": "Rin 5",
+   "soul": 250,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's Force +20; Captain's Chakra +20; Vanguard's HP +20%"
+  },
+  "17110006": {
+   "name": "Rin 6",
+   "soul": 350,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Nets you Captain's Skill\"13100003\" (Damages the vanguard and controls him/her for 2 rounds)"
+  },
+  "17110007": {
+   "name": "Rin 7",
+   "soul": 350,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's Force Growth Rate +0.2; Vanguard's HP +20%"
+  },
+  "17110008": {
+   "name": "Rin 8",
+   "soul": 400,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's Chakra Growth Rate +0.2; Vanguard's HP +20%"
+  },
+  "17110009": {
+   "name": "Rin 9",
+   "soul": 450,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's Power Growth Rate +0.2; Vanguard's Avoid Injury Rate +20%"
+  },
+  "17110010": {
+   "name": "Rin 10",
+   "soul": 500,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's AGI Growth Rate +0.2; Improves captain's quality to blue"
+  },
+  "17111001": {
+   "name": "Pyou 1",
+   "soul": 1000,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Support's Speed +5%; Captain's Force Growth Rate +0.2"
+  },
+  "17111002": {
+   "name": "Pyou 2",
+   "soul": 1400,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Support's Speed +5%; Captain's Chakra Growth Rate +0.2"
+  },
+  "17111003": {
+   "name": "Pyou 3",
+   "soul": 1800,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Support's Speed +5%; Captain's Power Growth Rate +0.2"
+  },
+  "17111004": {
+   "name": "Pyou 4",
+   "soul": 2200,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Nets you Captain's Skill\"13100004\" (Damages the enemy vanguard and keeps your assaulter from being stunned for 3 rounds)"
+  },
+  "17111005": {
+   "name": "Pyou 5",
+   "soul": 2600,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Vanguard's HP Recovery Effect +20%; Captain's AGI Growth Rate +0.2"
+  },
+  "17111006": {
+   "name": "Pyou 6",
+   "soul": 3000,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Vanguard's HP Recovery Effect +20%; Captain's Chakra Growth Rate +0.2"
+  },
+  "17111007": {
+   "name": "Pyou 7",
+   "soul": 3400,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Nets you Captain's Skill\"13100005\" (Damages the enemy vanguard and reduces his/her healing effect received)"
+  },
+  "17111008": {
+   "name": "Pyou 8",
+   "soul": 3800,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's Chakra Growth Rate +0.2; "
+  },
+  "17111009": {
+   "name": "Pyou 9",
+   "soul": 4400,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's Power Growth Rate +0.2"
+  },
+  "17111010": {
+   "name": "Pyou 10",
+   "soul": 5000,
+   "awakened_soul": 0,
+   "chakra_cap": 20,
+   "gives": "Captain's AGI Growth Rate +0.2; Improves captain's quality to purple"
+  },
+  "17112001": {
+   "name": "Tou 1",
+   "soul": 6000,
+   "awakened_soul": 0,
+   "chakra_cap": 22,
+   "gives": "Nets you Captain's Skill\"13100006\" (Bypasses the enemy vanguard, directly damages the assaulter)"
+  },
+  "17112002": {
+   "name": "Tou 2",
+   "soul": 7000,
+   "awakened_soul": 0,
+   "chakra_cap": 24,
+   "gives": "Captain's Force Growth Rate +0.2"
+  },
+  "17112003": {
+   "name": "Tou 3",
+   "soul": 8000,
+   "awakened_soul": 0,
+   "chakra_cap": 26,
+   "gives": "Captain's Chakra Growth Rate +0.2"
+  },
+  "17112004": {
+   "name": "Tou 4",
+   "soul": 9000,
+   "awakened_soul": 0,
+   "chakra_cap": 28,
+   "gives": "Captain's Power Growth Rate +0.2"
+  },
+  "17112005": {
+   "name": "Tou 5",
+   "soul": 10000,
+   "awakened_soul": 0,
+   "chakra_cap": 30,
+   "gives": "Captain's AGI Growth Rate +0.2"
+  },
+  "17112006": {
+   "name": "Tou 6",
+   "soul": 11000,
+   "awakened_soul": 0,
+   "chakra_cap": 32,
+   "gives": "Nets you Captain's Skill\"13100007\" (Damages the assaulter and let captain have aid effect)"
+  },
+  "17112007": {
+   "name": "Tou 7",
+   "soul": 12000,
+   "awakened_soul": 0,
+   "chakra_cap": 34,
+   "gives": "Captain's Force Growth Rate +0.2"
+  },
+  "17112008": {
+   "name": "Tou 8",
+   "soul": 13000,
+   "awakened_soul": 0,
+   "chakra_cap": 36,
+   "gives": "Captain's Chakra Growth Rate +0.2"
+  },
+  "17112009": {
+   "name": "Tou 9",
+   "soul": 14000,
+   "awakened_soul": 0,
+   "chakra_cap": 38,
+   "gives": "Captain's Power Growth Rate +0.2"
+  },
+  "17112010": {
+   "name": "Tou 10",
+   "soul": 15000,
+   "awakened_soul": 0,
+   "chakra_cap": 40,
+   "gives": "Captain's AGI Growth Rate +0.2"
+  },
+  "17112011": {
+   "name": "Tou 11",
+   "soul": 16000,
+   "awakened_soul": 0,
+   "chakra_cap": 42,
+   "gives": "Nets you Captain's Skill\"13100008\" (Gives your vanguard one more round to attack)"
+  },
+  "17112012": {
+   "name": "Tou 12",
+   "soul": 17000,
+   "awakened_soul": 0,
+   "chakra_cap": 44,
+   "gives": "Captain's Force Growth Rate +0.2"
+  },
+  "17112013": {
+   "name": "Tou 13",
+   "soul": 18000,
+   "awakened_soul": 0,
+   "chakra_cap": 46,
+   "gives": "Captain's Chakra Growth Rate +0.2"
+  },
+  "17112014": {
+   "name": "Tou 14",
+   "soul": 19000,
+   "awakened_soul": 0,
+   "chakra_cap": 48,
+   "gives": "Captain's Power Growth Rate +0.2"
+  },
+  "17112015": {
+   "name": "Tou 15",
+   "soul": 20000,
+   "awakened_soul": 0,
+   "chakra_cap": 50,
+   "gives": "Captain's AGI Growth Rate +0.2; Improves captain's quality to golden"
+  },
+  "17113001": {
+   "name": "Kou 1",
+   "soul": 22000,
+   "awakened_soul": 0,
+   "chakra_cap": 52,
+   "gives": "Nets you Main Ninja Skill \"13100009\" (Increases captain's punch rate by 100%)"
+  },
+  "17113002": {
+   "name": "Kou 2",
+   "soul": 24000,
+   "awakened_soul": 0,
+   "chakra_cap": 54,
+   "gives": "Captain's Force Growth Rate +0.2"
+  },
+  "17113003": {
+   "name": "Kou 3",
+   "soul": 26000,
+   "awakened_soul": 0,
+   "chakra_cap": 56,
+   "gives": "Captain's Chakra Growth Rate +0.2"
+  },
+  "17113004": {
+   "name": "Kou 4",
+   "soul": 28000,
+   "awakened_soul": 0,
+   "chakra_cap": 58,
+   "gives": "Captain's Power Growth Rate +0.2"
+  },
+  "17113005": {
+   "name": "Kou 5",
+   "soul": 30000,
+   "awakened_soul": 0,
+   "chakra_cap": 60,
+   "gives": "Captain's AGI Growth Rate +0.2"
+  },
+  "17113006": {
+   "name": "Kou 6",
+   "soul": 30000,
+   "awakened_soul": 0,
+   "chakra_cap": 62,
+   "gives": "Nets you Main Ninja Skill \"13100010\" (Attacks the enemy vanguards and reduces their Defense by 30% for 4 rounds)"
+  },
+  "17113007": {
+   "name": "Kou 7",
+   "soul": 32500,
+   "awakened_soul": 0,
+   "chakra_cap": 64,
+   "gives": "Captain's Force Growth Rate +0.2"
+  },
+  "17113008": {
+   "name": "Kou 8",
+   "soul": 35000,
+   "awakened_soul": 0,
+   "chakra_cap": 66,
+   "gives": "Captain's Chakra Growth Rate +0.2"
+  },
+  "17113009": {
+   "name": "Kou 9",
+   "soul": 37500,
+   "awakened_soul": 0,
+   "chakra_cap": 68,
+   "gives": "Captain's Power Growth Rate +0.2"
+  },
+  "17113010": {
+   "name": "Kou 10",
+   "soul": 40000,
+   "awakened_soul": 0,
+   "chakra_cap": 70,
+   "gives": "Captain's AGI Growth Rate +0.2"
+  },
+  "17113011": {
+   "name": "Kou 11",
+   "soul": 50000,
+   "awakened_soul": 0,
+   "chakra_cap": 73,
+   "gives": "Nets you Main Ninja Skill \"13100011\" (Attacks the enemy vanguards and reduces their healing effect for 4 rounds)"
+  },
+  "17113012": {
+   "name": "Kou 12",
+   "soul": 55000,
+   "awakened_soul": 0,
+   "chakra_cap": 76,
+   "gives": "Captain's Force Growth Rate +0.2"
+  },
+  "17113013": {
+   "name": "Kou 13",
+   "soul": 60000,
+   "awakened_soul": 0,
+   "chakra_cap": 79,
+   "gives": "Captain's Chakra Growth Rate +0.2"
+  },
+  "17113014": {
+   "name": "Kou 14",
+   "soul": 65000,
+   "awakened_soul": 0,
+   "chakra_cap": 82,
+   "gives": "Captain's Power Growth Rate +0.2"
+  },
+  "17113015": {
+   "name": "Kou 15",
+   "soul": 70000,
+   "awakened_soul": 0,
+   "chakra_cap": 85,
+   "gives": "Captain's AGI Growth Rate +0.2"
+  },
+  "17113016": {
+   "name": "Kou 16",
+   "soul": 75000,
+   "awakened_soul": 0,
+   "chakra_cap": 88,
+   "gives": "Nets you Main Ninja Skill \"13100012\" (Attacks the enemy assaulters with 210% growing rate )"
+  },
+  "17113017": {
+   "name": "Kou 17",
+   "soul": 80000,
+   "awakened_soul": 0,
+   "chakra_cap": 91,
+   "gives": "Captain's Force Growth Rate +0.2"
+  },
+  "17113018": {
+   "name": "Kou 18",
+   "soul": 85000,
+   "awakened_soul": 0,
+   "chakra_cap": 94,
+   "gives": "Captain's Chakra Growth Rate +0.2"
+  },
+  "17113019": {
+   "name": "Kou 19",
+   "soul": 90000,
+   "awakened_soul": 0,
+   "chakra_cap": 97,
+   "gives": "Captain's Power Growth Rate +0.2"
+  },
+  "17113020": {
+   "name": "Kou 20",
+   "soul": 100000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +0.2; Improves captain's quality to red"
+  },
+  "17114001": {
+   "name": "Hi 1",
+   "soul": 200000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Nets you Main Ninja Skill \"13100013\" (Attacks all enemies with 158% growing rate)"
+  },
+  "17114002": {
+   "name": "Hi 2",
+   "soul": 160000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +0.3"
+  },
+  "17114003": {
+   "name": "Hi 3",
+   "soul": 160000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +0.3"
+  },
+  "17114004": {
+   "name": "Hi 4",
+   "soul": 160000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +0.3"
+  },
+  "17114005": {
+   "name": "Hi 5",
+   "soul": 160000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +0.3"
+  },
+  "17114006": {
+   "name": "Hi 6",
+   "soul": 400000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Nets you Main Ninja Skill \"13100014\"(Attacks the enemy vanguard with 260% growing rate,  and raises main ninja's Defense by 500% for a round)"
+  },
+  "17114007": {
+   "name": "Hi 7",
+   "soul": 320000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +0.4"
+  },
+  "17114008": {
+   "name": "Hi 8",
+   "soul": 320000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +0.4"
+  },
+  "17114009": {
+   "name": "Hi 9",
+   "soul": 320000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +0.4"
+  },
+  "17114010": {
+   "name": "Hi 10",
+   "soul": 320000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +0.4"
+  },
+  "17114011": {
+   "name": "Hi 11",
+   "soul": 800000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Nets you Main Ninja Skill \"13100015\"(Attacks the enemy support with 170% growing rate,  and raises main ninja's Punch Rate by 100% for 3 rounds)"
+  },
+  "17114012": {
+   "name": "Hi 12",
+   "soul": 640000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +0.6"
+  },
+  "17114013": {
+   "name": "Hi 13",
+   "soul": 640000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +0.6"
+  },
+  "17114014": {
+   "name": "Hi 14",
+   "soul": 640000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +0.6"
+  },
+  "17114015": {
+   "name": "Hi 15",
+   "soul": 640000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +0.6"
+  },
+  "17114016": {
+   "name": "Hi 16",
+   "soul": 1600000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Nets you Main Ninja Skill \"13100016\"(Attacks the enemy vanguard with 290% growing rate, and moves your vanguard to the position of the support)"
+  },
+  "17114017": {
+   "name": "Hi 17",
+   "soul": 1280000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +0.8"
+  },
+  "17114018": {
+   "name": "Hi 18",
+   "soul": 1280000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +0.8"
+  },
+  "17114019": {
+   "name": "Hi 19",
+   "soul": 1280000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +0.8"
+  },
+  "17114020": {
+   "name": "Hi 20",
+   "soul": 1280000,
+   "awakened_soul": 0,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +0.8; Improves captain's quality to dark golden"
+  },
+  "17115001": {
+   "name": "Earth 1",
+   "soul": 320000,
+   "awakened_soul": 30000,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +0.4"
+  },
+  "17115002": {
+   "name": "Earth 2",
+   "soul": 320000,
+   "awakened_soul": 30000,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +0.4"
+  },
+  "17115003": {
+   "name": "Earth 3",
+   "soul": 320000,
+   "awakened_soul": 30000,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +0.4"
+  },
+  "17115004": {
+   "name": "Earth 4",
+   "soul": 320000,
+   "awakened_soul": 30000,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +0.4"
+  },
+  "17115005": {
+   "name": "Earth 5",
+   "soul": 800000,
+   "awakened_soul": 60000,
+   "chakra_cap": 100,
+   "gives": "Obtain the Main Ninja Skill \"13610001\"(Attack all enemies with a 100% damage rate and increase all allies' Dodge rate by 10% (limit can be broken) for 1 round.)"
+  },
+  "17115006": {
+   "name": "Earth 6",
+   "soul": 320000,
+   "awakened_soul": 40000,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +0.6"
+  },
+  "17115007": {
+   "name": "Earth 7",
+   "soul": 320000,
+   "awakened_soul": 40000,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +0.6"
+  },
+  "17115008": {
+   "name": "Earth 8",
+   "soul": 320000,
+   "awakened_soul": 40000,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +0.6"
+  },
+  "17115009": {
+   "name": "Earth 9",
+   "soul": 320000,
+   "awakened_soul": 40000,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +0.6"
+  },
+  "17115010": {
+   "name": "Earth 10",
+   "soul": 800000,
+   "awakened_soul": 80000,
+   "chakra_cap": 100,
+   "gives": "Obtain the Main Ninja Skill \"13610037\"(Attack all enemies with a 100% damage rate and reduce their Fury by 5 points.)"
+  },
+  "17115011": {
+   "name": "Earth 11",
+   "soul": 320000,
+   "awakened_soul": 50000,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +0.8"
+  },
+  "17115012": {
+   "name": "Earth 12",
+   "soul": 320000,
+   "awakened_soul": 50000,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +0.8"
+  },
+  "17115013": {
+   "name": "Earth 13",
+   "soul": 320000,
+   "awakened_soul": 50000,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +0.8"
+  },
+  "17115014": {
+   "name": "Earth 14",
+   "soul": 320000,
+   "awakened_soul": 50000,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +0.8"
+  },
+  "17116001": {
+   "name": "Heaven 1",
+   "soul": 640000,
+   "awakened_soul": 60000,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +1.0"
+  },
+  "17116002": {
+   "name": "Heaven 2",
+   "soul": 640000,
+   "awakened_soul": 60000,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +1.0"
+  },
+  "17116003": {
+   "name": "Heaven 3",
+   "soul": 640000,
+   "awakened_soul": 60000,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +1.0"
+  },
+  "17116004": {
+   "name": "Heaven 4",
+   "soul": 640000,
+   "awakened_soul": 60000,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +1.0"
+  },
+  "17116005": {
+   "name": "Heaven 5",
+   "soul": 1600000,
+   "awakened_soul": 100000,
+   "chakra_cap": 100,
+   "gives": "Obtain the Main Ninja Skill \"13610073\"(Attack all enemies with a 100% damage rate and reduce their Fury by 5 points.）"
+  },
+  "17116006": {
+   "name": "Heaven 6",
+   "soul": 640000,
+   "awakened_soul": 60000,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +1.2"
+  },
+  "17116007": {
+   "name": "Heaven 7",
+   "soul": 640000,
+   "awakened_soul": 60000,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +1.2"
+  },
+  "17116008": {
+   "name": "Heaven 8",
+   "soul": 640000,
+   "awakened_soul": 60000,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +1.2"
+  },
+  "17116009": {
+   "name": "Heaven 9",
+   "soul": 640000,
+   "awakened_soul": 60000,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +1.2"
+  },
+  "17116010": {
+   "name": "Heaven 10",
+   "soul": 1600000,
+   "awakened_soul": 120000,
+   "chakra_cap": 100,
+   "gives": "Obtain the Main Ninja Skill \"13610109\"(Attack all enemies with a 120% damage rate. There is a 10% chance to add Death Seed to a random enemy.)"
+  },
+  "17116011": {
+   "name": "Heaven 11",
+   "soul": 640000,
+   "awakened_soul": 80000,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +1.4"
+  },
+  "17116012": {
+   "name": "Heaven 12",
+   "soul": 640000,
+   "awakened_soul": 80000,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +1.4"
+  },
+  "17116013": {
+   "name": "Heaven 13",
+   "soul": 640000,
+   "awakened_soul": 80000,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +1.4"
+  },
+  "17116014": {
+   "name": "Heaven 14",
+   "soul": 640000,
+   "awakened_soul": 80000,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +1.4"
+  },
+  "17117001": {
+   "name": "Hollow 1",
+   "soul": 640000,
+   "awakened_soul": 80000,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +1.6"
+  },
+  "17117002": {
+   "name": "Hollow 2",
+   "soul": 640000,
+   "awakened_soul": 80000,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +1.6"
+  },
+  "17117003": {
+   "name": "Hollow 3",
+   "soul": 640000,
+   "awakened_soul": 80000,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +1.6"
+  },
+  "17117004": {
+   "name": "Hollow 4",
+   "soul": 640000,
+   "awakened_soul": 80000,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +1.6"
+  },
+  "17117005": {
+   "name": "Hollow 5",
+   "soul": 1600000,
+   "awakened_soul": 160000,
+   "chakra_cap": 100,
+   "gives": "Obtain the Main Ninja Skill \"13610145\"(Attack all enemies with a 120% damage rate and increase all allies' Speed by 2% for 1 round.)"
+  },
+  "17117006": {
+   "name": "Hollow 6",
+   "soul": 640000,
+   "awakened_soul": 100000,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +1.8"
+  },
+  "17117007": {
+   "name": "Hollow 7",
+   "soul": 640000,
+   "awakened_soul": 100000,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +1.8"
+  },
+  "17117008": {
+   "name": "Hollow 8",
+   "soul": 640000,
+   "awakened_soul": 100000,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +1.8"
+  },
+  "17117009": {
+   "name": "Hollow 9",
+   "soul": 640000,
+   "awakened_soul": 100000,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +1.8"
+  },
+  "17117010": {
+   "name": "Hollow 10",
+   "soul": 1600000,
+   "awakened_soul": 200000,
+   "chakra_cap": 100,
+   "gives": "Obtain the Main Ninja Skill \"13610181\"(Attack all enemies with a 120% damage rate. Once the skill is released, add Fury Shield that deals an extra 5% damage to enemies for all allies.)"
+  },
+  "17117011": {
+   "name": "Hollow 11",
+   "soul": 640000,
+   "awakened_soul": 100000,
+   "chakra_cap": 100,
+   "gives": "Captain's Force Growth Rate +2.0"
+  },
+  "17117012": {
+   "name": "Hollow 12",
+   "soul": 640000,
+   "awakened_soul": 100000,
+   "chakra_cap": 100,
+   "gives": "Captain's Chakra Growth Rate +2.0"
+  },
+  "17117013": {
+   "name": "Hollow 13",
+   "soul": 640000,
+   "awakened_soul": 100000,
+   "chakra_cap": 100,
+   "gives": "Captain's Power Growth Rate +2.0"
+  },
+  "17117014": {
+   "name": "Hollow 14",
+   "soul": 640000,
+   "awakened_soul": 100000,
+   "chakra_cap": 100,
+   "gives": "Captain's AGI Growth Rate +2.0"
+  }
+ }
+}

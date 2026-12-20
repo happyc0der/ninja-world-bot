@@ -1,0 +1,4 @@
+{
+ "enabled": false,
+ "note": "Opt-in stale gear & duplicate accessory selling. Copy to data/sell_policy.local.json with {\"enabled\": true} after reviewing data/sell_candidates.json."
+}

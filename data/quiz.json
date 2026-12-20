@@ -1,0 +1,30 @@
+[
+ {
+  "id": 1,
+  "question": "What's the Fourth Raikage's clan?",
+  "answer": "The Yotsuki clan",
+  "question_img": "quiz/001-q.png",
+  "answer_img": "quiz/001-a.png"
+ },
+ {
+  "id": 2,
+  "question": "When did Itachi graduate from the Academy?",
+  "answer": "When he was 7",
+  "question_img": "quiz/002-q.png",
+  "answer_img": "quiz/002-a.png"
+ },
+ {
+  "id": 3,
+  "question": "When did Itachi become an ANBU member?",
+  "answer": "When he was 11",
+  "question_img": "quiz/003-q.png",
+  "answer_img": "quiz/003-a.png"
+ },
+ {
+  "id": 4,
+  "question": "Which of the following cursed seals is used on Anko?",
+  "answer": "Cursed Seal of Heaven",
+  "question_img": "quiz/004-q.png",
+  "answer_img": "quiz/004-a.png"
+ }
+]

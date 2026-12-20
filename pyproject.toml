@@ -1,0 +1,23 @@
+[project]
+name = "ninja-world-bot"
+version = "0.2.0"
+description = "Strict-F2P AFK automation bot for Ninja World (state-driven, zero real-gold spend)"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+dependencies = [
+    "dxcam>=0.3.0",
+    "numpy>=2.5.4",
+    "opencv-python-headless>=5.0.0.93",
+    "pillow>=13.0.0",
+    "psutil>=7.2.2",
+    "tzdata>=2026.5",
+    "websocket-client>=1.9.2",
+    "winrt-runtime>=3.2.1",
+    "winrt-windows-foundation>=3.2.1",
+    "winrt-windows-foundation-collections>=3.2.1",
+    "winrt-windows-globalization>=3.2.1",
+    "winrt-windows-graphics-imaging>=3.2.1",
+    "winrt-windows-media-ocr>=3.2.1",
+    "winrt-windows-storage-streams>=3.2.1",
+]
