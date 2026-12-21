@@ -86,7 +86,22 @@ def try_code(bot, code):
     return shots, reply
 
 
+def _label_reply(reply):
+    if not reply:
+        return None
+    if not reply.get("error"):
+        return "received"
+    if reply.get("error_text"):
+        et = reply["error_text"].lower()
+        if any(w in et for w in ("used", "already", "claimed")):
+            return "used"
+        if any(w in et for w in ("invalid", "exist", "wrong", "expired")):
+            return "invalid"
+    return f"err:{reply['error']}" if reply.get("error") is not None else "unlabelled"
+
+
 def run(bot, codes=None):
+    import direct, lv100, statehook
     sid = server_id(bot)
     state = load(STATE, {})
     done = state.setdefault(sid, {})
@@ -94,6 +109,32 @@ def run(bot, codes=None):
     todo = [c for c in todo if c not in done]
     if not todo:
         return "no new codes"
+    if direct.available("__nwDiscordCDK") and not lv100.stopped(NAME):
+        missed = []
+        for code in todo:
+            if not (1 <= len(code) <= 24 and code.isascii() and code.isalnum()):
+                done[code] = {"tried": time.strftime("%Y-%m-%d %H:%M"), "result": "invalid"}
+            else:
+                before = lv100.money()
+                t0 = time.time()
+                rc = direct.call("__nwDiscordCDK", code)
+                if rc is None:
+                    return f"direct tap dropped before {code}"
+                reply = statehook.wait_for("SC_Discord_CDKAwardRet", t0, timeout=5) if rc == 0 else None
+                if lv100.guard(NAME, before, f"CDK {code}"):
+                    return f"STOP: gold/coupons fell on CDK {code}"
+                result = _label_reply(reply) if rc == 0 else f"refused:{rc}"
+                if result is None:
+                    missed.append(code)
+                    time.sleep(0.6)
+                    continue
+                done[code] = {"tried": time.strftime("%Y-%m-%d %H:%M"), "result": result}
+            with open(STATE, "w", encoding="utf-8") as f:
+                json.dump(state, f, indent=1)
+            time.sleep(0.6)
+        got = [c for c in todo if (done.get(c) or {}).get("result") == "received"]
+        tail = f"; retry later: {missed}" if missed else ""
+        return f"server {sid}: tried {len(todo)}, received {len(got)} {got}{tail} (direct)"
     os.makedirs(CROPS, exist_ok=True)
     for code in todo:
         if not open_window(bot):

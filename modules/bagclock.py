@@ -77,6 +77,7 @@ def due():
 
 
 def ready(bot):
+    import direct
     bag = S.bag() or {}
     if any(it.get("template") in VIP_CARDS + VIP_PACKS for it in bag.values()):
         return True
@@ -84,6 +85,9 @@ def ready(bot):
     if d is None:
         return time.time() - _looked[0] > 3 * 3600
     at, level = d
+    # LEVEL_UP has no click listener in SWF (auto-unlocks on level-up); in direct mode only wake for online slot.
+    if direct.available("__nwBagOnlineExtend"):
+        return at is not None and time.time() >= at - 30
     return level or (at is not None and time.time() >= at - 30)
 
 
@@ -94,10 +98,43 @@ def _slots(img):
     return m.group(0) if m else "?"
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
 def run(bot):
+    import direct, lv100
     _looked[0] = time.time()
     log = []
     vip_watch(bot, log)
+    if (not lv100.stopped(NAME)
+            and direct.available("__nwBagOnlineInfo")
+            and direct.available("__nwBagOnlineExtend")):
+        t0 = time.time()
+        rc = direct.call("__nwBagOnlineInfo")
+        if _ok(rc):
+            S.wait_for("SC_Backpack_OnlineExtendInforMation_Ret", t0, timeout=4)
+            d = due()
+            if d is None:
+                tail = "online extend info unavailable (direct)"
+            else:
+                at, _level = d
+                if at is not None and time.time() >= at - 5:
+                    before = lv100.money()
+                    t1 = time.time()
+                    rc2 = direct.call("__nwBagOnlineExtend")
+                    if _ok(rc2):
+                        r = S.wait_for("SC_Backpack_OnlineExtend_Ret", t1, timeout=5)
+                        if lv100.guard(NAME, before, "bag online extend"):
+                            return "STOP: gold/coupons fell on bag online extend"
+                        S.wait_for("SC_Backpack_OnlineExtendInforMation_Ret", t1, timeout=4)
+                        tail = "claimed online-time bag slot (direct)" if r and not r.get("error") else f"online extend refused/no reply ({r})"
+                    else:
+                        tail = f"online extend not sent ({rc2})"
+                else:
+                    rem = "ladder complete" if at is None else f"next online slot in {max(0, int(at - time.time()))}s"
+                    tail = f"nothing to claim yet ({rem}; level slots auto-unlock, direct)"
+            return ("; ".join(log) + "; " + tail) if log else tail
     if not ui.open_icon(bot, "bag"):
         ui.to_town(bot)
         return ("; ".join(log) + "; bag not found") if log else "bag not found"

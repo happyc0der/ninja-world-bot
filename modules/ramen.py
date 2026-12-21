@@ -324,12 +324,98 @@ def feed_friends(bot, log):
         log.append(f"ramen given to {sent} friend shop(s)")
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
+def _run_direct(bot, st):
+    import direct, lv100, statehook
+    needed = ("__nwRamenInfo", "__nwRamenCountReq", "__nwRamenMakeFree", "__nwRamenSendSelf", "__nwRamenReceive", "__nwRamenSend")
+    if lv100.stopped(NAME) or not all(direct.available(k) for k in needed):
+        return None
+    log = []
+    t0 = time.time()
+    if not _ok(direct.call("__nwRamenInfo")):
+        return None
+    q = statehook.wait_for("SC_Ramen_QueryInfoRet", t0, timeout=5)
+    if not q or q.get("error"):
+        return f"Ramen Shop: no info reply ({q})"
+    t_cnt = time.time()
+    if _ok(direct.call("__nwRamenCountReq")):
+        deadline = t_cnt + 4.0
+        makes = None
+        while time.time() < deadline:
+            for _t, _n, d, _p in reversed(statehook.messages(t_cnt, {"SC_Counter_CounterRet"}) or []):
+                if d and 6 in d.get("counters", {}):
+                    makes = d["counters"][6]
+                    break
+            if makes is not None:
+                break
+            time.sleep(0.1)
+        if makes == 0:
+            time.sleep(0.05)  # let AS3 LogicsPerform latch FCostGold = -777
+            before = lv100.money()
+            tm = time.time()
+            rc = direct.call("__nwRamenMakeFree")
+            if _ok(rc):
+                r = statehook.wait_for("SC_Ramen_MakeNooldeRet", tm, timeout=5)
+                if lv100.guard(NAME, before, "ramen free make"):
+                    return "STOP: gold/coupons fell on ramen free make"
+                if r and not r.get("error"):
+                    st["free_day"] = server_day()
+                    log.append("free ramen made (direct)")
+                else:
+                    log.append(f"free ramen refused/no reply ({r})")
+            elif rc == 2:
+                log.append("free ramen skipped by AS3 latch (not armed for 0 makes)")
+            else:
+                log.append(f"free ramen not sent ({rc})")
+    sends = q.get("sends", 0)
+    st["sends"] = max(st.get("sends", 0), sends)
+    if sends < 3 and q.get("send_cd", 0) <= time.time():
+        before = lv100.money()
+        ts = time.time()
+        rc = direct.call("__nwRamenSendSelf")
+        if _ok(rc):
+            r = statehook.wait_for("SC_Ramen_SendMaterialRet", ts, timeout=5)
+            if lv100.guard(NAME, before, "ramen self send"):
+                return "STOP: gold/coupons fell on ramen self send"
+            if r and not r.get("error"):
+                st["sends"] = sends + 1
+                log.append(f"ramen sent ({st['sends']}/3, direct)")
+            else:
+                log.append(f"ramen send refused/no reply ({r})")
+    bowls = q.get("bowls", 0)
+    got_bowls = 0
+    for _ in range(min(bowls, 80)):
+        before = lv100.money()
+        tr = time.time()
+        rc = direct.call("__nwRamenReceive")
+        if not _ok(rc):
+            break
+        r = statehook.wait_for("SC_Ramen_GiveNoodleRet", tr, timeout=5)
+        if lv100.guard(NAME, before, "ramen receive"):
+            return "STOP: gold/coupons fell on ramen receive"
+        if not r or r.get("error"):
+            break
+        got_bowls += 1
+    if got_bowls:
+        log.append(f"received {got_bowls} bowl(s) (direct)")
+    feed_friends(bot, log)
+    st["checked"] = time.time()
+    save(st)
+    return "; ".join(log) or "nothing free right now (direct)"
+
+
 def run(bot):
     st = load()
     import state
     q = state.latest("SC_Ramen_QueryInfoRet", today=True)     # survives reloads (state.py)
     if st["sends"] >= 3 and time.time() - st["checked"] < 1800 and q is not None and not _friends_to_feed(q):
         return "3 sends done today; shop checked within the half hour"
+    res = _run_direct(bot, st)
+    if res is not None:
+        return res
     if not ui.open_panel_item(bot, "functions", "functions_panel", "fn_ramen_shop", "title_ramen_shop"):
         ui.to_town(bot)
         return "Ramen Shop not found"

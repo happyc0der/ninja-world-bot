@@ -1,6 +1,7 @@
 {
  "note": "What each More Events / event-row type (data/event_types.json) is to the bot: 'auto: <module>' plays it whenever open, 'paid: <why>' needs gold or a top-up, 'info' has nothing to take. modules/eventwatch.py flags any open type not listed.",
  "events": {
+  "0": "auto: ninjatreasure (Ninja Treasure / Lottery via SC_Lottery_OpenActiveRet: free cooldown draws on Lucky Draw tab and earned free Secret Treasure draws; GoldLuckyDraw never touched)",
   "28": "auto: freebies (Happy Scratch: 50 free points a day)",
   "55": "auto: freebies (Gold Ferris Wheel: free coupon spin)",
   "59": "auto: freebies (Smash Egg: a free egg every 12 h)",
@@ -30,7 +31,7 @@
   "4": "auto: tsunadedice (Tsunade's Dice: 3 free guesses + 3 free fault tolerances a day, streak chests; never the gold box, gold lives or gold tolerances)",
   "17": "paid: Group Buying (599 gold)",
   "35": "paid: Ninja's Gift (single top-up gifts)",
-  "36": "paid: Be Quick (points from gold/coupons spent)",
+  "36": "auto: bequick (Be Quick: claims CurPrice==0 free milestone boxes earned from gold/coupon spends; paid boxes locked out in AS3)",
   "37": "paid: Blackmarket (gold shop)",
   "62": "paid: Cornucopia (gold)",
   "78": "paid: Cute Ninja Fund (top-up to feed; its free refresh only reshuffles a paid shop)",

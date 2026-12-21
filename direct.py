@@ -145,11 +145,13 @@ ALLOWED = {
     "__nwMount": (lambda x: x is None, lambda h: 11100000 <= h < 11700000, _u32, _u32),
     # the Ninjas window's unequip-all for one ninja (every piece to the bag): before a Name Hall advance
     "__nwUnloadAll": (lambda h: 11100000 <= h < 11700000,),
-    # Cumulative Check-In + Wave L Login Points exchange (hard AS3 zero-gold allowlist)
+    # Cumulative Check-In + Wave L Login Points + Wave M zero-UI sign-in & pack
     "__nwSignNewInfo": (),
     "__nwSignNewGet": (lambda i: isinstance(i, int) and not isinstance(i, bool) and 10000001 <= i <= 10001000,),
     "__nwSignExchange": (lambda i: isinstance(i, int) and not isinstance(i, bool) and i in (
         11101002, 11101004, 11101005, 11101006, 11101007, 11101008),),
+    "__nwSignToday": (),
+    "__nwSignPack": (),
     # Wave L: Eight Gates (Gentle=1 & Stop=1 hardcoded in AS3)
     "__nwEightGatesInfo": (),
     "__nwEightGatesGuide": (),
@@ -161,8 +163,44 @@ ALLOWED = {
     "__nwWorldMatchReward": (),
     "__nwKingWarApply": (),
     "__nwEliteApply": (),
-    # Daily Benefit free retrieve all (int32(1) hardcoded in AS3)
+    # Daily Benefit free retrieve all (int32(1) hardcoded in AS3) + Wave M zero-UI boxes 1 & 2
     "__nwDailyRetrieveFree": (),
+    "__nwDailyWelfareClaim": (lambda b: isinstance(b, int) and not isinstance(b, bool) and b in (1, 2),),
+    # Wave M: claims, hokage, transform, ninjastars, bagclock, masterslave, ramen, friends, guildcamp, codes
+    "__nwConsumeVipDaily": (),
+    "__nwArenaReward": (),
+    "__nwHokageLoad": (),
+    "__nwHokageTasks": (lambda g: isinstance(g, int) and not isinstance(g, bool) and 1001 <= g <= 1020,),
+    "__nwHokageClaim": (lambda tid: isinstance(tid, int) and not isinstance(tid, bool) and 1 <= tid <= 999999,),
+    "__nwCopyList": (),
+    "__nwCopyCounters": (),
+    "__nwCopyHero": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 99999999,),
+    "__nwNinjaStarSouls": (),
+    "__nwNinjaStarList": (),
+    "__nwNinjaStarUp": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11100000 <= h < 11700000,
+                        lambda s: isinstance(s, int) and not isinstance(s, bool) and 82000001 <= s <= 82999999),
+    "__nwBagOnlineInfo": (),
+    "__nwBagOnlineExtend": (),
+    "__nwSlaveInfo": (),
+    "__nwSlaveExtract": (_u32, _u32),
+    "__nwSlaveInteract": (_u32, _u32),
+    "__nwRamenInfo": (),
+    "__nwRamenCountReq": (),
+    "__nwRamenSendSelf": (),
+    "__nwRamenReceive": (),
+    "__nwRamenMakeFree": (),
+    "__nwFriendShareInfo": (),
+    "__nwFriendSendAll": (),
+    "__nwFriendClaimAll": (),
+    "__nwOrgInfo": (),
+    "__nwOrgCampInfo": (),
+    "__nwOrgDonateSilver": (lambda k: isinstance(k, int) and not isinstance(k, bool) and 1 <= k <= 50000,),
+    "__nwDiscordCDK": (lambda c: isinstance(c, str) and 1 <= len(c) <= 24 and c.isascii() and c.isalnum(),),
+    # Wave M: Be Quick (event 36 free CurPrice==0 boxes) & Ninja Treasure (Lottery free cooldown draw)
+    "__nwActivityBInfo": (),
+    "__nwActivityBClaim": (lambda i: isinstance(i, int) and not isinstance(i, bool) and 1 <= i <= 30,),
+    "__nwLotteryInfo": (),
+    "__nwLotteryFree": (lambda k: isinstance(k, int) and not isinstance(k, bool) and k in (1, 2),),
     # Micro-Client daily online gift (100% UI-null-safe; zero gold path)
     "__nwMicroOnlineInfo": (),
     "__nwMicroOnlineClaim": (),

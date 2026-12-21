@@ -121,6 +121,10 @@ def _claim_cumulative_direct(log, st):
     return True
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
 def _retrieve_free_direct(bot, log, st):
     import direct, lv100, statehook
     if lv100.stopped(NAME) or not direct.available("__nwDailyRetrieveFree"):
@@ -128,18 +132,7 @@ def _retrieve_free_direct(bot, log, st):
     before = lv100.money()
     t = time.time()
     rc = direct.call("__nwDailyRetrieveFree")
-    if rc == 4:
-        if not ui.open_panel_item(bot, "functions", "functions_panel", "fn_daily_benefit"):
-            log.append("free retrieve all: window not found")
-            st["retrieve_retry_at"] = time.time() + RETRY_BACKOFF
-            return True
-        for _w in range(4):
-            time.sleep(1.5)
-            t = time.time()
-            rc = direct.call("__nwDailyRetrieveFree")
-            if rc != 4:
-                break
-    if rc != 0:
+    if not _ok(rc):
         log.append(f"free retrieve all: not sent ({rc})")
         st["retrieve_retry_at"] = time.time() + RETRY_BACKOFF
         return True
@@ -156,15 +149,98 @@ def _retrieve_free_direct(bot, log, st):
     return True
 
 
+def _checkin_direct(log, st):
+    """Zero-UI Check-In: today's sign-in (date computed inside AS3), sign-in/circle pack, and
+    all claimable Cumulative Check-in rewards. Returns False if direct hooks aren't loaded."""
+    import datetime as dt
+    import direct, lv100, statehook
+    if lv100.stopped(NAME) or not (direct.available("__nwSignToday") and direct.available("__nwSignPack")):
+        return False
+    day_num = dt.datetime.now().day
+    sload = statehook.latest("SC_Sign_Load", since=statehook.day_start())
+    signed = bool(sload and sload.get("bitmask") is not None and (sload["bitmask"] & (1 << (day_num - 1))))
+    if not signed:
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwSignToday")
+        if rc is None:
+            return False
+        if _ok(rc):
+            r = statehook.wait_for("SC_Sign_Commit", t, timeout=5)
+            if lv100.guard(NAME, before, "check-in sign-in"):
+                log.append("STOP: gold/coupons fell on check-in sign-in")
+                return True
+            if r and not r.get("error"):
+                log.append(f"check-in sign-in day {r.get('day')} (direct)")
+            else:
+                log.append(f"check-in sign-in: refused/no reply ({r})")
+        elif rc == 2:
+            log.append("check-in sign-in: already signed (direct)")
+        else:
+            log.append(f"check-in sign-in: not sent ({rc})")
+    else:
+        log.append(f"check-in sign-in: day {day_num} already signed (server)")
+    circle = statehook.latest("SC_Load_CircleRet", since=statehook.day_start())
+    if circle and circle.get("can_get") == 1:
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwSignPack")
+        if _ok(rc):
+            r = (statehook.wait_for("SC_Sign_Reward", t, timeout=4)
+                 or statehook.wait_for("SC_Reward_CircleRet", t, timeout=2))
+            if lv100.guard(NAME, before, "sign-in pack"):
+                log.append("STOP: gold/coupons fell on sign-in pack")
+                return True
+            if r and not r.get("error"):
+                log.append("sign-in pack claimed (direct)")
+            else:
+                log.append(f"sign-in pack: refused/no reply ({r})")
+    _claim_cumulative_direct(log, st)
+    return True
+
+
+def _daily_benefit_direct(bot, log, st):
+    """Zero-UI Daily Benefit: free boxes 1 & 2 (GET_TYPE_Free=0 hardcoded in AS3) + Free Retrieve All."""
+    import direct, lv100, statehook
+    if lv100.stopped(NAME) or not (direct.available("__nwDailyWelfareClaim") and direct.available("__nwDailyRetrieveFree")):
+        return False
+    info = statehook.latest("SC_DailyWelfare_LoadInfo_Ret", since=statehook.day_start())
+    boxes = (info or {}).get("boxes") or {}
+    for box_id in (1, 2):
+        if info and boxes.get(box_id, 1) != 0:
+            continue
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwDailyWelfareClaim", box_id)
+        if rc is None:
+            return False
+        if not _ok(rc):
+            log.append(f"benefit box {box_id}: not sent ({rc})")
+            continue
+        r = statehook.wait_for("SC_DailyWelfare_GetReward_Ret", t, timeout=5)
+        if lv100.guard(NAME, before, f"benefit box {box_id}"):
+            log.append(f"STOP: gold/coupons fell on benefit box {box_id}")
+            return True
+        if r and not r.get("error"):
+            log.append(f"benefit box {box_id} claimed (direct)")
+        else:
+            log.append(f"benefit box {box_id}: refused/no reply ({r})")
+    if _retrieve_due(st):
+        _retrieve_free_direct(bot, log, st)
+    return True
+
+
 def checkin(bot, log, st):
+    if _checkin_direct(log, st):
+        return False
     if not ui.open_icon(bot, "checkin") or not _title_at(bot, "title_daily_signin", 620, 74):
         log.append("check-in: window not found")
         _claim_cumulative_direct(log, st)
-        return
+        return True
     ui.click_if_active(bot, (452, 460, 566, 494), "check-in sign-in", log, wait=2)
     ui.click_if_active(bot, (844, 496, 956, 530), "sign-in pack", log, wait=2)
     if _claim_cumulative_direct(log, st):
-        return
+        return True
     bot.g.click(492, 119)  # Cumulative Check-in tab
     time.sleep(2)
     for _ in range(12):
@@ -177,13 +253,16 @@ def checkin(bot, log, st):
         bot.g.click(x + 30, y + 27)  # cell centre is below-right of the frame's corner
         time.sleep(1.5)
         log.append("cumulative reward: clicked")
+    return True
 
 
 def daily_benefit(bot, log, st):
+    if _daily_benefit_direct(bot, log, st):
+        return False
     if not ui.open_panel_item(bot, "functions", "functions_panel", "fn_daily_benefit") \
             or not _title_at(bot, "title_daily_benefit", 607, 147):
         log.append("daily benefit: window not found")
-        return
+        return True
     bot.g.click(524, 190)  # Daily Benefit tab
     time.sleep(1.5)
     ui.click_if_active(bot, (408, 452, 486, 478), "benefit box 1 (free)", log, wait=2)
@@ -197,21 +276,29 @@ def daily_benefit(bot, log, st):
         bot.g.click(418, 190)  # Retrieve Resources tab
         time.sleep(1.5)
         ui.click_if_active(bot, (696, 226, 770, 250), "free retrieve all", log, wait=2)
+    return True
 
 
 def mail(bot, log):
+    import direct
+    if direct.available("__nwMailReceive"):
+        from modules import mail as mail_mod
+        res = mail_mod.run(bot)
+        log.append(f"mail (direct): {res}")
+        return False
     if not ui.open_icon(bot, "mail"):
         log.append("mail: icon not found")
-        return
+        return True
     if not ui.wait_tpl(bot, "mail_select_all", 6):
         log.append("mail: window not found")
-        return
+        return True
     bot.click_tpl("mail_select_all", wait=1)
     hit = vision.find(bot.shot(), "mail_receive", 0.85)
     if hit:
         bot.g.click(hit[0], hit[1])
         time.sleep(2.5)
         log.append("mail: select all + receive")
+    return True
 
 
 def run(bot):
@@ -225,11 +312,13 @@ def run(bot):
             if st.get(key) == today:
                 continue
             start_len = len(log)
+            used_ui = True
             try:
-                fn(bot, log)
+                used_ui = bool(fn(bot, log))
             finally:
-                ui.to_town(bot)
-            if not any("not found" in m.lower() for m in log[start_len:]):
+                if used_ui:
+                    ui.to_town(bot)
+            if not any(bad in m.lower() for m in log[start_len:] for bad in ("not found", "not sent", "refused/no reply", "no reply")):
                 st[key] = today
         if all(st.get(k) == today for k in ("checkin_day", "benefit_day", "mail_day")):
             st["base_day"] = today
@@ -237,9 +326,6 @@ def run(bot):
         if _sign_due(st):
             _claim_cumulative_direct(log, st)
         if _retrieve_due(st):
-            try:
-                _retrieve_free_direct(bot, log, st)
-            finally:
-                ui.to_town(bot)
+            _retrieve_free_direct(bot, log, st)
     _save(st)
     return "; ".join(log) or "nothing claimable"

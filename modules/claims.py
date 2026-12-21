@@ -46,26 +46,20 @@ def _close_popups(bot):
         time.sleep(1)
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
 def salary(bot, log):
     import direct, lv100, statehook
     if direct.available("__nwReceiveSalary") and not lv100.stopped(NAME):
         before = lv100.money()
         t = time.time()
         rc = direct.call("__nwReceiveSalary")
-        if rc == 4:
-            if ui.to_town(bot):
-                bot.g.click(*AVATAR)
-                for _w in range(4):
-                    time.sleep(1.5)
-                    t = time.time()
-                    rc = direct.call("__nwReceiveSalary")
-                    if rc != 4:
-                        break
-        if rc == 0:
+        if _ok(rc):
             r = statehook.wait_for("SC_MilitaryRank_ReceiveSalaryRet", t, timeout=6)
             if lv100.guard(NAME, before, "military salary"):
                 log.append("STOP: gold/coupons fell on military salary")
-                ui.to_town(bot)
                 return
             if r and r.get("result") == 0:
                 if direct.available("__nwClearSalaryFlag"):
@@ -73,7 +67,6 @@ def salary(bot, log):
                 log.append("salary received (direct)")
             else:
                 log.append(f"salary refused ({r})")
-            ui.to_town(bot)
             return
     if not ui.to_town(bot):
         return
@@ -102,8 +95,29 @@ def salary(bot, log):
 
 
 def svip(bot, log, st):
+    import direct, lv100, statehook
     if st.get("svip"):
         return
+    if direct.available("__nwConsumeVipDaily") and not lv100.stopped(NAME):
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwConsumeVipDaily")
+        if _ok(rc):
+            r = statehook.wait_for("SC_ConsumeVip_AwardRet", t, timeout=5)
+            if lv100.guard(NAME, before, "svip1 daily chest"):
+                log.append("STOP: gold/coupons fell on svip1 daily chest")
+                return
+            if r and not r.get("error"):
+                st["svip"] = True
+                log.append("svip1 daily rewards claimed (direct)")
+            elif r:
+                et = (r.get("error_text") or "").lower()
+                if any(w in et for w in ("already", "received", "claimed", "limit", "once")):
+                    st["svip"] = True
+                log.append(f"svip1 daily: {r.get('error_text') or r.get('error')} (direct)")
+            else:
+                log.append("svip1 daily: no reply (direct)")
+            return
     if not ui.to_town(bot):
         return
     bot.g.click(*SVIP_BTN)
@@ -131,7 +145,29 @@ def chest_ready(img):
 
 
 def arena_chest(bot, log, st):
+    import direct, lv100, statehook
     # checked every run (no day flag): yesterday's chest can still be waiting after midnight
+    if direct.available("__nwArenaReward") and not lv100.stopped(NAME):
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwArenaReward")
+        if rc == 2:
+            st["chest_retry_at"] = time.time() + 3600
+            log.append("arena chest: not ready (server BoxType != 1, direct)")
+            return
+        if _ok(rc):
+            r = statehook.wait_for("SC_Arena_GetReward_Ret", t, timeout=5)
+            if lv100.guard(NAME, before, "arena chest"):
+                log.append("STOP: gold/coupons fell on arena chest")
+                return
+            if r and not r.get("error"):
+                st["arena_chest"] = True
+                st["arena_chest_at"] = time.time()
+                log.append("arena chest received (direct)")
+            else:
+                st["chest_retry_at"] = time.time() + 3600
+                log.append(f"arena chest: refused/no reply ({r})")
+            return
     if not ui.open_icon(bot, "arena", "title_arena"):
         log.append("arena chest: Arena not found")
         ui.to_town(bot)

@@ -39,12 +39,17 @@ def name(event):
 
 def survey():
     """[(id, name, end, verdict or None)] of the open events, or None without the login's list."""
+    import state, statehook
     from modules import freebies
     running = freebies.running()
     if running is None:
         return None
     known = _load(KNOWN, {}).get("events", {})
-    return [(e, name(e), end, known.get(str(e))) for e, end in sorted(running.items())]
+    out = [(e, name(e), end, known.get(str(e))) for e, end in sorted(running.items())]
+    lot = statehook.latest("SC_Lottery_OpenActiveRet") or state.latest("SC_Lottery_OpenActiveRet")
+    if lot and lot.get("open") and (lot.get("end", 0) <= 0 or lot["end"] > time.time()):
+        out.append((0, "Ninja Treasure", lot["end"], known.get("0")))
+    return out
 
 
 def _new(st, events):

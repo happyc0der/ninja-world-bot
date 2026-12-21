@@ -66,8 +66,69 @@ def ready(bot):
     return bool(m["slaves"])
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
+def _run_direct():
+    import direct, lv100, statehook
+    if lv100.stopped(NAME) or not (direct.available("__nwSlaveInfo") and direct.available("__nwSlaveInteract") and direct.available("__nwSlaveExtract")):
+        return None
+    t0 = time.time()
+    if not _ok(direct.call("__nwSlaveInfo")):
+        return None
+    m = statehook.wait_for("SC_Mentorship_LoadBaseDataRet", t0, timeout=5)
+    if not m or "slaves" not in m:
+        return "Master/Slave: no info reply (direct)"
+    slaves = m["slaves"]
+    if not slaves:
+        return "no slave (direct; catching needs a player beaten in the Arena)"
+    log = []
+    now = time.time()
+    # Verified in SWF/state.db: m["interactions"] is REMAINING daily interactions (0 when exhausted).
+    rem_inter = m.get("interactions", 0)
+    for s in slaves:
+        uid = s["uid"]
+        name = s.get("name") or f"{uid[0]}:{uid[1]}"
+        if rem_inter > 0 and s.get("interact_cd", 0) <= now:
+            before = lv100.money()
+            t = time.time()
+            rc = direct.call("__nwSlaveInteract", uid[0], uid[1])
+            if _ok(rc):
+                r = statehook.wait_for("SC_Mentorship_IntercationRet", t, timeout=5)
+                if lv100.guard(NAME, before, "slave interact"):
+                    return "STOP: gold/coupons fell on slave interact"
+                if r and not r.get("error"):
+                    rem_inter = r.get("interactions", max(0, rem_inter - 1))
+                    log.append(f"interacted with {name} (Sweet Words, {rem_inter} left, direct)")
+                else:
+                    log.append(f"interact {name}: {(r or {}).get('error_text') or r or 'no reply'}")
+            else:
+                log.append(f"interact {name}: not sent ({rc})")
+        ws = s.get("work_start", 0)
+        dt = s.get("draw_time", 0)
+        if s.get("exp", 0) > 0 or (ws > 0 and now - max(dt, ws) >= 60):
+            before = lv100.money()
+            t = time.time()
+            rc = direct.call("__nwSlaveExtract", uid[0], uid[1])
+            if _ok(rc):
+                r = statehook.wait_for("SC_Mentorship_GetExpRet", t, timeout=5)
+                if lv100.guard(NAME, before, "slave extract"):
+                    return "STOP: gold/coupons fell on slave extract"
+                if r and not r.get("error"):
+                    log.append(f"extracted EXP from {name} (extra={r.get('extra')}, direct)")
+                else:
+                    log.append(f"extract {name}: {(r or {}).get('error_text') or r or 'no reply'}")
+            else:
+                log.append(f"extract {name}: not sent ({rc})")
+    return "; ".join(log) or f"interact on cooldown / {rem_inter} left, no EXP yet (direct)"
+
+
 def run(bot):
     import statehook
+    res = _run_direct()
+    if res is not None:
+        return res
     if not _open(bot):
         ui.to_town(bot)
         return "Master/Slave not found"

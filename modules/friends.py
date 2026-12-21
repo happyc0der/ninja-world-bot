@@ -370,11 +370,139 @@ def add_players(bot, st, log):
     return len(added)
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
+def _open_direct():
+    import direct
+    if not direct.available("__nwFriendShareInfo"):
+        return None
+    t = time.time()
+    if not _ok(direct.call("__nwFriendShareInfo")):
+        return None
+    d = statehook.wait_for("SC_Friend_Get_Share_Info_S2C", t, timeout=5)
+    if d is None or "_raw" not in d:
+        return None
+    try:
+        return share_info(d["_raw"])
+    except Exception:
+        return {}
+
+
+def _send_all_direct(st, info, log, new_friends=False):
+    import direct, lv100
+    if st.get("send_costs") or lv100.stopped(NAME) or not direct.available("__nwFriendSendAll"):
+        return False
+    friends = _friends_count()
+    given = len(info.get("given", [])) if info else None
+    if not new_friends and given is not None and friends is not None and given >= min(GIVE_MAX, friends):
+        st["sent_done"] = True
+        log.append(f"vitality already sent to all {friends} friends today")
+        return True
+    before = statehook.vitality()
+    money0 = lv100.money()
+    t = time.time()
+    rc = direct.call("__nwFriendSendAll")
+    if rc is None:
+        return False
+    if not _ok(rc):
+        log.append(f"Send All: not sent ({rc})")
+        return True
+    err = _error("SC_Friend_Share_S2C", t)
+    time.sleep(0.4)
+    if lv100.guard(NAME, money0, "friend Send All"):
+        st["send_costs"] = True
+        log.append("STOP: gold/coupons fell on Send All")
+        return True
+    after = statehook.vitality()
+    if before is not None and after is not None and after < before:
+        st["send_costs"] = True
+        import notify
+        notify.send("Ninja World bot", f"Friends: Send All lowered Vitality {before} -> {after}; sending stopped",
+                    key="friends-send-costs", every=86400)
+        log.append(f"Send All lowered vitality {before} -> {after}: sending stopped for good")
+        return True
+    if err == 0:
+        st["sent_done"] = True
+        st["sent"] = st.get("sent", 0) + 1
+        log.append("sent vitality to every friend (direct)")
+    elif err is None:
+        log.append("Send All: no reply from the server (direct)")
+    else:
+        st["sent_done"] = True
+        log.append(f"Send All: error {err} {statehook.error_text(err)}".strip())
+    return True
+
+
+def _claim_all_direct(st, info, log):
+    import direct, lv100
+    if lv100.stopped(NAME) or not direct.available("__nwFriendClaimAll"):
+        return False
+    received = info.get("received", []) if info else None
+    if received is not None:
+        st["received"] = len(received)
+        got = sum(1 for g in received if g["got"])
+        waiting = [g for g in received if not g["got"]]
+        st["claimed"] = max(st.get("claimed", 0), got)
+        if not waiting:
+            log.append(f"no vitality gift waiting ({got}/{GET_MAX} claimed today)")
+            return True
+        if got >= GET_MAX:
+            log.append(f"{len(waiting)} gift(s) waiting but today's {GET_MAX} claims are used")
+            return True
+    before = statehook.vitality()
+    money0 = lv100.money()
+    t = time.time()
+    rc = direct.call("__nwFriendClaimAll")
+    if rc is None:
+        return False
+    if not _ok(rc):
+        log.append(f"Claim All: not sent ({rc})")
+        return True
+    err = _error("SC_Friend_Get_Present_S2C", t)
+    time.sleep(0.4)
+    if lv100.guard(NAME, money0, "friend Claim All"):
+        log.append("STOP: gold/coupons fell on Claim All")
+        return True
+    after = statehook.vitality()
+    if err == 0:
+        n = len([g for g in (received or []) if not g["got"]])
+        n = min(n, GET_MAX - st.get("claimed", 0)) if received is not None else None
+        if n:
+            st["claimed"] = st.get("claimed", 0) + n
+        gained = f"{before} -> {after}" if before is not None and after is not None else f"+{(n or 0) * PER_GIFT} expected"
+        log.append(f"claimed {n if n is not None else '?'} vitality gift(s) (direct, vitality {gained})")
+    elif err is None:
+        log.append("Claim All: no reply from the server (direct)")
+    else:
+        log.append(f"Claim All: error {err} {statehook.error_text(err)}".strip())
+    return True
+
+
 def run(bot):
+    import direct, lv100
     st = _state()
     if not _should_open(st):
         return f"nothing new (sent: {'yes' if st.get('sent_done') else 'no'}, claimed {st.get('claimed', 0)}/{GET_MAX})"
     log = []
+    use_direct = (not lv100.stopped(NAME)
+                  and direct.available("__nwFriendShareInfo")
+                  and direct.available("__nwFriendSendAll")
+                  and direct.available("__nwFriendClaimAll"))
+    if use_direct:
+        info = _open_direct()
+        st["checked_at"] = time.time()
+        if info is not None:
+            try:
+                st["opened"] = st.get("opened", 0) + 1
+                _send_all_direct(st, info, log)
+                _claim_all_direct(st, info, log)
+                if add_players(bot, st, log):
+                    _send_all_direct(st, info, log, new_friends=True)
+            finally:
+                _save(st)
+            return "; ".join(log)
     try:
         info = _open(bot)
         st["checked_at"] = time.time()

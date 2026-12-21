@@ -156,9 +156,70 @@ def _select(bot, hero):
     return True
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
+def _run_direct():
+    import json, direct
+    from bot import server_day
+    if lv100.stopped(NAME) or not (direct.available("__nwNinjaStarSouls") and direct.available("__nwNinjaStarList") and direct.available("__nwNinjaStarUp")):
+        return None
+    t0 = time.time()
+    if _ok(direct.call("__nwNinjaStarSouls")):
+        statehook.wait_for("SC_NijiaStar_NijiaSoulUpdate", t0, timeout=4)
+    t1 = time.time()
+    if _ok(direct.call("__nwNinjaStarList")):
+        statehook.wait_for("SC_NijiaStar_NijiaStarUpdate", t1, timeout=4)
+    plan, souls = _plan()
+    if not plan:
+        return "no star data from the server (direct)"
+    json.dump({"day": server_day()}, open(LOOK, "w", encoding="utf-8"))
+    done, log = [], []
+    for _ in range(12):
+        plan_now, souls = _plan()
+        if not plan_now:
+            break
+        cost, hero, n = plan_now[0]
+        if souls is None or souls < cost:
+            import state
+            state.need(NAME, "kazekage_soul", f"Kazekage's Soul for {hero['name']} star {n + 1}", souls, cost)
+            log.append(f"{souls} Kazekage's Soul: the next star ({hero['name']} {n + 1}) needs {cost}")
+            break
+        next_star = KAZE_BASE + n + 1
+        before, t = lv100.money(), time.time()
+        rc = direct.call("__nwNinjaStarUp", hero["hero"], next_star)
+        if not _ok(rc):
+            log.append(f"{hero['name']} star {n + 1}: not sent ({rc})")
+            break
+        r = statehook.wait_for("SC_NijiaStar_LevelUpRet", t, timeout=5)
+        if lv100.guard(NAME, before, "a Ninja Star"):
+            log.append("STOP: money moved on a Ninja Star")
+            break
+        if not r or r.get("error"):
+            kaze_now, _col_now = _souls()
+            if kaze_now is not None and kaze_now < cost <= souls:
+                json.dump({"day": server_day(), "refused_total": souls}, open(LOOK, "w", encoding="utf-8"))
+            log.append(f"{hero['name']} Kazekage star {n + 1}: {(r or {}).get('error_text') or r or 'no reply'}")
+            break
+        done.append(f"{hero['name']} Kazekage star {n + 1} ({cost} souls)")
+        t_ref = time.time()
+        if _ok(direct.call("__nwNinjaStarSouls")):
+            statehook.wait_for("SC_NijiaStar_NijiaSoulUpdate", t_ref, timeout=3)
+        if _ok(direct.call("__nwNinjaStarList")):
+            statehook.wait_for("SC_NijiaStar_NijiaStarUpdate", t_ref, timeout=3)
+    _p, total = _plan()
+    kaze_left, col_left = _souls()
+    return (", ".join(done) or "no star bought") + f" (direct); souls left {total} (Kazekage {kaze_left}, Colorful {col_left})" + \
+        ("; " + "; ".join(log) if log else "")
+
+
 def run(bot):
     if lv100.stopped(NAME):
         return "stopped (data/ninjastars_stopped; delete it to resume)"
+    res = _run_direct()
+    if res is not None:
+        return res
     plan, souls = _plan()
     if not plan:
         return "no star data from the server"

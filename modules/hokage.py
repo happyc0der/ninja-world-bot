@@ -67,10 +67,55 @@ def ready(bot):
     return time.time() - last >= MAX_AGE
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
+def _run_direct():
+    import direct, lv100, statehook
+    if lv100.stopped(NAME) or not (direct.available("__nwHokageLoad") and direct.available("__nwHokageTasks") and direct.available("__nwHokageClaim")):
+        return None
+    t = time.time()
+    if not _ok(direct.call("__nwHokageLoad")):
+        return None
+    load = statehook.wait_for("SC_NarutoRoad_LoadTaskRet", t, timeout=5)
+    if not load or "stages" not in load:
+        return "Hokage Path: no load reply (direct)"
+    got = []
+    for i, stage in enumerate(load["stages"]):
+        if not stage.get("reward"):
+            continue
+        gid = 1001 + i
+        if gid > 1020:
+            break
+        t1 = time.time()
+        if not _ok(direct.call("__nwHokageTasks", gid)):
+            continue
+        tasks = statehook.wait_for("SC_NarutoRoad_TaskDataRet", t1, timeout=5)
+        for tid in (tasks or {}).get("receivable") or []:
+            before = lv100.money()
+            t2 = time.time()
+            rc = direct.call("__nwHokageClaim", tid)
+            if not _ok(rc):
+                got.append(f"#{tid}:refused({rc})")
+                continue
+            r = statehook.wait_for("SC_NarutoRoad_GetRewardRet", t2, timeout=5)
+            if lv100.guard(NAME, before, f"hokage reward {tid}"):
+                return f"STOP: gold/coupons fell on hokage reward {tid}"
+            if r and not r.get("error"):
+                got.append(f"#{tid}")
+            else:
+                got.append(f"#{tid}:err({(r or {}).get('error')})")
+    return f"received {', '.join(got)} (direct)" if got else "nothing receivable (server, direct)"
+
+
 def run(bot):
     import json
     t_open = time.time()
     json.dump({"t": time.time()}, open(LOOK, "w", encoding="utf-8"))
+    direct_res = _run_direct()
+    if direct_res is not None:
+        return direct_res
     if not _open(bot):
         ui.to_town(bot)
         return "Hokage Path not found"

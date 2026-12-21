@@ -348,7 +348,86 @@ def _upgrade_and_learn(head):
     return glv, False
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
+def _donate_silver_direct(log):
+    import direct
+    srv = silver_left()
+    if srv is not None and srv < 1000:
+        log.append(f"silver donation done today (server: {srv:,} left)")
+        return False
+    total = 0
+    for _ in range(4):
+        left = silver_left()
+        if left is None or left < 1000:
+            break
+        k = min(left // 1000, 50000)
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwOrgDonateSilver", k)
+        if rc == 3:
+            log.append(f"silver donation stopped: insufficient silver for {k:,}K")
+            break
+        if not _ok(rc):
+            log.append(f"silver donation not sent ({rc})")
+            break
+        r = statehook.wait_for("SC_Organization_DonateRet", t, timeout=5)
+        if lv100.guard(NAME, before, "guild silver donate"):
+            log.append("STOP: gold/coupons fell on guild silver donate")
+            return True
+        if not r or r.get("error"):
+            log.append(f"silver donation refused/no reply ({r})")
+            break
+        total += k
+        deadline = time.time() + 3.0
+        got_c15 = False
+        while time.time() < deadline:
+            if any(d and 15 in (d.get("counters") or {}) for _t, _n, d, _p in statehook.messages(t, {"SC_Counter_CounterRet"}) or []):
+                got_c15 = True
+                break
+            time.sleep(0.1)
+        if not got_c15:
+            log.append("silver donation: counter 15 not refreshed, stopping loop")
+            break
+    after = silver_left()
+    after_s = f"{after:,} left (server)" if after is not None else "ok"
+    log.append(f"donated {total:,}K silver (direct; {after_s})" if total else f"silver donation already used today ({after_s})")
+    return total > 0
+
+
 def run(bot):
+    import direct
+    if (not lv100.stopped(NAME)
+            and direct.available("__nwOrgInfo")
+            and direct.available("__nwOrgCampInfo")
+            and direct.available("__nwOrgDonateSilver")):
+        t0 = time.time()
+        if _ok(direct.call("__nwOrgInfo")):
+            statehook.wait_for("SC_Organization_GetGulidInfoRet", t0, timeout=4)
+        t1 = time.time()
+        if _ok(direct.call("__nwOrgCampInfo")):
+            statehook.wait_for("SC_Organization_GetCampRet", t1, timeout=4)
+        head = []
+        donated = _donate_silver_direct(head)
+        if donated:
+            t2 = time.time()
+            if _ok(direct.call("__nwOrgInfo")):
+                statehook.wait_for("SC_Organization_GetGulidInfoRet", t2, timeout=4)
+        g = _guild_info()
+        glv = g.get("level")
+        head.append(f"guild Lv {glv}" if glv else "guild")
+        new_glv, stopped = _upgrade_and_learn(head)
+        if new_glv:
+            glv = new_glv
+        g = _guild_info()
+        bonuses = g.get("bonuses") or []
+        if stopped:
+            return "; ".join(head)
+        if glv and bonuses and all(b.get("level", 0) >= glv for b in bonuses):
+            return "; ".join(head) + f"; all {len(bonuses)} camp buffs at Lv {glv} (max for guild level)"
+        return "; ".join(head)
     t_open = time.time()
     if not ui.open_icon(bot, "guild", "title_guild"):
         ui.to_town(bot)

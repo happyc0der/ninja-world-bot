@@ -80,7 +80,57 @@ def _free_server(since):
     return hits[-1] if hits else None
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
+def _run_direct():
+    import direct, lv100, statehook
+    if lv100.stopped(NAME) or not (direct.available("__nwCopyCounters") and direct.available("__nwCopyList") and direct.available("__nwCopyHero")):
+        return None
+    t = time.time()
+    if not _ok(direct.call("__nwCopyCounters")):
+        return None
+    deadline = t + 5.0
+    free = None
+    while time.time() < deadline:
+        free = _free_server(t)
+        if free is not None:
+            break
+        time.sleep(0.1)
+    if free is None:
+        return "free count unreadable (direct)"
+    if free <= 0:
+        return "free transformation already used (direct)"
+    t1 = time.time()
+    if not _ok(direct.call("__nwCopyList")):
+        return "copy list not sent (direct)"
+    lst = statehook.wait_for("SC_CopyHero_LoadingHeroRet", t1, timeout=5)
+    cards = (lst or {}).get("cards") or {}
+    if not cards:
+        return "no recruited ninja in copy list (direct)"
+    card_id = next((cid for cid, st in cards.items() if st == 0), None)
+    if card_id is None:
+        return "all recruited ninjas already active (direct)"
+    before = lv100.money()
+    t2 = time.time()
+    rc = direct.call("__nwCopyHero", card_id)
+    if rc == 2:
+        return "free transformation already used (AS3 guard)"
+    if not _ok(rc):
+        return f"transform not sent ({rc})"
+    r = statehook.wait_for("SC_CopyHero_CopyingHeroRet", t2, timeout=5)
+    if lv100.guard(NAME, before, "transform"):
+        return "STOP: gold/coupons fell on transform"
+    if r and not r.get("error"):
+        return f"transformed into card {card_id} (free, direct)"
+    return f"transform refused/no reply ({r})"
+
+
 def run(bot):
+    res = _run_direct()
+    if res is not None:
+        return res
     t_open = time.time()
     opened = _open(bot)
     if opened != "ok":
