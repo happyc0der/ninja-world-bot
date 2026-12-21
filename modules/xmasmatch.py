@@ -52,11 +52,11 @@ STATE = os.path.join(lv100.HERE, "data", "xmasmatch_state.json")
 WANT = [
     (14107121, "Feather Crystal x10: RI1/wings"),
     (14101115, "Colorful Soul*10 x5: Ninja Stars"),
-    (14107082, "Samsara Stone x20: Rinne Six Paths stars"),
+    (14120057, "Tsunade's Dice 50 Wins Pack: 4x Lv5 core jades + S.Wpn talismans"),
     (14107010, "Colorful Spar x10: enchant milestones"),
-    (14107022, "Super Potency Pill x10: potency"),
-    (14107003, "Fairy x20: Senjutsu"),
     (14107119, "Jade of Sage x10: jade research"),
+    (14107003, "Fairy x20: Senjutsu"),
+    (14107082, "Samsara Stone x20: Rinne Six Paths stars"),
 ]
 
 

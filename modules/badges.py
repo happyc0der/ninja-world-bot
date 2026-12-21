@@ -80,10 +80,12 @@ def ready(bot):
     return False
 
 
-def _ensure_medal_window(bot, fn, *args):
+def _ensure_medal_window(bot, fn, *args, used_ui=None):
     import direct
     rc = direct.call(fn, *args)
     if rc == 4:
+        if used_ui is not None:
+            used_ui[0] = True
         if not ui.open_function(bot, "Badge"):
             return 4
         for _w in range(5):
@@ -104,6 +106,7 @@ def run(bot):
     if not bag_m and not eq_m:
         return "no badges owned yet"
     log = []
+    used_ui = [False]
     try:
         # 1. Equip unequipped medals onto empty slots (carry-first)
         if bag_m and direct.available("__nwMount"):
@@ -136,7 +139,7 @@ def run(bot):
                     lv0 = m.get("enchant") or 0
                     before = lv100.money()
                     t = time.time()
-                    rc = _ensure_medal_window(bot, "__nwMedalUpgrade", m["uid"][0], m["uid"][1])
+                    rc = _ensure_medal_window(bot, "__nwMedalUpgrade", m["uid"][0], m["uid"][1], used_ui=used_ui)
                     if rc != 0:
                         log.append(f"enchant {m.get('name')}: not sent ({rc})")
                         break
@@ -152,5 +155,6 @@ def run(bot):
                     eq_m_now = dict(((hh["hero"], tuple(mm["uid"])), mm) for hh, mm in _equipped_medals())
                     m = eq_m_now.get((h["hero"], tuple(m["uid"])), {**m, "enchant": lv0 + 1})
     finally:
-        ui.to_town(bot)
+        if used_ui[0]:
+            ui.to_town(bot)
     return "; ".join(log or ["no badge upgrades affordable"])

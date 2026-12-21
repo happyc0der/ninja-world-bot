@@ -375,9 +375,6 @@ def _train_direct(log):
 
 def run(bot):
     from bot import server_day
-    if not ui.to_town(bot):
-        return "not in town"
-    bp = progression.power(bot) or battle_points(bot.shot())  # remember our power (tap, else this OCR)
     ok, why = progression.can_try(NAME, FRONTIER)
     train_only = _ran_today() and (_trainings_left() or 0) > 0 and not (
         ok and (progression.last(NAME, FRONTIER) or {}).get("result") == "loss")
@@ -390,6 +387,9 @@ def run(bot):
                 _train(bot, log)
             ui.to_town(bot)
         return "; ".join(log) or "nothing trained"
+    if not ui.to_town(bot):
+        return "not in town"
+    bp = progression.power(bot) or battle_points(bot.shot())  # remember our power (tap, else this OCR)
     if not _open(bot):
         ui.to_town(bot)
         return "Mount Myoboku not found"

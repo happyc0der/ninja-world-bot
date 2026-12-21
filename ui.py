@@ -201,7 +201,10 @@ def to_town(bot, tries=8):
         bot.shot().save(os.path.join("logs", f"{time.strftime('%m%d-%H%M%S')}-to-town-failed.png"))
         return False
     _last_reload = time.time()
+    import logging
+    logging.getLogger("bot").warning("ui.to_town failed -> reloading game")
     from modules import health
+    health._last_reload = _last_reload
     return health.recover(bot)[0]
 
 

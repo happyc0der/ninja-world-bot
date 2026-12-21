@@ -296,7 +296,7 @@ def reopen_game(log=print):
         pass
     try:
         s = cdp.Session(page)
-        s.send("Page.navigate", url=GAME_URL)
+        s.send("Page.navigate", url=_target_url())
         s.close()
     except Exception as e:
         log(f"navigate failed: {e}")

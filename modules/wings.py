@@ -159,24 +159,26 @@ def _cave(bot, info, st, log, opened_ui=True, fought_out=None):
     for _ in range(NORMAL_MAX_STAGES + 2):
         c = _camp(info)
         cur_s = int(c.get("cur_stage") or 0)
-        if fights >= NORMAL_MAX_STAGES:
+        if cur_s >= NORMAL_MAX_STAGES or fights >= NORMAL_MAX_STAGES:
             break
         if os.environ.get("WINGS_ONE_FIGHT") and fights >= 1:
             break
+        if getattr(bot, "direct_only", False):
+            raise ui.NeedsUI("wings cave battle")
         before = lv100.money()
         t = time.time()
         rc = direct.call("__nwWingAct", 7, NORMAL_CAMP)
         if rc != 0:
             log.append(f"cave fight not sent (rc={rc})")
             break
-        if fought_out is not None:
-            fought_out[0] = True
         r = statehook.wait_for("SC_Wing_CommonRet", t, timeout=8)
         fights += 1
         if r and r.get("error"):
             log.append(f"cave fight stopped ({r.get('error_text') or r['error']})")
             st["cave_day"] = server_day()
             break
+        if fought_out is not None:
+            fought_out[0] = True
         # Wait out battle until back on Ninja Wings window (or town when launched zero-UI)
         t_after = (r.get("_t") if r else t) + 0.5
         back_fn = (lambda img, a=t_after: _in_wings(img, after=a)) if opened_ui else (

@@ -61,6 +61,12 @@ NEUTRAL = (1230, 630)
 NEVER = ("training", "spend", "gold", "coupon", "vip", "recharge", "buy")
 
 SPIRITS = ["Universe", "Fire", "Wind", "Water", "Metal", "Shadow", "Earth", "Thunder", "Wood"]
+# TOccultEffect ConsumeOccultPoint cost curve (docs/occult.md:58-87, identical across all 8 techniques)
+COST_BY_LV = {
+    0: 100, 1: 1000, 2: 1000, 3: 2000, 4: 4000,
+    **{lv: (lv - 2) * 2000 for lv in range(5, 20)},
+    **{lv: 36000 for lv in range(20, 30)},
+}
 OT_ROWS = [199, 237, 272, 309, 345, 381, 418, 453, 490]   # the spirit list in Occult Techniques
 CARD_XS = [771, 848, 923, 999]
 CARD_YS = [436, 552]                     # Activate / Practice buttons; the cost sits 21 px above
@@ -388,10 +394,136 @@ def server_counts():
     return resets, orbs
 
 
-def ready(bot):
+def _mystic_state():
+    """Return (spirits[0..8], ids[0..7]) reconstructed from newest Init/EffectRecord + UpgradeRet."""
+    import state
     import statehook
+    init = state.latest("SC_NijiaMystic_InitRet")
+    rec = state.latest("SC_NijiaMystic_EffectRecordRet")
+    base = max([x for x in (init, rec) if x and x.get("spirits") and x.get("ids")],
+               key=lambda x: x.get("_t", 0), default=None)
+    if not base:
+        return None, None
+    spirits = list(base["spirits"])
+    ids = list(base["ids"])
+    t0 = base.get("_t", 0)
+    for _t, _n, d, _p in (statehook.messages(t0, {"SC_NijiaMystic_UpgradeRet"}) or []):
+        if not d or d.get("error"):
+            continue
+        mid = d.get("mystic_id")
+        if mid and 1_000_000 <= mid <= 8_999_999:
+            idx = mid // 1_000_000 - 1
+            if 0 <= idx < len(ids):
+                ids[idx] = mid
+        if d.get("spirits") and len(d["spirits"]) >= 9:
+            spirits = list(d["spirits"])
+    if len(spirits) < 9 or len(ids) < 8:
+        return None, None
+    return spirits, ids
+
+
+def _affordable_upgrade(spirits, ids, capped_keys=()):
+    """Best affordable Occult upgrade (key, cur_id, lv, cost), or None.
+    Prefers cards needing 0 Universe Spirit first, then lowest level."""
+    if not spirits or not ids or len(spirits) < 9 or len(ids) < 8:
+        return None
+    uni = spirits[0] or 0
+    capped = set(capped_keys or ())
+    cands = []
+    for k in range(8):
+        if k in capped:
+            continue
+        cur_id = ids[k]
+        if not cur_id or cur_id < 1_000_001 or cur_id > 8_999_999:
+            continue
+        lv = cur_id % 100
+        if not (1 <= lv < 20):
+            continue
+        cost = COST_BY_LV.get(lv)
+        if not cost:
+            continue
+        elem = spirits[k + 1] or 0
+        if elem + uni >= cost:
+            uni_used = max(0, cost - elem)
+            cands.append((uni_used > 0, lv, k, cur_id, cost))
+    if not cands:
+        return None
+    cands.sort()
+    _, lv, k, cur_id, cost = cands[0]
+    return k, cur_id, lv, cost
+
+
+def _practice_direct(st, log):
+    """100% zero-UI Occult card upgrades via __nwMysticUpgrade (handles Universe Spirit top-up)."""
+    import direct, statehook
+    done = 0
+    capped = set(st.get("capped_keys") or [])
+    for _ in range(12):
+        spirits, ids = _mystic_state()
+        pick = _affordable_upgrade(spirits, ids, capped)
+        if not pick:
+            break
+        k, cur_id, lv, cost = pick
+        label = SPIRITS[k + 1]
+        elem0, uni0 = spirits[k + 1] or 0, spirits[0] or 0
+        bw = statehook.wallet()
+        g0 = bw.get("gold") if bw else None
+        c0 = bw.get("coupons") if bw else None
+        t = time.time()
+        rc = direct.call("__nwMysticUpgrade", cur_id)
+        if rc != 0:
+            log.append(f"{label} Lv.{lv}->{lv + 1}: direct rc={rc}")
+            break
+        r = statehook.wait_for("SC_NijiaMystic_UpgradeRet", t, timeout=5)
+        time.sleep(0.35)
+        aw = statehook.wallet()
+        g1 = aw.get("gold") if aw else None
+        c1 = aw.get("coupons") if aw else None
+        if ((g0 is not None and g1 is not None and g1 < g0)
+                or (c0 is not None and c1 is not None and c1 < c0)):
+            st["paid_stopped"] = f"gold/coupons changed after direct mystic upgrade ({g0}/{c0} -> {g1}/{c1}, {time.strftime('%m-%d %H:%M')})"
+            save(st)
+            log.append("STOP: gold/coupons changed after mystic upgrade (direct)")
+            break
+        if not r:
+            log.append(f"{label} Lv.{lv}->{lv + 1}: no reply")
+            break
+        if r.get("error"):
+            err = r["error"]
+            log.append(f"{label} Lv.{lv}->{lv + 1}: refused ({r.get('error_text') or err})")
+            if err in (800, 802):
+                capped.add(k)
+                st["capped_keys"] = sorted(capped)
+                save(st)
+                continue
+            break
+        sp1 = r.get("spirits") or []
+        if len(sp1) >= 9:
+            elem1, uni1 = sp1[k + 1] or 0, sp1[0] or 0
+            spent = (elem0 - elem1) + (uni0 - uni1)
+            log.append(f"{label} Lv.{lv}->{lv + 1} (direct, {label} {elem0}->{elem1}"
+                       + (f", Uni {uni0}->{uni1}" if uni1 != uni0 else "") + ")")
+            if spent != cost:
+                st["paid_stopped"] = f"mystic spend {spent} != expected {cost} ({label} Lv.{lv}->{lv + 1}, {time.strftime('%m-%d %H:%M')})"
+                save(st)
+                log.append(f"STOP: mystic spend {spent} != expected {cost}")
+                break
+        else:
+            log.append(f"{label} Lv.{lv}->{lv + 1} (direct)")
+        done += 1
+    return done
+
+
+def ready(bot):
+    import direct, statehook
     st = load()
-    if st.get("paid_stopped") or st["done"]:
+    if st.get("paid_stopped"):
+        return False
+    if direct.available("__nwMysticUpgrade"):
+        spirits, ids = _mystic_state()
+        if _affordable_upgrade(spirits, ids, st.get("capped_keys")) is not None:
+            return True
+    if st["done"]:
         return False
     srv = server_counts()
     if srv is None:
@@ -470,28 +602,32 @@ def _gather_direct(st, log):
 
 
 def run(bot):
-    import direct, statehook
+    import direct
     st = load()
     if st.get("paid_stopped"):
         return f"stopped: {st['paid_stopped']}"
-    if st["done"]:
-        return f"done today ({st['harvests']} harvests, {st['resets']} resets)"
     h0, r0 = st["harvests"], st["resets"]
     log = []
-    if direct.available("__nwMysticCollect") and direct.available("__nwMysticReset"):
-        finished = _gather_direct(st, log)
-    else:
-        if not _open(bot, "gather"):
+    if not st["done"]:
+        if direct.available("__nwMysticCollect") and direct.available("__nwMysticReset"):
+            finished = _gather_direct(st, log)
+        else:
+            if not _open(bot, "gather"):
+                ui.to_town(bot)
+                return "Gather Spirits not found"
+            finished = gather(bot, st, log)
             ui.to_town(bot)
-            return "Gather Spirits not found"
-        finished = gather(bot, st, log)
-        ui.to_town(bot)
-    if finished and (st["harvests"] > h0 or st["resets"] > r0):
-        st["done"] = True
-        save(st)
-    log.insert(0, f"{st['harvests'] - h0} harvests, {st['resets'] - r0} resets")
-    if st["harvests"] > h0 and not st.get("paid_stopped"):
-        if _open(bot, "ot") and not practice(bot, log):
-            log.append("no card affordable")
-        ui.to_town(bot)
-    return "; ".join(log)
+        if finished and (st["harvests"] > h0 or st["resets"] > r0):
+            st["done"] = True
+            save(st)
+        log.insert(0, f"{st['harvests'] - h0} harvests, {st['resets'] - r0} resets")
+    if not st.get("paid_stopped"):
+        if direct.available("__nwMysticUpgrade"):
+            n_up = _practice_direct(st, log)
+            if not n_up and st["done"] and h0 == st["harvests"] and r0 == st["resets"]:
+                return "; ".join(log) if log else f"done today ({st['harvests']} harvests, {st['resets']} resets)"
+        elif st["harvests"] > h0:
+            if _open(bot, "ot") and not practice(bot, log):
+                log.append("no card affordable")
+            ui.to_town(bot)
+    return "; ".join(log) or f"done today ({st['harvests']} harvests, {st['resets']} resets)"

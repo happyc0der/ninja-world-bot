@@ -37,6 +37,7 @@ def _override():
 
 _pegged_checks = 0
 _gpu_high_checks = 0
+_dead_cpu_checks = 0
 _last_reload = time.time()   # the bot's start counts as fresh: no reload the moment it starts
 REATTACH_HOOK = None         # set by bot.py to re-attach FpsBoost before navigating after client restart
 
@@ -44,10 +45,23 @@ GPU_FRESHEN_MB = int(config.get("resources.gpu_freshen_mb", 400))
 TOTAL_FRESHEN_MB = int(config.get("resources.total_freshen_mb", 1100))
 GPU_HIGH_MB = int(config.get("resources.gpu_high_mb", 900))
 TOTAL_HIGH_MB = int(config.get("resources.total_high_mb", 1800))
-GPU_OOM_MB = int(config.get("resources.gpu_oom_mb", 1500))
+GPU_OOM_MB = int(config.get("resources.gpu_oom_mb", 1150))
 GPU_MAX_AGE_H = float(config.get("resources.gpu_max_age_h", 12.0))
 GDI_FRESHEN = 7000
 GDI_OOM = 8500
+
+
+def _tap_silent_s():
+    """Seconds since the newest packet arrived in window.__nwq, or None if unreadable."""
+    try:
+        import statehook
+        tap = statehook._get_tap()
+        if tap is None:
+            return None
+        val = tap.eval("(function(){var q=window.__nwq;return q&&q.length?(Date.now()-q[q.length-1][1])/1000:null})()")
+        return float(val) if val is not None else None
+    except Exception:
+        return None
 
 
 def ensure_flash_lean(high_fps=False):
@@ -66,10 +80,11 @@ def ensure_flash_lean(high_fps=False):
 
 def restart_full_client(bot, why):
     """Zero-downtime clean Electron/GPU/Flash restart with FpsBoost attached BEFORE navigation."""
-    global _pegged_checks, _gpu_high_checks, _last_reload
-    import client, cdp, statehook, window
+    global _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload
+    import client, cdp, logging, statehook, window
+    _log = logging.getLogger("bot").info
     t = time.time()
-    ok = client.restart_client(log=lambda msg: None, navigate=False)
+    ok = client.restart_client(log=_log, navigate=False)
     if not ok:
         return False, time.time() - t
     # Wait for Electron's initial page target so FpsBoost attaches BEFORE navigating to the game
@@ -89,7 +104,7 @@ def restart_full_client(bot, why):
         except Exception:
             pass
     try:
-        client.ensure_running(log=lambda msg: None)
+        client.ensure_running(log=_log)
     except Exception:
         pass
     try:
@@ -112,6 +127,7 @@ def restart_full_client(bot, why):
         pass
     _pegged_checks = 0
     _gpu_high_checks = 0
+    _dead_cpu_checks = 0
     _last_reload = time.time()
     return town, time.time() - t
 
@@ -153,7 +169,7 @@ def recover(bot):
 
 
 def run(bot):
-    global _pegged_checks, _gpu_high_checks, _last_reload
+    global _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload
     perfboost.apply()  # priority, no power throttling, GPU priority (new processes after a client restart)
     ensure_flash_lean()
     try:
@@ -187,11 +203,23 @@ def run(bot):
     o = _override()
     _pegged_checks = _pegged_checks + 1 if (s["cpu_pct"] >= PEGGED_CPU and s["private_mb"] >= FRESHEN_MB and not o.get("no_pegged")) else 0
     _gpu_high_checks = _gpu_high_checks + 1 if (gpu_mb >= GPU_HIGH_MB or tot_mb >= TOTAL_HIGH_MB) else 0
+    _dead_cpu_checks = _dead_cpu_checks + 1 if s["cpu_pct"] < DEAD_CPU else 0
     why = None
     full_restart = False
     if gpu_mb >= GPU_OOM_MB or gdi >= GDI_OOM:
         why = f"OOM guard (gpu {gpu_mb} MB, gdi {gdi})"
         full_restart = True
+    elif _dead_cpu_checks >= 2:
+        why = f"frozen Flash ({s['cpu_pct']}% CPU x{_dead_cpu_checks})"
+        full_restart = True
+    elif s["cpu_pct"] < DEAD_CPU:
+        import statehook as _sh
+        silent = _tap_silent_s()
+        if not _sh.live() or (silent is not None and silent > 90):
+            why = f"frozen Flash ({s['cpu_pct']}% CPU, tap silent {silent and int(silent)}s)"
+            full_restart = True
+    if why:
+        pass
     elif _gpu_high_checks >= 2:
         why = f"sustained client bloat (gpu {gpu_mb} MB, total {tot_mb} MB)"
         full_restart = True
@@ -217,23 +245,13 @@ def run(bot):
         time.sleep(5)
     else:
         return f"{why}; still fighting, reload postponed"
-    if full_restart:
-        ok, took = restart_full_client(bot, why)
-        after = perf.client_snapshot(2) or {}
-        log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
-             f"client restarted: {why}", after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
-        return (f"{why} -> client restarted ({'ok' if ok else 'town not back'}, {took:.0f}s); now "
-                f"flash {after.get('flash_private_mb')} MB, gpu {after.get('gpu_private_mb')} MB, total {after.get('total_private_mb')} MB")
-    killed = kill_plugin()
-    ok = reload_game(bot)
-    time.sleep(10)
+    ok, took = restart_full_client(bot, why)
     after = perf.client_snapshot(2) or {}
-    _pegged_checks, _gpu_high_checks, _last_reload = 0, 0, time.time()
     log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
-         f"reloaded{' + plugin restart' if killed else ''}: {why}",
-         after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
-    return (f"{why} -> {'plugin restarted + ' if killed else ''}reloaded ({'ok' if ok else 'town not back'}); "
-            f"now flash {after.get('flash_private_mb')} MB ({after.get('flash_cpu_pct')}% CPU), gpu {after.get('gpu_private_mb')} MB")
+         f"client restarted: {why}", after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
+    return (f"{why} -> client restarted ({'ok' if ok else 'town not back'}, {took:.0f}s); now "
+            f"flash {after.get('flash_private_mb')} MB ({after.get('flash_cpu_pct')}% CPU), "
+            f"gpu {after.get('gpu_private_mb')} MB, total {after.get('total_private_mb')} MB")
 
 
 FRESHEN_MB = int(config.get("resources.health_freshen_mb", 600))
@@ -241,10 +259,8 @@ FRESHEN_GAP = 45 * 60
 
 
 def freshen(bot):
-    """Before Yggdrasil idle: recycle full client when GPU/total/GDI/uptime grows, else fresh Flash plugin."""
-    global _pegged_checks, _gpu_high_checks, _last_reload
-    if time.time() - _last_reload < FRESHEN_GAP:
-        return None
+    """Before Yggdrasil idle: recycle full client when GPU/total/GDI/uptime grows, else GC."""
+    global _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload
     snap = perf.client_snapshot(1)
     if not snap or not snap.get("flash_pid"):
         return None
@@ -252,9 +268,21 @@ def freshen(bot):
     gpu_mb = snap["gpu_private_mb"]
     tot_mb = snap["total_private_mb"]
     gdi = snap["flash_gdi"]
+    if (gpu_mb >= GPU_HIGH_MB or tot_mb >= TOTAL_HIGH_MB or gdi >= GDI_OOM) and time.time() - _last_reload >= 300:
+        why = f"urgent gpu {gpu_mb} MB, total {tot_mb} MB, gdi {gdi}"
+        ok, took = restart_full_client(bot, why)
+        _dead_cpu_checks = 0
+        after = perf.client_snapshot(2) or {}
+        log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
+             f"client freshened before idle: {why}", after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
+        return (f"client freshened before idle ({why} -> flash {after.get('flash_private_mb')} MB, "
+                f"gpu {after.get('gpu_private_mb')} MB, total {after.get('total_private_mb')} MB, {took:.0f}s, {'ok' if ok else 'town not back'})")
+    if time.time() - _last_reload < FRESHEN_GAP:
+        return None
     if gpu_mb >= GPU_FRESHEN_MB or tot_mb >= TOTAL_FRESHEN_MB or snap["gpu_uptime_h"] >= GPU_MAX_AGE_H or gdi >= GDI_FRESHEN:
         why = f"gpu {gpu_mb} MB, total {tot_mb} MB, up {snap['gpu_uptime_h']}h, gdi {gdi}"
         ok, took = restart_full_client(bot, why)
+        _dead_cpu_checks = 0
         after = perf.client_snapshot(2) or {}
         log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
              f"client freshened before idle: {why}", after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
@@ -268,14 +296,13 @@ def freshen(bot):
              f"freshened via GC from {mb} MB", after_gc.get("gpu_private_mb"), after_gc.get("total_private_mb"), after_gc.get("flash_gdi")])
         return f"freshened via GC (no reload): Flash {mb} -> {after_gc.get('flash_private_mb')} MB"
     t = time.time()
-    killed = kill_plugin()
-    ok = reload_game(bot)
+    ok, _took = restart_full_client(bot, f"freshen before idle: {mb} MB")
+    _dead_cpu_checks = 0
     after = perf.client_snapshot(2) or {}
-    _pegged_checks, _gpu_high_checks, _last_reload = 0, 0, time.time()
     log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
          f"freshened before idle: {mb} MB", after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
     return (f"freshened before idle: Flash {mb} -> {after.get('flash_private_mb')} MB, "
-            f"{after.get('flash_cpu_pct')}% CPU ({time.time() - t:.0f} s, {'ok' if ok else 'town not back'})")
+            f"gpu {after.get('gpu_private_mb')} MB, {after.get('flash_cpu_pct')}% CPU ({time.time() - t:.0f} s, {'ok' if ok else 'town not back'})")
 
 
 def kill_plugin():

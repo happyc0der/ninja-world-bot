@@ -123,10 +123,17 @@ def _take(bot, img):
 
 def _guide_cap():
     """(max_cost_per_press, max_daily_presses) scaled to current silver reserve (1.8 BP/M ROI):
-    >=850M: all 20 presses; 550M-850M: 10 presses up to 500K (3.3M/d); <550M: 0 silver presses."""
-    import statehook
+    While below node 10000025 (Ninja Talent Slot 1 unlock), allow 10 presses <=500K down to 450M.
+    Otherwise: >=850M: all 20 presses; 550M-850M: 10 presses up to 500K (3.3M/d); <550M: 0."""
+    import state, statehook
     silver = (statehook.wallet() or {}).get("silver")
-    if silver is None or silver < 550_000_000:
+    if silver is None:
+        return 0, 0
+    m = state.latest("S2C_Eight_Inner_Gates_Mission") or {}
+    node = m.get("last_opened") or 0
+    if 0 < node < 10000025 and silver >= 450_000_000:
+        return 500_000, 10
+    if silver < 550_000_000:
         return 0, 0
     if silver >= 850_000_000:
         return MAX_GUIDE_COST, GUIDES
@@ -279,8 +286,9 @@ def _run_direct(bot):
             break
         silver = (statehook.wallet() or {}).get("silver") or 0
         cost = GENTLE_COST[used]
-        if silver < cost:
-            log.append(f"silver {silver:,} < guide cost {cost:,}")
+        floor = 450_000_000 if (0 < last_opened < 10000025) else 550_000_000
+        if silver - cost < floor:
+            log.append(f"silver floor ({silver:,} - {cost:,} < {floor:,})")
             break
         before = lv100.money()
         t_g = time.time()

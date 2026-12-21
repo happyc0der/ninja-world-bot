@@ -371,41 +371,44 @@ def run(bot):
     st = _state()
     if st["done"] and st["joined"] and st.get("toasted"):
         return f"done today ({st['fights']} challenges)"
-    if not ui.open_function(bot, "Elite Match"):
-        ui.to_town(bot)
-        return "Elite Match not found"
-    img = _wait_window(bot)
     log = []
-    import state
+    import state, datetime as dt, direct
+    from bot import SERVER_TZ
     rec = state.latest("SC_CrossServerWar_EliteRecRet", today=True)
     applied = rec.get("applied") if rec and "applied" in rec else None
     ok = state.latest("SC_CrossServerWar_EliteApplyRet", since=rec["_t"] if rec else None, today=True)
     if ok and ok.get("applied"):
         applied = 1                                   # joined since that record
-    import datetime as dt
-    from bot import SERVER_TZ
     now = dt.datetime.now(SERVER_TZ)
+    hit = None
+    # Wave O: try zero-UI __nwEliteApply BEFORE opening the Elite Match window.
+    if (now.hour, now.minute) >= (5, 30) and (applied == 0 or (applied is None and not st["joined"])) \
+            and direct.available("__nwEliteApply"):
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwEliteApply")
+        if rc == 0:
+            reply = statehook.wait_for("SC_CrossServerWar_EliteApplyRet", t, timeout=6)
+            prob = lv100.guard(NAME, before, "elite match register")
+            if prob:
+                return f"STOP: {prob}"
+            if reply and reply.get("applied"):
+                st["joined"] = True
+                applied = 1
+                log.append("joined tomorrow's match (direct)")
+                _save(st)
+                hit = "direct"
+    if st["done"] and (st["joined"] or applied == 1) and st.get("toasted"):
+        return "; ".join(log) or f"done today ({st['fights']} challenges)"
+    if not ui.open_function(bot, "Elite Match"):
+        ui.to_town(bot)
+        return "; ".join(log + ["Elite Match not found"])
+    img = _wait_window(bot)
     # the server's word first: 10-27/28 the Join wasn't found on screen, "no Join" was taken for
     # "joined", and the server's applied stayed 0 two days running (no match on 10-27 or 10-28)
-    if (now.hour, now.minute) >= (5, 30) and (applied == 0 or (applied is None and not st["joined"])):
-        import direct, lv100
+    if (now.hour, now.minute) >= (5, 30) and (applied == 0 or (applied is None and not st["joined"])) and not hit:
         t = time.time()
         reply = None
-        hit = None
-        if direct.available("__nwEliteApply"):
-            before = lv100.money()
-            rc = direct.call("__nwEliteApply")
-            if rc == 0:
-                reply = statehook.wait_for("SC_CrossServerWar_EliteApplyRet", t, timeout=6)
-                prob = lv100.guard(NAME, before, "elite match register")
-                if prob:
-                    ui.to_town(bot)
-                    return f"STOP: {prob}"
-                if reply and reply.get("applied"):
-                    st["joined"] = True
-                    log.append("joined tomorrow's match (direct)")
-                    _save(st)
-                    hit = "direct"
         if not hit:
             hit = next((h for h in (ui.find_text(img, box, "Join") for box in JOIN_BOXES) if h), None) \
                 or _tpl(img, "elite_join", (820, 450, 960, 510))     # OCR reads the red button as "boin" (11-24)

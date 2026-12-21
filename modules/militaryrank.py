@@ -62,9 +62,11 @@ def run(bot):
     n = need(rank + 1)
     if not n or credit < n:
         return f"next rank needs {n} prestige (have {credit})"
+    used_ui = False
     money, t = lv100.money(), time.time()
     rc = direct.call("__nwRankUp")
     if rc == 4:
+        used_ui = True
         import ui
         from modules import claims
         try:
@@ -92,6 +94,7 @@ def run(bot):
         claims.salary(bot, log)
     except Exception as e:                      # the promotion stands; claims retries on its next run
         log.append(f"salary not claimed now ({e!r})")
-    import ui
-    ui.to_town(bot)
+    if used_ui:
+        import ui
+        ui.to_town(bot)
     return "; ".join(log)

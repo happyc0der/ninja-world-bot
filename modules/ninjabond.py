@@ -247,7 +247,8 @@ def run(bot):
     finally:
         if opened and direct.available("__nwCloseNinjaBond"):
             direct.call("__nwCloseNinjaBond", None)
-        ui.to_town(bot)
+        if opened:
+            ui.to_town(bot)
     bp1 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
     if bp0 and bp1 and bp1 != bp0:
         log.append(f"BP {bp0:,}->{bp1:,} ({bp1 - bp0:+,})")

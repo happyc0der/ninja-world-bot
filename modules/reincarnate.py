@@ -63,10 +63,12 @@ def ready(bot):
     return False
 
 
-def _ensure_emblem(bot, fn, *args):
+def _ensure_emblem(bot, fn, *args, used_ui=None):
     import direct
     rc = direct.call(fn, *args)
     if rc == 4:
+        if used_ui is not None:
+            used_ui[0] = True
         if not ui.open_function(bot, "Emblem") and not ui.open_function(bot, "Clan Badge"):
             return 4
         for _w in range(5):
@@ -77,16 +79,16 @@ def _ensure_emblem(bot, fn, *args):
     return rc
 
 
-def _unlock_akimichi(bot, st, log):
+def _unlock_akimichi(bot, st, log, used_ui=None):
     import direct
     before = lv100.money()
-    rc = _ensure_emblem(bot, "__nwEmblemInfo")
+    rc = _ensure_emblem(bot, "__nwEmblemInfo", used_ui=used_ui)
     if rc != 0:
         log.append(f"emblem info not sent ({rc})")
         return
     time.sleep(1.0)
     t = time.time()
-    rc = _ensure_emblem(bot, "__nwEmblemUnlock", AKIMICHI)
+    rc = _ensure_emblem(bot, "__nwEmblemUnlock", AKIMICHI, used_ui=used_ui)
     if rc != 0:
         log.append(f"emblem unlock not sent ({rc})")
         return
@@ -97,7 +99,7 @@ def _unlock_akimichi(bot, st, log):
     if r and r.get("error") and r["error"] != 0:
         log.append(f"emblem unlock: {r.get('error_text') or r['error']}")
     t2 = time.time()
-    rc2 = _ensure_emblem(bot, "__nwEmblemSet", AKIMICHI)
+    rc2 = _ensure_emblem(bot, "__nwEmblemSet", AKIMICHI, used_ui=used_ui)
     r2 = statehook.wait_for("SC_Emblem_Set_Ret", t2, timeout=6) if rc2 == 0 else None
     if lv100.guard(NAME, before, "emblem set"):
         log.append("STOP: gold/coupons fell on emblem set")
@@ -120,10 +122,12 @@ def run(bot):
     log = []
     if lv >= 1001:
         if not st.get("emblem_100100001") and direct.available("__nwEmblemUnlock"):
+            used_ui = [False]
             try:
-                _unlock_akimichi(bot, st, log)
+                _unlock_akimichi(bot, st, log, used_ui=used_ui)
             finally:
-                ui.to_town(bot)
+                if used_ui[0]:
+                    ui.to_town(bot)
         return "; ".join(log or [f"already RI (Lv.{lv})"])
 
     fc = lv100.count(FEATHER_CRYSTAL)
@@ -133,6 +137,7 @@ def run(bot):
     eq_items = ((statehook.equipment() or {}).get(hid) or {}).get("items") or []
     if any(it.get("kind") == "medal" for it in eq_items):
         return "RI1 paused: medal/badge equipped (dismount before reincarnating)"
+    used_ui = False
     try:
         # 1. Strip equipment, talismans, accessories + awaken skills
         rc_u = direct.call("__nwUnloadAll", hid)
@@ -142,6 +147,7 @@ def run(bot):
         if ((statehook.equipment() or {}).get(hid) or {}).get("items"):
             return "RI1 aborted: gear still equipped after unload"
         if not awaken.strip(bot, hid, log):
+            used_ui = True
             return "RI1 aborted: awakening skills still equipped"
         time.sleep(1.0)
         # 2. Ensure Potency Advance UI loaded (FIsResourcesLoadCompleted)
@@ -149,6 +155,7 @@ def run(bot):
         t = time.time()
         rc = direct.call("__nwReincarnate", hid)
         if rc == 4:
+            used_ui = True
             if not ui.to_town(bot):
                 return "RI1 aborted: town not found"
             bot.g.click(*potency.ICON)
@@ -172,7 +179,8 @@ def run(bot):
         _save(st)
         log.append(f"RI1 SUCCESS: {r.get('old_hero')} -> {r.get('new_hero')} Lv.{r.get('level')}")
     finally:
-        ui.to_town(bot)
+        if used_ui:
+            ui.to_town(bot)
     # Reload cleanly so SC_Account_CharInfoNtf refreshes hero ID and level
     health.reload_game(bot, timeout=120)
     return "; ".join(log)

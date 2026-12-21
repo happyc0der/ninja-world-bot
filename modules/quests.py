@@ -446,7 +446,7 @@ def _done_text(verb, qid):
     return f"accepted {name} (clear stage {t.get('stage')} x{t.get('need')})"
 
 
-def act(bot, action, log, q=None):
+def act(bot, action, log, q=None, used_ui=None):
     """Hand in ("hand_in": the top green entry of the Current tab) or accept ("accept": an
     available quest's NPC link in the Available tab) one quest: click it, Auto Route walks to the
     NPC, press Complete / Accept Quest (a "Continue" talk page first is paged through). Returns
@@ -455,6 +455,8 @@ def act(bot, action, log, q=None):
     d = _direct(action, verb, q, log)
     if d is not None:
         return d
+    if used_ui is not None:
+        used_ui[0] = True
     if not ui.to_town(bot):
         log.append("quests: not in town")
         return None
@@ -551,7 +553,7 @@ def _next_main(bot, log):
     ui.to_town(bot)
 
 
-def settle(bot, log, q=None, limit=6):
+def settle(bot, log, q=None, limit=6, used_ui=None):
     """Hand in every quest the server counts as done and accept every available one (at most
     `limit` actions). Returns how many the server confirmed. No clicks when there's nothing to do."""
     done = 0
@@ -560,7 +562,7 @@ def settle(bot, log, q=None, limit=6):
         if not items:
             break
         action = items[0][0]
-        d = act(bot, action, log, q)
+        d = act(bot, action, log, q, used_ui=used_ui)
         if d and not d.get("error"):
             done += 1
         else:                                     # nothing confirmed: every quest of this kind waits
@@ -592,7 +594,9 @@ def run(bot):
     if not todo(q):
         return "nothing to hand in or accept; " + summary(q)
     log = []
-    n = settle(bot, log, q)
-    ui.to_town(bot)
+    used_ui = [False]
+    n = settle(bot, log, q, used_ui=used_ui)
+    if used_ui[0]:
+        ui.to_town(bot)
     q = state() or q
     return f"{n} quest actions confirmed; " + "; ".join(log[-8:]) + "; " + summary(q)

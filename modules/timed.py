@@ -139,17 +139,60 @@ def _box_ticked(img, x=AUTO_BOX[0], y=AUTO_BOX[1]):
     return float(np.asarray(img.convert("L").crop((x - 5, y - 5, x + 5, y + 5))).mean()) > 80
 
 
+def _accept_invite_popup(bot, img, todo):
+    """If the event-start invite modal ('event has started ... event interface') matches a due
+    event (and contains no gold/coupon text), click Confirm directly instead of letting
+    ui.to_town() click Cancel. Returns matched event tuple or None."""
+    import ocr
+    text = ocr.read(img, (430, 215, 830, 415)).lower()
+    if not ("event has started" in text or "event interface" in text):
+        return None
+    if any(w in text for w in ("gold", "coupon", "cost", "spend", "top up", "recharge", "vip")):
+        return None
+    own = _own_beast()
+    matched = None
+    for e in todo:
+        name = e[0]
+        if name == "rebels_attack" and "rebel" in text:
+            matched = e
+            break
+        if name == "konoha_defense" and "konoha" in text and ("defen" in text):
+            matched = e
+            break
+        if TYPE_IDS.get(name) in (5, 6, 7) and (own is None or TYPE_IDS[name] == own) and (
+                "beast" in text or name.split("_")[0] in text):
+            matched = e
+            break
+    if not matched:
+        return None
+    hit = ui.find_text(img, (490, 355, 630, 410), "confirm")
+    if not hit:
+        return None
+    bot.g.click(*hit)
+    for _ in range(16):
+        time.sleep(0.5)
+        if in_event_scene(bot.shot()):
+            break
+    return matched
+
+
+def _loading_resources(img):
+    import ocr
+    return "loading game resources" in ocr.read(img, (480, 330, 800, 420)).lower()
+
+
 def auto_battle(bot, img):
     """Tick "Auto Battle" at its fixed spot when the label beside it reads Auto Battle (so never the
-    gold revive or skip rows below) and the box is empty; True if it clicked. 10-27 Konoha Defence
-    sat unticked 21:00-21:08+ while the OCR-placed click (auto_enter) missed the box."""
+    gold revive or skip rows below) and the box is empty. Returns True if clicked, False if
+    already ticked / handled, or None if 'Auto Battle' label was not visible."""
     import ocr
     label = "".join(ch for ch in ocr.read(img, AUTO_LABEL).lower() if ch.isalpha())
     if not label.startswith("autob"):              # "Auto Battle" (OCR: "Auto Baftl"); never autogold / autoskip
-        return False
+        return None
     if _box_ticked(img):
         return False
     bot.g.click(*AUTO_BOX)
+    bot.g.move(1250, 645)                          # clear hover tooltip so OCR stays clean
     time.sleep(0.8)
     return True
 
@@ -159,14 +202,13 @@ def auto_enter(bot, img):
     clan beasts / Rebels "Auto Battle" (+ "Auto Gold Revive" and "Auto Skip the battle",
     which cost gold / skip cards and are never ticked). Without the free one the character
     just stands in the scene. Ticks it; returns True if it clicked."""
-    import numpy as np
     import ocr
 
     def tick(bx, by):
-        a = np.asarray(img.convert("L").crop((int(bx) - 7, int(by) - 7, int(bx) + 7, int(by) + 7))).astype(int)
-        if (a > 200).mean() > 0.02:
+        if _box_ticked(img, int(bx), int(by)):
             return False                          # already ticked
         bot.g.click(bx, by)
+        bot.g.move(1250, 645)
         return True
 
     # By OCR first ("Auto Battl" is enough), then the label template. 2026-10-21 both missed
@@ -212,15 +254,32 @@ def record_scene(bot, name, minutes):
             last_frame = time.time()
         if time.time() - last_check > (5 if ticked else 2):   # the boxes only show between fights
             last_check = time.time()
-            if auto_battle(bot, img) or auto_enter(bot, img):
-                ticked = _box_ticked(bot.shot())
-                continue
+            if not _loading_resources(img):
+                ab = auto_battle(bot, img)
+                if ab is True or (ab is None and auto_enter(bot, img)):
+                    ticked = _box_ticked(bot.shot())
+                    continue
             ticked = ticked or _box_ticked(img)
             time.sleep(0.5)
             continue
         did = ui.battle_step(bot, f"event_{name}", img)
         skips += did == "skip"
         time.sleep(0.5 if did else (2.0 if (ticked and not ui.skip_free(f"event_{name}")) else 1))
+    # Wave O: if the window ended mid-battle, finish/wait up to 45s instead of letting ui.to_town()
+    # click bogus close-X spots and trigger a silent Page.reload.
+    fin_end = time.time() + 45
+    while time.time() < fin_end:
+        try:
+            img = bot.shot()
+        except Exception as e:
+            if "Timeout" not in type(e).__name__:
+                raise
+            break
+        if not (vision.find(img, "skip", 0.85) or vision.find(img, "crusade_skip", 0.85)):
+            break
+        did = ui.battle_step(bot, f"event_{name}", img)
+        skips += did == "skip"
+        time.sleep(0.8)
     return skips
 
 
@@ -248,17 +307,38 @@ def run(bot):
     todo = due_events()
     if not todo:
         return "; ".join(log) or "no event open"
+    invite = _accept_invite_popup(bot, bot.shot(), todo)
+    if invite:
+        name, _tab_y, _start, end = invite
+        left = (dt.datetime.combine(_now().date(), dt.datetime.strptime(end, "%H:%M").time(),
+                                    tzinfo=SERVER_TZ) - _now()).total_seconds() / 60
+        skips = record_scene(bot, name, max(1, min(STAY_MIN, left)))
+        if skips is None:
+            log.append(f"{name}: invite accepted but not in event scene")
+            ui.to_town(bot)
+        else:
+            _joined[name] = _now().strftime("%Y-%m-%d")
+            log.append(f"{name}: joined via invite ({skips} skips)")
+            ui.to_town(bot)
+        return "; ".join(log)
+    import ocr
     for name, tab_y, start, end in todo:
         if not ui.open_icon(bot, "activity"):
             log.append("activities: icon not found")
             break
         time.sleep(1.5)
+        if "activit" not in ocr.read(bot.shot(), (520, 40, 750, 92)).lower():
+            log.append("activities: window didn't open")
+            ui.to_town(bot)
+            break
         bot.g.click(TAB_X, tab_y)
         time.sleep(1.5)
         img = bot.shot()
-        if not ui.active(img, JOIN_BOX, min_sat=60):
+        btn_txt = ocr.read(img, JOIN_BOX).lower()
+        if not ui.active(img, JOIN_BOX, min_sat=60) or not any(
+                w in btn_txt for w in ("battle", "join", "enter", "sign")):
             _inactive[name] = time.time()        # not today's beast / not open yet: retry in 5 min
-            log.append(f"{name}: join button not active")
+            log.append(f"{name}: join button not active ({btn_txt.strip()!r})")
             ui.to_town(bot)
             continue
         t_join = time.time()
@@ -278,13 +358,14 @@ def run(bot):
             time.sleep(0.5)                # first thing (10-25 21:00 Keshav had to press it himself)
             if in_event_scene(bot.shot()):
                 break
-        log.append(f"{name}: joined")
         left = (dt.datetime.combine(_now().date(), dt.datetime.strptime(end, "%H:%M").time(),
                                     tzinfo=SERVER_TZ) - _now()).total_seconds() / 60
-        if record_scene(bot, name, max(1, min(STAY_MIN, left))) is None:
+        skips = record_scene(bot, name, max(1, min(STAY_MIN, left)))
+        if skips is None:
             log.append(f"{name}: not in the event scene after joining: will join again")
             ui.to_town(bot)
             continue
         _joined[name] = _now().strftime("%Y-%m-%d")   # only after staying: if Keshav takes over
+        log.append(f"{name}: joined ({skips} skips)")
         ui.to_town(bot)
     return "; ".join(log)

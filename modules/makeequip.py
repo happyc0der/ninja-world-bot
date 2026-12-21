@@ -215,17 +215,20 @@ class Stop(Exception):
 
 
 def _send(bot, state, name, args, reply):
-    """One direct call (the Smithy UI built first), its reply, then the gold/coupon check."""
+    """One direct call (opens Smithy UI only if rc == 4), its reply, then the gold/coupon check."""
     import direct
     import ui
-    if not state.get("smithy"):
-        state["smithy"] = True
-        if ui.open_icon(bot, "fortify", "title_fortify"):
-            time.sleep(1.5)
-        ui.to_town(bot)
     g0, c0, _s = _wallet()
     t = time.time()
     rc = direct.call(name, *args)
+    if rc == 4 and not state.get("smithy"):
+        state["smithy"] = True
+        state["opened_ui"] = True
+        if ui.open_icon(bot, "fortify", "title_fortify"):
+            time.sleep(1.5)
+        ui.to_town(bot)
+        t = time.time()
+        rc = direct.call(name, *args)
     if rc != 0:
         return None, f"{name} not sent ({rc})"
     r = statehook.wait_for(reply, t, timeout=8)
@@ -347,8 +350,9 @@ def run(bot):
             done += 1
     except Stop as e:
         log.append(str(e))
-    import ui
-    ui.to_town(bot)
+    if state.get("opened_ui"):
+        import ui
+        ui.to_town(bot)
     if state.get("unmounted_jades"):
         try:
             from modules import jades as jmod

@@ -214,6 +214,15 @@ def _play(bot, button, games, w, f):
 GRADE_OF = {"blue_soul": 30130002, "purple_soul": 30130003, "gold_soul": 30130004}
 
 
+def _gold_games():
+    """20 games/day while closing the 114-soul gap to Kisame (+12,600 HP bond), else GAMES_PER_DAY."""
+    import statehook
+    w = statehook.wallet() or {}
+    if (w.get("gold_soul") or 0) < 3160 and (w.get("silver") or 0) >= 460_000_000:
+        return 20
+    return GAMES_PER_DAY
+
+
 def _run_direct(bot, games=None):
     """Direct Soul Janken (silver-only mode=0, normal throw=0; RPS is cosmetic client-side)."""
     import direct, lv100, statehook
@@ -225,13 +234,14 @@ def _run_direct(bot, games=None):
             gid = GRADE_OF.get(soul)
             if not gid:
                 continue
-            target = games or GAMES[soul]
+            target = games or (_gold_games() if soul == "gold_soul" else GAMES[soul])
             before_soul = (statehook.wallet() or {}).get(soul)
             played = wins = 0
             why = ""
             for _ in range(target):
-                if ((statehook.wallet() or {}).get("silver") or 0) < 400_000:
-                    why = "silver below 400K"
+                sil_now = (statehook.wallet() or {}).get("silver") or 0
+                if sil_now < 400_000 or (soul == "gold_soul" and target > GAMES_PER_DAY and sil_now < 460_000_000):
+                    why = f"silver floor ({sil_now:,})"
                     break
                 before = lv100.money()
                 t = time.time()
@@ -305,7 +315,7 @@ def run(bot, games=None):
                 continue
             kinds = (soul,)
             before = {k: (statehook.wallet() or {}).get(k) for k in kinds}
-            played, wins, why = _play(bot, button, games or GAMES[soul], w, f)
+            played, wins, why = _play(bot, button, games or (_gold_games() if soul == "gold_soul" else GAMES[soul]), w, f)
             after = {k: (statehook.wallet() or {}).get(k) for k in kinds}
             gained = ", ".join(f"{k.replace('_soul', '')} {before[k]} -> {after[k]}" for k in kinds
                                if before[k] is not None and after[k] is not None)

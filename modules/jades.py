@@ -586,7 +586,8 @@ def open_boxes(bot, log):
             if not r:
                 bagmod._refuse(it["template"], info)
             log.append(f"{it.get('name')} x{q}: {'opened' if r else info}")
-        ui.to_town(bot)
+        if state.get("opened"):
+            ui.to_town(bot)
         return
     if not ui.open_icon(bot, "bag"):
         log.append("bag didn't open for the jade boxes")

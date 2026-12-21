@@ -257,10 +257,10 @@ def _research(bot, customs, log):
     if done:
         log.append(f"{done} Basic Research ({done * SILVER_PRICE:,} silver)")
     if cur >= LINES[0][2] and _state().get("jade_off") != _state().get("day"):
-        _jade_research(bot, log)
+        _jade_research(bot, log, customs=customs)
 
 
-def _jade_research(bot, log):
+def _jade_research(bot, log, customs=None):
     import safety
     x = BARS_X[0]
     bx = x + BASIC_DY[0]
@@ -373,33 +373,50 @@ def _research_direct(customs, info, log):
     if done:
         log.append(f"{done} Basic Research ({done * SILVER_PRICE:,} silver, direct)")
     if cur >= LINES[0][2] and _state().get("jade_off") != _state().get("day"):
+        slot_jades = (BLOOD_JADE, 14107072, 14107074)
         used_j = sage_used = 0
         probed = False
         for _ in range(JADE_PRESSES):
             blood, sage = lv100.count(BLOOD_JADE), lv100.count(SAGE_JADE)
             if blood + sage < 1:
                 break
-            batch = 1 if not probed else min(20, blood if blood >= 1 else sage)
             use_sage = blood < 1
+            slot = 0
+            if use_sage and souls:
+                open_bars = [(s["soul"] % 1000000, i) for i, s in enumerate(souls[:3]) if cur >= LINES[i][2]]
+                if open_bars:
+                    _, slot = min(open_bars)
+            sj_id = slot_jades[slot]
+            have_sj = lv100.count(sj_id)
+            batch = 1 if not probed else min(20, have_sj + sage)
+            if batch < 1:
+                break
+            want_sj = max(0, have_sj - batch)
+            want_sage = sage - max(0, batch - have_sj)
             before, t = lv100.money(), time.time()
-            rc = direct.call("__nwLabJadeResearch", 0, batch)
+            rc = direct.call("__nwLabJadeResearch", slot, batch)
             if rc != 0:
                 break
             r = statehook.wait_for("SC_BloodSoulPurgatory_Practice_Ret", t, timeout=5)
-            time.sleep(0.35)
             if lv100.guard(NAME, before, "jade research (direct)"):
                 raise RuntimeError("money moved on jade research (direct)")
-            b2, s2 = lv100.count(BLOOD_JADE), lv100.count(SAGE_JADE)
             if not r or r.get("error"):
                 log.append(f"jade research refused ({(r or {}).get('error_text') or r})")
                 break
-            want = (blood, sage - batch) if use_sage else (blood - batch, sage)
-            if (b2, s2) != want:
-                raise RuntimeError(_stop(f"jade research took Blood {blood}->{b2}, Sage {sage}->{s2} "
-                                         f"({batch} {'Sage' if use_sage else 'Blood'} expected)"))
+            want = (want_sj, want_sage)
+            deadline = time.time() + 1.2
+            c_sj, c_sage = lv100.count(sj_id), lv100.count(SAGE_JADE)
+            while (c_sj, c_sage) != want and time.time() < deadline:
+                time.sleep(0.2)
+                c_sj, c_sage = lv100.count(sj_id), lv100.count(SAGE_JADE)
+            if (c_sj, c_sage) != want:
+                raise RuntimeError(_stop(f"jade research slot {slot} took jade {have_sj}->{c_sj}, Sage {sage}->{c_sage} "
+                                         f"(expected {want_sj}, {want_sage})"))
+            if slot < len(souls) and r.get("soul"):
+                souls[slot]["soul"] = r["soul"]
             probed = True
             used_j += batch
-            sage_used += batch if use_sage else 0
+            sage_used += sage - c_sage
         if used_j:
             log.append(f"jade research (direct): {used_j - sage_used} Blood, {sage_used} Sage "
                        f"({lv100.count(BLOOD_JADE)} / {lv100.count(SAGE_JADE)} left)")

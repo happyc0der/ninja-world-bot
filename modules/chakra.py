@@ -79,7 +79,7 @@ def _target():
     if silver >= 700_000_000:
         return TARGET
     if silver >= 400_000_000:
-        return min(TARGET, 120)
+        return min(TARGET, 30)
     return min(TARGET, 20)
 
 

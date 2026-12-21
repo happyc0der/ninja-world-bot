@@ -155,7 +155,7 @@ def _has_dust_redeem():
     return potential >= 500
 
 
-def _decompose_and_redeem(log, done):
+def _decompose_and_redeem(log, done, ensure_ui=None):
     """Decompose surplus q2 Basic pieces/skills into dust, then redeem Divine Tree Card (500 dust)."""
     import direct
     if not (direct.available("__nwAwakenSynth") and direct.available("__nwAwakenExchange")):
@@ -176,6 +176,9 @@ def _decompose_and_redeem(log, done):
             before = lv100.money()
             t = time.time()
             rc = direct.call("__nwAwakenSynth", 1, item_id, batch, 0)
+            if rc == 4 and ensure_ui and ensure_ui():
+                t = time.time()
+                rc = direct.call("__nwAwakenSynth", 1, item_id, batch, 0)
             r = statehook.wait_for("S2C_Awaken_Synthesis_Skill_Info", t, timeout=6) if rc == 0 else None
             if lv100.guard(NAME, before, "decomposing Basic awaken item"):
                 log.append("STOP: money moved on decompose")
@@ -240,7 +243,7 @@ def _label(img, t):
     return ""
 
 
-def _synthesize(log, done):
+def _synthesize(log, done, ensure_ui=None):
     """Every Lv.1 skill the pieces in the awaken bag cover, made through the client's own synthesis
     (statehook nwAwakenSynth: [0][skill][count][0], pieces + SilverSynthesis x count, no gold field;
     the window open builds its panel), confirmed by S2C_Awaken_Synthesis_Skill_Info error 0;
@@ -282,6 +285,9 @@ def _synthesize(log, done):
             continue
         t = time.time()
         rc = direct.call("__nwAwakenSynth", 0, int(sid), n, 0)
+        if rc == 4 and ensure_ui and ensure_ui():
+            t = time.time()
+            rc = direct.call("__nwAwakenSynth", 0, int(sid), n, 0)
         r = statehook.wait_for("S2C_Awaken_Synthesis_Skill_Info", t, timeout=6) if rc == 0 else None
         if lv100.guard(NAME, before, "a skill synthesis"):
             log.append("STOP: money moved on a synthesis")
@@ -452,9 +458,9 @@ def _run_direct(bot, st, log, done):
                 s = statues[t]
                 now = time.time()
                 if s["next_free"] <= now:
-                    kind, tid, silver = "free", t * 10_000_000 + 300_000, 0
+                    kind, tid, silver = "free", 10_000_000 + t * 1_000_000 + 300_000, 0
                 elif s.get("redeemed", 0) > s.get("redeem_used", 0):
-                    kind, tid, silver = "card", t * 10_000_000 + 400_000, 0
+                    kind, tid, silver = "card", 10_000_000 + t * 1_000_000 + 400_000, 0
                 elif t == 1 and s["singles"] < SILVER_ROUNDS and s["singles"] < 10 and not st.get("silver_off"):
                     kind, tid, silver = "silver", 11100001 + s["singles"], 100_000 * (s["singles"] + 2)
                 else:
@@ -490,12 +496,14 @@ def _run_direct(bot, st, log, done):
                                       redeem_used=s.get("redeem_used", 0) + (kind == "card"),
                                       next_free=time.time() + 3600 if kind == "free" else s["next_free"])
                 time.sleep(0.25)
-        if not opened and (_has_upgrade() or _has_dust_redeem()):
-            if _open(bot):
+        def _ensure_ui():
+            nonlocal opened
+            if not opened and _open(bot):
                 opened = True
-        _synthesize(log, done)
+            return opened
+        _synthesize(log, done, ensure_ui=_ensure_ui)
         _equip(log, done)
-        _decompose_and_redeem(log, done)
+        _decompose_and_redeem(log, done, ensure_ui=_ensure_ui)
         nf = [s["next_free"] for s in (statues or {}).values() if s["next_free"] > time.time()]
         st["next"] = (min([*nf, time.time() + 3600]) if _wants(statues, time.time()) else min(nf)) if nf else time.time() + 3600
         json.dump(st, open(STATE, "w", encoding="utf-8"))

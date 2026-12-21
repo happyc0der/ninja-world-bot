@@ -55,7 +55,7 @@ def ready(bot):
     st = _state()
     if not info or time.time() - max(info.get("_t", 0), st.get("checked_at", 0)) >= INFO_MAX_AGE:
         return True
-    if info.get("next_time", 0) <= time.time():
+    if info.get("next_time", 0) <= time.time() + 5:
         return True
     return (info.get("cost_progress") or 0) > 0 and (info.get("free_exp") or 0) >= info["cost_progress"]
 
@@ -77,7 +77,7 @@ def run(bot):
         _save(st)
         return "Ninja Treasure: no info reply"
     done = []
-    if info.get("next_time", 0) <= int(time.time()):
+    if info.get("next_time", 0) <= int(time.time()) + 15:
         before = lv100.money()
         t = time.time()
         rc = direct.call("__nwLotteryFree", 1)

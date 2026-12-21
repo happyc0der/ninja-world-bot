@@ -395,6 +395,38 @@ YGG_DIRECT_HOOKS = {
     "potency": ("__nwPotencyAddExp",),
     "sability": ("__nwStarPoint",),
     "chakra": ("__nwDipOne",),
+    # Wave O: Category (a1) zero-UI direct modules (15)
+    "daily": ("__nwSignToday", "__nwSignPack", "__nwSignNewGet",
+              "__nwDailyWelfareClaim", "__nwDailyRetrieveFree", "__nwMailReceive"),
+    "eightgates": ("__nwEightGatesInfo", "__nwEightGatesGuide", "__nwEightGatesStop", "__nwEightGatesOpen"),
+    "accessories": ("__nwMount", "__nwAccessoryEnhance"),
+    "globalarenareward": ("__nwWorldMatchReward",),
+    "worldwar": ("__nwKingWarApply",),
+    "jutsulab": ("__nwLabInfo", "__nwLabMaterials", "__nwLabBasicResearch", "__nwLabJadeResearch"),
+    "dailytask": ("__nwDailyInfo", "__nwDailyReward", "__nwDailyRefresh",
+                  "__nwDailyAccept", "__nwDailyFinish", "__nwDailyAbandon", "__nwPetTrainSilver"),
+    "ninjatalent": ("__nwTalentInfo", "__nwTalentRefresh", "__nwTalentSet"),
+    "enchant": ("__nwEnchant",),
+    "bagspace": ("__nwSellItem", "__nwDepotToBag"),
+    "sellstale": ("__nwSellItem",),
+    "swpn": ("__nwMount", "__nwSWpnEnhance"),
+    "fortify": ("__nwFortify", "__nwSmithyCD"),
+    "janken": ("__nwTavernMoraStart", "__nwTavernMoraThrow"),
+    "eventwatch": (),
+    # Wave O: Category (a2) modules with surgical used_ui / direct-first fixes (13)
+    "beastraise": ("__nwBeastLoad", "__nwBeastClaim", "__nwBeastRaise", "__nwBeastPut", "__nwBeastTake"),
+    "beastwash": ("__nwBeastLoad", "__nwBeastWash", "__nwBeastWashConfirm"),
+    "awaken": ("__nwAwakenIdolumInfo", "__nwAwakenExplore", "__nwAwakenBag", "__nwAwakenSkills"),
+    "militaryrank": ("__nwRankUp", "__nwReceiveSalary"),
+    "wings": ("__nwWingLoad", "__nwWingAct"),
+    "ninjabond": ("__nwNinjaBondInfo", "__nwNinjaBondAddExp", "__nwTavernRecruit"),
+    "quests": ("__nwQuestAction",),
+    "badges": ("__nwMount", "__nwMedalUpgrade"),
+    "gatherspirits": ("__nwMysticCollect", "__nwMysticReset", "__nwMysticUpgrade"),
+    "myoboku": ("__nwMagicPractice",),
+    "gacha": ("__nwRecruitInfo", "__nwRecruitDraw", "__nwRecruitActivate",
+              "__nwRecruitUpStar", "__nwRecruitGift", "__nwRecruitBuy"),
+    "makeequip": ("__nwMakeEquip", "__nwMount", "__nwJadeOff", "__nwInherit"),
 }
 
 
@@ -424,6 +456,12 @@ class _NoUIBot:
     def __init__(self, bot):
         self._bot = bot
         self.g = _NoUIGame(bot.g)
+
+    def _forbid(self, *a, **kw):
+        import ui
+        raise ui.NeedsUI("bot UI method blocked during ygg-direct")
+
+    click = click_tpl = park = unpark = _forbid
 
     def __getattr__(self, name):
         return getattr(self._bot, name)
@@ -675,7 +713,7 @@ def main():
 
                 def _ygg_direct_ok(m):
                     hks = YGG_DIRECT_HOOKS.get(m.NAME)
-                    if not hks or m.NAME in _ygg_needs_ui:
+                    if hks is None or m.NAME in _ygg_needs_ui:
                         return False
                     import direct, lv100
                     if lv100.stopped(m.NAME):
@@ -687,7 +725,7 @@ def main():
                     for m in mods:
                         if not getattr(m, "ENABLED", True) or not _ygg_direct_ok(m):
                             continue
-                        if not due(m, st) or not _ready(m, bot):
+                        if not due(m, st) or (hasattr(m, "ready") and not _ready(m, bot)):
                             continue
                         if not safety.user_away():
                             break

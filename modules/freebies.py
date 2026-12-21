@@ -98,8 +98,6 @@ def _off(name, run_set):
         vis = statehook.event_vis(ev_id)
         if vis is False:
             return True
-        if vis is True and statehook.event_lit(ev_id) is False:
-            return True
     return False
 
 

@@ -543,7 +543,7 @@ def _claim_finished_direct(bot, log):
     finally:
         if claimed:
             _refresh_beasts()
-        if opened_ui or claimed:
+        if opened_ui:
             ui.to_town(bot)
     return claimed
 

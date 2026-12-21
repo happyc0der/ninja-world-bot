@@ -21,9 +21,9 @@ NAME = "beastwash"
 EVERY = 60 * 60
 import config
 SILVER_FLOOR = int(config.get("resources.beastwash_silver_floor", 450_000_000))
-BURST_SILVER = 550_000_000
+BURST_SILVER = 470_000_000
 MAX_WASHES_DAILY = 30
-BURST_WASHES_DAILY = 50
+BURST_WASHES_DAILY = 150
 MAX_CONSEC_DISCARDS = 10
 
 STATE = os.path.join(lv100.HERE, "data", "beastwash_state.json")
@@ -135,11 +135,13 @@ def ready(bot):
     return st.get("washes", 0) < _daily_cap(silver) and silver - cost >= SILVER_FLOOR
 
 
-def _ensure_loaded(bot, fn, *args):
+def _ensure_loaded(bot, fn, *args, used_ui=None):
     """Call `fn(*args)`; if it returns 4 (Spiritual Beast SWF unloaded), open window once and retry."""
     import direct
     rc = direct.call(fn, *args)
     if rc == 4:
+        if used_ui is not None:
+            used_ui[0] = True
         if not ui.to_town(bot):
             return 4
         pos = ui.find_icon(bot.shot(), "spiritual_beast")
@@ -159,10 +161,10 @@ def _ensure_loaded(bot, fn, *args):
     return rc
 
 
-def _confirm(bot, uid, save, log):
+def _confirm(bot, uid, save, log, used_ui=None):
     before = lv100.money()
     t = time.time()
-    rc = _ensure_loaded(bot, "__nwBeastWashConfirm", uid[0], uid[1], int(save))
+    rc = _ensure_loaded(bot, "__nwBeastWashConfirm", uid[0], uid[1], int(save), used_ui=used_ui)
     if rc != 0:
         log.append(f"confirm({save}) not sent ({rc})")
         return False
@@ -194,10 +196,11 @@ def run(bot):
     bp0 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
     log = []
     did_save = did_discard = spent = 0
+    used_ui = [False]
     try:
         if _has_pending_wash(b):
             sc, d_spd, save = score_delta(cur, b["washing"], caps[11])
-            if _confirm(bot, uid, save, log):
+            if _confirm(bot, uid, save, log, used_ui=used_ui):
                 if save:
                     cur = list(b["washing"])
                     did_save += 1
@@ -232,7 +235,7 @@ def run(bot):
                 break
             before = lv100.money()
             t = time.time()
-            rc = _ensure_loaded(bot, "__nwBeastWash", uid[0], uid[1])
+            rc = _ensure_loaded(bot, "__nwBeastWash", uid[0], uid[1], used_ui=used_ui)
             if rc != 0:
                 log.append(f"wash not sent ({rc})")
                 break
@@ -248,7 +251,7 @@ def run(bot):
             spent += cost
             attrs = r.get("attrs") or []
             sc, d_spd, save = score_delta(cur, attrs, caps[11])
-            if not _confirm(bot, uid, save, log):
+            if not _confirm(bot, uid, save, log, used_ui=used_ui):
                 break
             if save:
                 cur = attrs
@@ -261,7 +264,8 @@ def run(bot):
                 st["consec_discards"] = st.get("consec_discards", 0) + 1
             time.sleep(0.25)
     finally:
-        ui.to_town(bot)
+        if used_ui[0]:
+            ui.to_town(bot)
         t_end = time.time()
         if direct.available("__nwBeastLoad"):
             direct.call("__nwBeastLoad")
