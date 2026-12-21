@@ -85,9 +85,25 @@ def run(bot):
     qty = min(tokens // PRICE, 999)
     if qty < 1:
         return f"{tokens} Arena Tokens: nothing to buy"
-    # the shop window must have been shown in this game load (its reply handler writes to it)
-    # the scene is confirmed by the server's SC_WorldMatch_Info (11-19 02:00 and 08:55 the click
-    # landed but the scene never opened: one more try then)
+    # Wave L: try zero-UI direct buy first (UpdateNinjaPoint is null-guarded in SWF)
+    bought, out = 0, None
+    need_ui = False
+    for n in (1, qty - 1):                       # one pill first: the price and any limit, checked
+        if n < 1:
+            continue
+        res = _buy(n)
+        if isinstance(res, str):
+            if "4 = the shop window" in res:
+                need_ui = True
+                break
+            out = res
+            break
+        bought += n
+    if not need_ui:
+        if out:
+            return (f"bought {bought} Super Potency Pills; " if bought else "") + out
+        return f"bought {bought} Super Potency Pills with {bought * PRICE} Arena Tokens (pills now {_count(PILL)}, direct)"
+    # Fallback: open Global Arena's Mall once to build the shop window
     hit = None
     for _try in range(2):
         t = time.time()
@@ -109,7 +125,7 @@ def run(bot):
     bot.g.click(*hit)
     time.sleep(2)
     bought, out = 0, None
-    for n in (1, qty - 1):                       # one pill first: the price and any limit, checked
+    for n in (1, qty - 1):
         if n < 1:
             continue
         res = _buy(n)

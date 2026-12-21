@@ -20,8 +20,14 @@ SHORTCUT = config.shortcut_path()
 
 
 MUTE = "--mute-audio"   # Keshav 10-22: "always start the game muted"
-LEAN_FLAGS = ("--mute-audio", "--disable-audio-output", "--num-raster-threads=1",
-              "--disable-spell-checking", "--disable-extensions", "--js-flags=--max-old-space-size=256")
+LEAN_FLAGS = (
+    "--mute-audio", "--disable-audio-output", "--num-raster-threads=1",
+    "--disable-spell-checking", "--disable-extensions", "--js-flags=--max-old-space-size=256",
+    # Chromium 87 binary-verified GPU/cache caps (keep D3D11 GPU compositing ON for low CPU PPAPI)
+    "--force-gpu-mem-available-mb=256", "--disable-oop-rasterization", "--disable-gpu-rasterization",
+    "--disable-accelerated-2d-canvas", "--disable-accelerated-video-decode", "--disable-webgl",
+    "--disable-gpu-shader-disk-cache", "--gpu-program-cache-size-kb=2048", "--disk-cache-size=104857600",
+)
 
 
 _remembered_url = [None]
@@ -325,3 +331,35 @@ def kill_page_processes():
                          capture_output=True, text=True, timeout=60,
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     return ", ".join(sorted(set(out.stdout.split())))
+
+
+def restart_client(log=print, navigate=False):
+    """Cleanly stop all www.plaync100.net.exe processes and relaunch un-elevated via Explorer.
+    When `navigate=False`, caller attaches FpsBoost first before navigating to _target_url()."""
+    try:
+        import state
+        state.sync()
+    except Exception:
+        pass
+    ensure_muted_shortcut(log)
+    log("restarting game client (clean Electron/GPU recycle)")
+    subprocess.run(["powershell.exe", "-NoProfile", "-Command",
+                    "Get-CimInstance Win32_Process | Where-Object { $_.Name -eq 'www.plaync100.net.exe' } | "
+                    "ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }"],
+                   capture_output=True, text=True, timeout=60,
+                   creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    end = time.time() + 15
+    while time.time() < end and port_up():
+        time.sleep(0.5)
+    time.sleep(2.0)
+    subprocess.Popen(["explorer.exe", SHORTCUT])
+    end = time.time() + 90
+    while time.time() < end and not port_up():
+        time.sleep(2.0)
+    if not port_up():
+        log("client didn't come up after restart")
+        return False
+    time.sleep(3.0)
+    if navigate:
+        return ensure_running(log)
+    return True

@@ -323,7 +323,12 @@ def _free_refresh(bot):
         time.sleep(1.0)
         if lv100.guard("dailytask", money, "a task refresh"):
             return False
-        if not r or lv100.count(REFRESH_CARD) != cards - 1:
+        if not r or r.get("error"):
+            return False
+        after_cards = lv100.count(REFRESH_CARD)
+        if groups and after_cards != cards - 1:
+            return False
+        if not groups and after_cards < cards - 1:  # daily free refresh uses 0 cards; card refresh uses 1
             return False
         time.sleep(0.5)
         return True
@@ -600,7 +605,7 @@ def _run_server(bot, srv):
             offers = [d for d in srv["offers"] if d["pos"] and can_do(d["name"])]
             targets = [d["name"] for d in srv["offers"] if d["event"] in srv["targets"]]
             pick = _choose(offers, targets)
-            if not (pick and pick["name"] not in targets and srv.get("targets")):
+            if not pick or pick.get("double") or any(o["name"] in targets for o in offers) or not srv.get("targets"):
                 break
             import lv100 as _lv100
             info_today = S.latest("SC_DailyTask_InfoRet", since=S.day_start()) or {}

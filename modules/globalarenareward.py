@@ -54,6 +54,9 @@ def period():
 
 
 def ready(bot):
+    import lv100
+    if lv100.stopped(NAME):
+        return False
     p = period()
     if p is None:
         return False
@@ -61,9 +64,26 @@ def ready(bot):
     return not (st.get("period") == p and (st.get("done") or st.get("day") == server_day()))
 
 
-def claim(bot, log):
-    """Open the scene and press the chest. Returns the server's error code (0 = received),
-    or None when the scene or the chest wasn't found / no reply came."""
+def claim(bot, log, used_ui=None):
+    """Claim rank reward directly via __nwWorldMatchReward, falling back to UI."""
+    import direct, lv100
+    if direct.available("__nwWorldMatchReward"):
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwWorldMatchReward")
+        if rc == 0:
+            d = statehook.wait_for("SC_WorldMatch_Reward", t, timeout=6)
+            prob = lv100.guard(NAME, before, "global arena rank reward")
+            if prob:
+                log.append("STOP: " + prob)
+                return None
+            if d is not None:
+                raw = d.get("_raw") or b""
+                err = statehook.Buf(raw).i32() if len(raw) >= 4 else d.get("error")
+                log.append("(direct)")
+                return err
+    if used_ui is not None:
+        used_ui[0] = True
     t = time.time()
     if not ui.open_function(bot, "Global Arena"):
         log.append("Global Arena not found")
@@ -88,13 +108,17 @@ def claim(bot, log):
 
 
 def run(bot, force=False):
+    import lv100
+    if lv100.stopped(NAME):
+        return "stopped (data/globalarenareward_stopped; delete it to resume)"
     p = period()
     st = _state()
     if not force and (p is None or st.get("period") == p and (st.get("done") or st.get("day") == server_day())):
         return "not a claim day" if p is None else "done for this claim period" if st.get("done") else "tried today"
     log = []
+    used_ui = [False]
     try:
-        err = claim(bot, log)
+        err = claim(bot, log, used_ui=used_ui)
         if p is not None:
             st.update(period=p, day=server_day(), done=err == 0)
         if err == 0:
@@ -103,5 +127,6 @@ def run(bot, force=False):
             log.append(f"refused: error {err} {statehook.error_text(err)}".strip())
     finally:
         _save(st)
-        ui.to_town(bot)
+        if used_ui[0]:
+            ui.to_town(bot)
     return "; ".join(log)

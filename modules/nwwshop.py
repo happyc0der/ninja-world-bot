@@ -65,27 +65,34 @@ def run(bot):
             return f"{pts} points: saving for Badge Box ({BADGE_BOX_PRICE} pts)"
         return f"{pts} points: nothing to buy"
     tpl, qty, unit_price, label = choice
-    if not worldwar._open(bot):
-        ui.to_town(bot)
-        return "the Ninja World War window didn't open"
-    shop = ui.find_text(bot.shot(), worldwar.WINDOW_BOX, "Shop")
-    if not shop:
-        ui.to_town(bot)
-        return "no Shop button in the Ninja World War window"
-    bot.g.click(*shop)                        # builds the shop window the reply writes to; buys nothing
-    time.sleep(2.5)
+    # Wave L: try zero-UI direct buy first (UpdateNinjaPoint is null-guarded in SWF)
+    opened_ui = False
     got0, money, t = lv100.count(tpl), lv100.money(), time.time()
     rc = direct.call("__nwKingWarBuy", tpl, qty)
     if rc == 4:
-        ui.to_town(bot)
-        return "the NWW shop window didn't build: later"
+        opened_ui = True
+        if not worldwar._open(bot):
+            ui.to_town(bot)
+            return "the Ninja World War window didn't open"
+        shop = ui.find_text(bot.shot(), worldwar.WINDOW_BOX, "Shop")
+        if not shop:
+            ui.to_town(bot)
+            return "no Shop button in the Ninja World War window"
+        bot.g.click(*shop)                    # builds the shop window the reply writes to; buys nothing
+        time.sleep(2.5)
+        got0, money, t = lv100.count(tpl), lv100.money(), time.time()
+        rc = direct.call("__nwKingWarBuy", tpl, qty)
+        if rc == 4:
+            ui.to_town(bot)
+            return "the NWW shop window didn't build: later"
     r = statehook.wait_for("SC_KingWar_Buy_Ret", t, timeout=6)
     for _w in range(12):
         time.sleep(0.5)
         if lv100.count(tpl) != got0:
             time.sleep(0.5)
             break
-    ui.to_town(bot)
+    if opened_ui:
+        ui.to_town(bot)
     if lv100.guard(NAME, money, "an NWW shop buy"):
         return "STOP: gold/coupons fell on an NWW shop buy"
     p1, g1 = lv100.count(POINTS), lv100.count(tpl)
@@ -95,4 +102,4 @@ def run(bot):
         return f"NWW shop refused ({r.get('error_text') or r['error']})"
     if (pts - p1, g1 - got0) != (unit_price * qty, qty):
         return _stop(f"points {pts} -> {p1}, {label} {got0} -> {g1} for {qty} bought")
-    return f"{qty} {label} for {unit_price * qty} NWW points ({p1} left)"
+    return f"{qty} {label} for {unit_price * qty} NWW points ({p1} left)" + ("" if opened_ui else " (direct)")

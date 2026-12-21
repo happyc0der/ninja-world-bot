@@ -341,8 +341,11 @@ def ready(bot):
     applied, toast once, fight 12-22 with challenges left on a match day (docs/speed-polling.md).
     No snapshot today: look."""
     import datetime as dt
+    import lv100
     from bot import SERVER_TZ
     import state                                       # survives reloads (state.py)
+    if lv100.stopped(NAME):
+        return False
     rec = state.latest("SC_CrossServerWar_EliteRecRet", today=True)
     ent = state.latest("SC_CrossServerWar_EntrantStatus")
     if _between_seasons():
@@ -361,6 +364,9 @@ def ready(bot):
 
 
 def run(bot):
+    import lv100
+    if lv100.stopped(NAME):
+        return "stopped (data/elite_stopped; delete it to resume)"
     st = _state()
     if st["done"] and st["joined"] and st.get("toasted"):
         return f"done today ({st['fights']} challenges)"
@@ -381,15 +387,35 @@ def run(bot):
     # the server's word first: 10-27/28 the Join wasn't found on screen, "no Join" was taken for
     # "joined", and the server's applied stayed 0 two days running (no match on 10-27 or 10-28)
     if (now.hour, now.minute) >= (5, 30) and (applied == 0 or (applied is None and not st["joined"])):
+        import direct, lv100
         t = time.time()
-        hit = next((h for h in (ui.find_text(img, box, "Join") for box in JOIN_BOXES) if h), None)             or _tpl(img, "elite_join", (820, 450, 960, 510))     # OCR reads the red button as "boin" (11-24)
         reply = None
-        if hit:
-            bot.g.click(*hit)
-            reply = statehook.wait_for("SC_CrossServerWar_EliteApplyRet", t, timeout=6)
-            time.sleep(1.5)
-            img = bot.shot()
-        if reply and reply.get("applied"):
+        hit = None
+        if direct.available("__nwEliteApply"):
+            before = lv100.money()
+            rc = direct.call("__nwEliteApply")
+            if rc == 0:
+                reply = statehook.wait_for("SC_CrossServerWar_EliteApplyRet", t, timeout=6)
+                prob = lv100.guard(NAME, before, "elite match register")
+                if prob:
+                    ui.to_town(bot)
+                    return f"STOP: {prob}"
+                if reply and reply.get("applied"):
+                    st["joined"] = True
+                    log.append("joined tomorrow's match (direct)")
+                    _save(st)
+                    hit = "direct"
+        if not hit:
+            hit = next((h for h in (ui.find_text(img, box, "Join") for box in JOIN_BOXES) if h), None) \
+                or _tpl(img, "elite_join", (820, 450, 960, 510))     # OCR reads the red button as "boin" (11-24)
+            if hit:
+                bot.g.click(*hit)
+                reply = statehook.wait_for("SC_CrossServerWar_EliteApplyRet", t, timeout=6)
+                time.sleep(1.5)
+                img = bot.shot()
+        if hit == "direct":
+            pass
+        elif reply and reply.get("applied"):
             st["joined"] = True
             log.append("joined tomorrow's match (server: applied)")
         elif hit:

@@ -344,7 +344,33 @@ def _swap(log):
 STOPPED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "accessories_stopped")
 
 
+def _press_direct(piece, cost):
+    """Zero-UI accessory enhance via __nwAccessoryEnhance (mode=2 gem/spar hardcoded in AS3)."""
+    import direct
+    spar0 = (jades.bag_templates() or {}).get(SPAR, 0)
+    t = time.time()
+    rc = direct.call("__nwAccessoryEnhance", piece["uid"][0], piece["uid"][1])
+    if rc != 0:
+        raise Stop(f"{piece['ninja']} {piece['name']} Lv.{piece['level']}: direct send failed ({rc})")
+    r = statehook.wait_for("SC_Accessory_Intensity_Req", t, timeout=5)
+    if r is None:
+        raise Stop(f"{piece['ninja']} {piece['name']} Lv.{piece['level']}: no reply to direct enhance")
+    code = struct.unpack(">I", r["_raw"][:4])[0] if len(r.get("_raw", b"")) >= 4 else r.get("error")
+    if code != 0:
+        raise Stop(f"{piece['ninja']} {piece['name']} Lv.{piece['level']}: server answered {code}")
+    for _ in range(15):
+        if ((jades.bag_templates() or {}).get(SPAR, 0) == spar0 - cost.get(SPAR, 0)
+                and _level_now(piece) == piece["level"] + 1):
+            break
+        time.sleep(0.2)
+    else:
+        raise Stop(f"{piece['ninja']} {piece['name']}: the tap doesn't show Lv.{piece['level'] + 1} "
+                   f"(now {_level_now(piece)}) with the Spar spent")
+    piece["level"] += 1
+
+
 def run(bot):
+    import direct
     if not statehook.live():
         return "tap not live"
     if os.path.exists(STOPPED):
@@ -367,6 +393,23 @@ def run(bot):
     if not todo:
         return "; ".join(swaps + ["nothing affordable to enhance (gems / Spar)"])
     gold0 = _currency()
+    if not DRY and direct.available("__nwAccessoryEnhance"):
+        import lv100
+        done, log = {}, []
+        money0 = lv100.money()
+        try:
+            for p, level in todo:
+                if p["level"] != level:
+                    raise Stop(f"{p['name']}: level {p['level']}, planned from {level}")
+                _press_direct(p, accplan.press_cost(p["template"], level))
+                done[(p["ninja"], p["name"], p["row"])] = done.get((p["ninja"], p["name"], p["row"]), 0) + 1
+                prob = lv100.guard(NAME, money0, f"direct accessory enhance {p['name']}")
+                if prob:
+                    raise Stop(prob)
+        except Stop as e:
+            log.append(f"stopped: {e}")
+        head = ", ".join(f"{n} {a} +{k}" for (n, a, _r), k in done.items()) or "no press"
+        return "; ".join(swaps + [f"enhanced {head} (direct)"] + log)
     if not open_window(bot):
         _trail(bot.shot(), "no-window")
         ui.to_town(bot)

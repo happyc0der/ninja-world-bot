@@ -101,9 +101,20 @@ def run(bot):
     json.dump(st, open(STATE, "w", encoding="utf-8"))
     if not direct.available("__nwTopTeamBuy"):
         return "the badge shop sender isn't in this game load (next reload)"
-    r = _open(bot)
+    # Wave L: try zero-UI balance + buy first (UpdateNinjaPoint is null-guarded in SWF)
+    r = None
+    opened_ui = False
+    if direct.available("__nwTopTeamPoints"):
+        t_p = time.time()
+        rc_p = direct.call("__nwTopTeamPoints")
+        if rc_p == 0:
+            r = statehook.wait_for("SC_TopTeam_LoadPointShopInfo_Ret", t_p, timeout=6)
     if not r:
-        ui.to_town(bot)
+        opened_ui = True
+        r = _open(bot)
+    if not r:
+        if opened_ui:
+            ui.to_town(bot)
         return "the Tournament window or its Badge Shop didn't open"
     points, bought, log = r["points"], 0, []
     qty = min(points // PRICE, 999)
@@ -111,10 +122,16 @@ def run(bot):
         if n < 1:
             continue
         got = _buy(n)
+        if isinstance(got, str) and "4 = the shop window" in got and not opened_ui:
+            opened_ui = True
+            if _open(bot):
+                got = _buy(n)
         if isinstance(got, str):
             log.append(got)
             break
         bought += got
-    ui.to_town(bot)
+    if opened_ui:
+        ui.to_town(bot)
     return (f"{points} Ninja Badges: bought {bought} Jinchuriki Practice Pills; badges left {_balance()}"
+            + ("" if opened_ui else " (direct)")
             + ("; " + "; ".join(log) if log else ""))

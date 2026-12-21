@@ -325,6 +325,53 @@ def ready(bot):
                 and progression.can_try(NAME, FRONTIER)[0])
 
 
+def _train_direct(log):
+    """Zero-UI daily Silver Senjutsu training via __nwMagicPractice(null, idx, 1, 1) (5/day),
+    then Fairy training. Returns True if handled directly, False to fall back to UI."""
+    import direct, lv100, statehook
+    if lv100.stopped(NAME) or not direct.available("__nwMagicPractice"):
+        return False
+    srv = statehook.latest("SC_Magic_InitEnergyRet")
+    if not srv or not srv.get("energies"):
+        return False
+    lv = [(e[0] % 1000000, i) for i, e in enumerate(srv["energies"]) if e[0] % 1000000 >= 1]
+    if not lv:
+        return False
+    left0 = _trainings_left()
+    if left0 is None:
+        return False
+    _lvl, idx = min(lv)
+    done = 0
+    for _ in range(min(left0, 5)):
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwMagicPractice", None, idx, 1, 1)
+        if rc is None:
+            return False
+        if not (rc is True or (type(rc) is int and rc == 0)):
+            log.append(f"Silver Training direct refused (rc={rc})")
+            break
+        r = statehook.wait_for("SC_Magic_LevelupRet", t, timeout=6)
+        time.sleep(0.25)
+        if lv100.guard(NAME, before, "Silver Senjutsu direct", silver_max=1_000_000):
+            log.append("STOP: currency guard triggered on Silver Senjutsu")
+            return True
+        if not r:
+            log.append("no server reply to Silver Training (direct)")
+            break
+        if r.get("error"):
+            if r["error"] != 289:
+                log.append(f"Silver Training refused ({statehook.error_text(r['error']) or r['error']})")
+            break
+        done += 1
+    if done:
+        log.append(f"{done} silver Senjutsu trainings (direct)")
+    elif left0 == 0:
+        log.append("Silver Training: 0 left today")
+    _fairy(log)
+    return True
+
+
 def run(bot):
     from bot import server_day
     if not ui.to_town(bot):
@@ -337,9 +384,10 @@ def run(bot):
         return f"no fight: {why}"
     if train_only:
         log = []
-        if _open(bot):
-            _train(bot, log)
-        ui.to_town(bot)
+        if not _train_direct(log):
+            if _open(bot):
+                _train(bot, log)
+            ui.to_town(bot)
         return "; ".join(log) or "nothing trained"
     if not _open(bot):
         ui.to_town(bot)
@@ -351,7 +399,8 @@ def run(bot):
         log.append(f"no fight ({why})")
     json.dump({"day": server_day()}, open(STATE, "w", encoding="utf-8"))
     ui.to_town(bot)
-    if _open(bot):
-        _train(bot, log)
-    ui.to_town(bot)
+    if not _train_direct(log):
+        if _open(bot):
+            _train(bot, log)
+        ui.to_town(bot)
     return "; ".join(log) or "nothing done"

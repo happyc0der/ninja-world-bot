@@ -124,7 +124,7 @@ def _load(timeout=6):
     return statehook.wait_for("SC_Wing_LoadInfoRet", t, timeout=timeout)
 
 
-def _cave(bot, info, st, log):
+def _cave(bot, info, st, log, opened_ui=True, fought_out=None):
     from bot import server_day
     import direct
     if not direct.available("__nwWingAct"):
@@ -146,8 +146,9 @@ def _cave(bot, info, st, log):
         if r and not r.get("error"):
             cur_s = int(r.get("cur_stage") or hist_s)
             log.append(f"cave auto-fight -> stage {cur_s} (plumes={r.get('colorful_feather', '?')})")
-            time.sleep(0.8)
-            _dismiss_popup(bot)
+            if opened_ui:
+                time.sleep(0.8)
+                _dismiss_popup(bot)
             info = _load(5) or info
             if r.get("colorful_feather") is not None:
                 info["colorful_feather"] = r["colorful_feather"]
@@ -168,17 +169,22 @@ def _cave(bot, info, st, log):
         if rc != 0:
             log.append(f"cave fight not sent (rc={rc})")
             break
+        if fought_out is not None:
+            fought_out[0] = True
         r = statehook.wait_for("SC_Wing_CommonRet", t, timeout=8)
         fights += 1
         if r and r.get("error"):
             log.append(f"cave fight stopped ({r.get('error_text') or r['error']})")
             st["cave_day"] = server_day()
             break
-        # Wait out battle until back on Ninja Wings window or town
+        # Wait out battle until back on Ninja Wings window (or town when launched zero-UI)
         t_after = (r.get("_t") if r else t) + 0.5
-        res = lv100.fight(bot, "wings", lambda img, a=t_after: _in_wings(img, after=a))
-        time.sleep(0.8)
-        _dismiss_popup(bot)
+        back_fn = (lambda img, a=t_after: _in_wings(img, after=a)) if opened_ui else (
+            lambda img, a=t_after: ui.in_town(img) or _in_wings(img, after=a))
+        res = lv100.fight(bot, "wings", back_fn)
+        if opened_ui:
+            time.sleep(0.8)
+            _dismiss_popup(bot)
         problem = lv100.guard(NAME, before, "Firewing Cave fight")
         if problem:
             log.append("STOP: " + problem)
@@ -263,20 +269,26 @@ def run(bot):
     log = []
     done, left, why = 0, None, ""
     spent, price = st.get("spent", 0), st.get("price")
+    opened_ui = False
+    did_fight = [False]
     try:
-        t = time.time()
-        if not ui.open_function(bot, "Ninja Wings"):
-            return "Ninja Wings not found in Functions"
-        info = statehook.wait_for("SC_Wing_LoadInfoRet", t, timeout=10)
+        # Wave L: try zero-UI load first (TProcessorWing.UpdateUI is null-guarded in SWF)
+        info = _load(6)
         if not info or info.get("error"):
-            return "the Ninja Wings window didn't open (no reply from the server)"
-        time.sleep(2)
+            opened_ui = True
+            t = time.time()
+            if not ui.open_function(bot, "Ninja Wings"):
+                return "Ninja Wings not found in Functions"
+            info = statehook.wait_for("SC_Wing_LoadInfoRet", t, timeout=10)
+            if not info or info.get("error"):
+                return "the Ninja Wings window didn't open (no reply from the server)"
+            time.sleep(2)
         if price is None and info.get("coin_price"):
             price = info["coin_price"]
 
         # 1. Firewing Cave Normal (10001)
         if st.get("cave_day") != day and not lv100.stopped(NAME):
-            info = _cave(bot, info, st, log)
+            info = _cave(bot, info, st, log, opened_ui=opened_ui, fought_out=did_fight)
 
         # 2. Free Colorful Plumes (op=2, quadruple guarded)
         if not lv100.stopped(NAME) and (info.get("colorful_feather") or 0) > 0:
@@ -284,7 +296,7 @@ def run(bot):
 
         # 3. Daily Silver Enhance (op=1)
         use_direct = direct.available("__nwWingAct")
-        if st.get("done") != day and not lv100.stopped(NAME):
+        if st.get("done") != day and not lv100.stopped(NAME) and not (not use_direct and not opened_ui):
             if price is not None and spent + price > BUDGET:
                 st["done"] = day
                 log.append(f"today's {BUDGET:,} silver budget is used ({spent:,})")
@@ -343,7 +355,8 @@ def run(bot):
         st["feather_ts"] = time.time()
         _save(st)
     finally:
-        ui.to_town(bot)
+        if opened_ui or did_fight[0]:
+            ui.to_town(bot)
     bp1 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
     parts = []
     if done or left is not None:

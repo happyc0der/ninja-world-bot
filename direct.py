@@ -41,11 +41,12 @@ ALLOWED = {
     "__nwLeadGiftClaim": (lambda i: isinstance(i, int) and 11000000 <= i <= 42000000, lambda t: t == 1),
     # Summoned Beast Gold Soul Refine (channeling.py strictly caps batch to main-bag 14100021 pills)
     "__nwPetTrainSoul": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 50,),
-    # Spiritual Beast refresh, deploy, claim, & silver-only stat wash (mode=0 hardcoded in AS3)
+    # Spiritual Beast refresh, deploy, claim, raise (Epic 16h N/A, slots 1..3), & silver-only stat wash
     "__nwBeastLoad": (),
     "__nwBeastPut": (_u32, _u32, lambda p: isinstance(p, int) and not isinstance(p, bool) and p in (1, 2, 3, 4)),
     "__nwBeastTake": (_u32, _u32),
     "__nwBeastClaim": (_u32, _u32),
+    "__nwBeastRaise": (_u32, _u32, lambda s: isinstance(s, int) and not isinstance(s, bool) and s in (1, 2, 3)),
     "__nwBeastWash": (_u32, _u32),
     "__nwBeastWashConfirm": (_u32, _u32, lambda s: isinstance(s, int) and not isinstance(s, bool) and s in (0, 1)),
     # Wave K: Spiritual Beast silver-only devour (mode=0 hardcoded in AS3)
@@ -65,12 +66,13 @@ ALLOWED = {
         lambda st: isinstance(st, int) and not isinstance(st, bool) and st in (1, 2, 3, 4),
         lambda n: isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= 9999,
     ),
-    # Wave K: Ninja Talent (op=1 checks bag 14111425 >= 1 in AS3)
+    # Wave K+L: Ninja Talent (upgrade checks 14111424, op=1 checks 14111425 in AS3; BOX_COUNT=6)
     "__nwOpenNinjaTalent": (lambda x: x is None, lambda x: x is None),
     "__nwTalentInfo": (),
-    "__nwTalentRefresh": (_i32, lambda p: isinstance(p, int) and not isinstance(p, bool) and p in (1, 2, 3, 4),
+    "__nwTalentUpgrade": (lambda n: isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= 999,),
+    "__nwTalentRefresh": (_i32, lambda p: isinstance(p, int) and not isinstance(p, bool) and 1 <= p <= 6,
                           lambda op: isinstance(op, int) and not isinstance(op, bool) and op in (1, 2, 3)),
-    "__nwTalentSet": (_i32, lambda p: isinstance(p, int) and not isinstance(p, bool) and p in (0, 1, 2, 3, 4)),
+    "__nwTalentSet": (_i32, lambda p: isinstance(p, int) and not isinstance(p, bool) and 0 <= p <= 6),
     # Wave I: Reincarnation (main starters 11100001..11100024 only; never Sophistication_Req)
     "__nwReincarnate": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11100001 <= h <= 11100024,),
     # Wave K: Potency direct pill feed (allowlisted pill templates 14107017..14107022 only)
@@ -143,9 +145,22 @@ ALLOWED = {
     "__nwMount": (lambda x: x is None, lambda h: 11100000 <= h < 11700000, _u32, _u32),
     # the Ninjas window's unequip-all for one ninja (every piece to the bag): before a Name Hall advance
     "__nwUnloadAll": (lambda h: 11100000 <= h < 11700000,),
-    # Cumulative Check-In (100% UI-null-safe; zero gold path)
+    # Cumulative Check-In + Wave L Login Points exchange (hard AS3 zero-gold allowlist)
     "__nwSignNewInfo": (),
     "__nwSignNewGet": (lambda i: isinstance(i, int) and not isinstance(i, bool) and 10000001 <= i <= 10001000,),
+    "__nwSignExchange": (lambda i: isinstance(i, int) and not isinstance(i, bool) and i in (
+        11101002, 11101004, 11101005, 11101006, 11101007, 11101008),),
+    # Wave L: Eight Gates (Gentle=1 & Stop=1 hardcoded in AS3)
+    "__nwEightGatesInfo": (),
+    "__nwEightGatesGuide": (),
+    "__nwEightGatesStop": (),
+    "__nwEightGatesOpen": (lambda m: isinstance(m, int) and not isinstance(m, bool) and 20000001 <= m <= 20000008,),
+    # Wave L: Accessories enhance (mode=2 gem/spar hardcoded in AS3)
+    "__nwAccessoryEnhance": (_u32, _u32),
+    # Wave L: 1-click free rewards & registrations
+    "__nwWorldMatchReward": (),
+    "__nwKingWarApply": (),
+    "__nwEliteApply": (),
     # Daily Benefit free retrieve all (int32(1) hardcoded in AS3)
     "__nwDailyRetrieveFree": (),
     # Micro-Client daily online gift (100% UI-null-safe; zero gold path)
@@ -206,8 +221,10 @@ ALLOWED = {
     # the index of that jade in the piece, all from the tap
     "__nwJadeOn": (lambda h: 11100000 <= h < 11700000, _u32, _u32, _u32, _u32),
     "__nwJadeOff": (lambda h: 11100000 <= h < 11700000, _u32, _u32, lambda k: 0 <= k < 8),
-    # Senjutsu: type 4 (Fairy) only, index 0-2, count within the Fairy held (checked by myoboku)
-    "__nwMagicPractice": (lambda o: o is None, lambda i: 0 <= i <= 2, lambda t: t == 4, lambda n: 1 <= n <= 999),
+    # Senjutsu: type 1 (Silver, count=1 only) or type 4 (Fairy, checked by myoboku); enforced in _pair_ok
+    "__nwMagicPractice": (lambda o: o is None, lambda i: isinstance(i, int) and not isinstance(i, bool) and 0 <= i <= 2,
+                          lambda t: isinstance(t, int) and not isinstance(t, bool) and t in (1, 4),
+                          lambda n: isinstance(n, int) and not isinstance(n, bool) and 1 <= n <= 999),
     "__nwRankUp": (),
     "__nwReceiveSalary": (),
     "__nwClearSalaryFlag": (),
@@ -282,6 +299,8 @@ def _pair_ok(name, args):
         return False
     if name == "__nwBeastDevour":
         return (args[0], args[1]) != (args[2], args[3])
+    if name == "__nwMagicPractice":
+        return (args[2] == 1 and args[3] == 1) or (args[2] == 4 and 1 <= args[3] <= 999)
     return True
 
 

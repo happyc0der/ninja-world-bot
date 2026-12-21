@@ -37,12 +37,24 @@ def _run_ocr(bmp):
         return _loop.run_until_complete(_recognize(bmp))
 
 
-def _bitmap(img):
-    rgb = img if img.mode == "RGB" else img.convert("RGB")
-    bgra = cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2BGRA).tobytes()
-    w = DataWriter()
-    w.write_bytes(bgra)
-    return SoftwareBitmap.create_copy_from_buffer(w.detach_buffer(), BitmapPixelFormat.BGRA8, rgb.width, rgb.height)
+def _bitmap(img_or_arr):
+    if isinstance(img_or_arr, np.ndarray):
+        arr = img_or_arr
+        h, w = arr.shape[:2]
+        bgra = cv2.cvtColor(arr, cv2.COLOR_RGB2BGRA)
+    else:
+        rgb = img_or_arr if img_or_arr.mode == "RGB" else img_or_arr.convert("RGB")
+        w, h = rgb.width, rgb.height
+        bgra = cv2.cvtColor(np.asarray(rgb), cv2.COLOR_RGB2BGRA)
+    dw = DataWriter()
+    try:
+        dw.write_bytes(np.ascontiguousarray(bgra).tobytes())
+        return SoftwareBitmap.create_copy_from_buffer(dw.detach_buffer(), BitmapPixelFormat.BGRA8, w, h)
+    finally:
+        try:
+            dw.close()
+        except Exception:
+            pass
 
 
 async def _recognize(bmp):
@@ -54,7 +66,7 @@ def lines(img, box=None, scale=3):
     x0, y0 = (box[0], box[1]) if box else (0, 0)
     crop = img.crop(box) if box else img
     arr = np.asarray(crop if crop.mode == "RGB" else crop.convert("RGB"))
-    big = Image.fromarray(cv2.resize(arr, (crop.width * scale, crop.height * scale), interpolation=cv2.INTER_CUBIC))
+    big = cv2.resize(arr, (crop.width * scale, crop.height * scale), interpolation=cv2.INTER_CUBIC)
     bmp = _bitmap(big)
     try:
         res = _run_ocr(bmp)
@@ -85,7 +97,7 @@ def groups(img, box=None, scale=3, gap=10):
     x0, y0 = (box[0], box[1]) if box else (0, 0)
     crop = img.crop(box) if box else img
     arr = np.asarray(crop if crop.mode == "RGB" else crop.convert("RGB"))
-    big = Image.fromarray(cv2.resize(arr, (crop.width * scale, crop.height * scale), interpolation=cv2.INTER_CUBIC))
+    big = cv2.resize(arr, (crop.width * scale, crop.height * scale), interpolation=cv2.INTER_CUBIC)
     bmp = _bitmap(big)
     try:
         res = _run_ocr(bmp)

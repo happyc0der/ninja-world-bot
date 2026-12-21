@@ -15,6 +15,78 @@ def flash_process():
     return None
 
 
+def _gdi_count(pid):
+    """Windows GDI object count for `pid` (0 if unavailable or non-Windows)."""
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        u32 = ctypes.windll.user32
+        h = k32.OpenProcess(0x0400, False, int(pid))  # PROCESS_QUERY_INFORMATION
+        if not h:
+            return 0
+        try:
+            return int(u32.GetGuiResources(h, 0))
+        finally:
+            k32.CloseHandle(h)
+    except Exception:
+        return 0
+
+
+def client_snapshot(seconds=2.0):
+    """Sample all www.plaync100.net.exe processes: Flash, GPU process, and client totals."""
+    procs = []
+    for p in psutil.process_iter(["pid", "name", "cmdline", "create_time"]):
+        try:
+            if (p.info.get("name") or "").lower() != "www.plaync100.net.exe":
+                continue
+            cmd = " ".join(p.info.get("cmdline") or [])
+            role = "browser"
+            for r in ("ppapi", "gpu-process", "renderer", "utility"):
+                if f"--type={r}" in cmd:
+                    role = r
+                    break
+            procs.append((role, p, p.cpu_times()))
+        except Exception:
+            pass
+    if not procs:
+        return None
+    time.sleep(seconds)
+    now = time.time()
+    out = {
+        "flash_pid": None, "flash_private_mb": 0, "flash_cpu_pct": 0.0, "flash_gdi": 0,
+        "flash_started": "", "gpu_pid": None, "gpu_private_mb": 0, "gpu_rss_mb": 0,
+        "gpu_cpu_pct": 0.0, "gpu_uptime_h": 0.0, "total_private_mb": 0, "total_rss_mb": 0,
+        "procs": [],
+    }
+    for role, p, t0 in procs:
+        try:
+            t1 = p.cpu_times()
+            mi = p.memory_info()
+            priv_mb = round(getattr(mi, "private", mi.rss) / 2**20)
+            rss_mb = round(mi.rss / 2**20)
+            cpu = round(((t1.user + t1.system) - (t0.user + t0.system)) / seconds * 100, 1)
+            out["total_private_mb"] += priv_mb
+            out["total_rss_mb"] += rss_mb
+            entry = {"role": role, "pid": p.pid, "private_mb": priv_mb, "rss_mb": rss_mb, "cpu_pct": cpu}
+            if role == "ppapi":
+                out["flash_pid"] = p.pid
+                out["flash_private_mb"] = priv_mb
+                out["flash_cpu_pct"] = cpu
+                out["flash_gdi"] = _gdi_count(p.pid)
+                out["flash_started"] = time.strftime("%H:%M:%S", time.localtime(p.create_time()))
+                entry["gdi"] = out["flash_gdi"]
+            elif role == "gpu-process":
+                out["gpu_pid"] = p.pid
+                out["gpu_private_mb"] = priv_mb
+                out["gpu_rss_mb"] = rss_mb
+                out["gpu_cpu_pct"] = cpu
+                out["gpu_uptime_h"] = round(max(0.0, now - p.create_time()) / 3600, 2)
+            out["procs"].append(entry)
+        except Exception:
+            pass
+    return out
+
+
 def sample(seconds=5.0):
     """{'pid', 'private_mb', 'cpu_pct' (of one core), 'started'} for the Flash process."""
     p = flash_process()

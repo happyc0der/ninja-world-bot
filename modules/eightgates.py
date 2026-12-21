@@ -235,8 +235,11 @@ def ready(bot):
     from the Mission or a Blast_Award; the node's need from TEightInnerGates_Attr:
     statehook.GATE_NEED(last_opened + 1)). 10-26 it opened the map every 2 h with 20/20 guides used
     and 89 Vigor against the 280 the next node needs. Without the message it looks, as before."""
+    import lv100
     import state
     import statehook
+    if lv100.stopped(NAME):
+        return False
     m = state.latest("S2C_Eight_Inner_Gates_Mission")
     if not m or "guides_used" not in m:
         return True
@@ -244,11 +247,119 @@ def ready(bot):
     award = state.latest("S2C_Eight_Inner_Gates_Blast_Award", since=m["_t"])
     vigor = award["vigor"] if award and "vigor" in award else m["vigor"]
     _max_cost, max_guides = _guide_cap()
-    return used < max_guides or vigor >= statehook.GATE_NEED(m["last_opened"] + 1)
+    next_node = max(m["last_opened"] + 1, 10000001)
+    return used < max_guides or vigor >= statehook.GATE_NEED(next_node)
+
+
+def _run_direct(bot):
+    """Zero-UI Eight Gates via statehook callbacks (Gentle=1, Stop=1 hardcoded in AS3).
+    Returns summary string, or None when direct callbacks aren't available (UI fallback)."""
+    import direct, lv100, statehook
+    if not (direct.available("__nwEightGatesInfo") and direct.available("__nwEightGatesGuide")
+            and direct.available("__nwEightGatesStop") and direct.available("__nwEightGatesOpen")):
+        return None
+    if lv100.stopped(NAME):
+        return "stopped (data/eightgates_stopped; delete it to resume)"
+    t = time.time()
+    rc = direct.call("__nwEightGatesInfo")
+    if rc != 0:
+        return None
+    m = statehook.wait_for("S2C_Eight_Inner_Gates_Mission", t, timeout=6)
+    if not m or "guides_used" not in m:
+        return None
+    used = m["guides_used"] if m["_t"] >= statehook.day_start() else 0
+    vigor = int(m.get("vigor") or 0)
+    last_opened = int(m.get("last_opened") or 0)
+    log = []
+    max_cost, max_guides = _guide_cap()
+    pressed = 0
+    retried_pending = False
+    for _ in range(len(GENTLE_COST) + 1):
+        if used >= max_guides or used >= len(GENTLE_COST) or GENTLE_COST[used] > max_cost:
+            break
+        silver = (statehook.wallet() or {}).get("silver") or 0
+        cost = GENTLE_COST[used]
+        if silver < cost:
+            log.append(f"silver {silver:,} < guide cost {cost:,}")
+            break
+        before = lv100.money()
+        t_g = time.time()
+        rc_g = direct.call("__nwEightGatesGuide")
+        r_g = statehook.wait_for("S2C_Eight_Inner_Gates_Blast_Cliffs", t_g, timeout=6) if rc_g == 0 else None
+        if r_g and r_g.get("error"):
+            if not retried_pending:
+                # Possibly a pending treasure from an interrupted run: claim free Stop once, then retry
+                retried_pending = True
+                t_s0 = time.time()
+                direct.call("__nwEightGatesStop")
+                r_s0 = statehook.wait_for("S2C_Eight_Inner_Gates_Blast_Double", t_s0, timeout=4)
+                if r_s0 and not r_s0.get("error"):
+                    aw0 = statehook.wait_for("S2C_Eight_Inner_Gates_Blast_Award", t_s0, timeout=4)
+                    if aw0 and "vigor" in aw0:
+                        vigor = int(aw0["vigor"])
+                    log.append("claimed pending treasure (Stop)")
+                    continue
+            log.append(f"guide refused ({r_g.get('error_text') or r_g['error']})")
+            break
+        if not r_g:
+            log.append("guide no reply")
+            break
+        prob = lv100.guard(NAME, before, f"Gentle Guide #{used + 1}", silver_max=cost)
+        if prob:
+            return f"STOP: {prob}"
+        # Claim treasure via free Stop (hardcoded u32 1 in AS3); client auto-requests Blast_Award
+        t_s = time.time()
+        direct.call("__nwEightGatesStop")
+        statehook.wait_for("S2C_Eight_Inner_Gates_Blast_Double", t_s, timeout=5)
+        aw = statehook.wait_for("S2C_Eight_Inner_Gates_Blast_Award", t_s, timeout=5)
+        if aw and "vigor" in aw:
+            vigor = int(aw["vigor"])
+        used += 1
+        pressed += 1
+        time.sleep(0.15)
+    # Open every affordable gate node directly
+    opened = 0
+    for _ in range(12):
+        next_node = (last_opened + 1) if last_opened else 10000001
+        need = statehook.GATE_NEED(next_node)
+        if need is None or vigor < need:
+            break
+        major = 20000001 + (next_node - 10000001) // 24
+        if not (20000001 <= major <= 20000008):
+            log.append(f"next node {next_node} mapped to invalid majorType {major}")
+            break
+        before = lv100.money()
+        t_o = time.time()
+        rc_o = direct.call("__nwEightGatesOpen", major)
+        r_o = statehook.wait_for("S2C_Eight_Inner_Gates_Open_Gates", t_o, timeout=6) if rc_o == 0 else None
+        prob = lv100.guard(NAME, before, f"open gate {next_node}", silver_max=0)
+        if prob:
+            return f"STOP: {prob}"
+        if not r_o or r_o.get("error"):
+            log.append(f"open {next_node} (major {major}) refused ({rc_o}, {r_o})")
+            break
+        opened += 1
+        m2 = statehook.wait_for("S2C_Eight_Inner_Gates_Mission", t_o, timeout=5)
+        if m2 and "vigor" in m2:
+            vigor = int(m2["vigor"])
+            last_opened = int(m2.get("last_opened") or next_node)
+        else:
+            last_opened = next_node
+            vigor -= need
+        time.sleep(0.15)
+    next_need = statehook.GATE_NEED((last_opened + 1) if last_opened else 10000001)
+    head = (f"{pressed} Gentle Guide presses; " if pressed else "") + f"opened {opened} node(s) (direct)"
+    if next_need is not None:
+        head += f"; next needs {next_need} Vigor"
+    head += f"; Vigor {vigor}, guides used {used}/20, last {last_opened}"
+    return "; ".join([head] + log)
 
 
 def run(bot):
     import statehook
+    direct_res = _run_direct(bot)
+    if direct_res is not None:
+        return direct_res
     t = time.time()
     if not _open(bot):
         ui.to_town(bot)

@@ -80,6 +80,9 @@ def _open(bot):
 
 
 def ready(bot):
+    import lv100
+    if lv100.stopped(NAME):
+        return False
     p = _period()
     return p is not None and p != _done()
 
@@ -93,11 +96,31 @@ def _grey(img, xy):
 
 
 def run(bot):
+    import direct, lv100, statehook
+    if lv100.stopped(NAME):
+        return "stopped (data/worldwar_stopped; delete it to resume)"
     period = _period()
     if period is None:
         return "registration closed (open the 1st-2nd and 16th-17th until 17:00)"
     if period == _done():
         return f"already registered for {period}"
+    # Wave L: try 1-click zero-UI free registration first
+    if direct.available("__nwKingWarApply"):
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwKingWarApply")
+        if rc == 0:
+            r = statehook.wait_for("SC_KingWar_Apply_Ret", t, timeout=6)
+            prob = lv100.guard(NAME, before, "world war register")
+            if prob:
+                return f"STOP: {prob}"
+            if r:
+                raw = r.get("_raw") or b""
+                err = int.from_bytes(raw[:4], "big", signed=False) if len(raw) >= 4 else r.get("error")
+                if err in (0, 1411):
+                    json.dump({"registered": period}, open(STATE, "w", encoding="utf-8"))
+                    return f"registered for the {period} World War (direct: error {err})"
+                return f"registration refused by the server (direct: error {err})"
     if not _open(bot):
         ui.to_town(bot)
         return "Ninja World War not found"

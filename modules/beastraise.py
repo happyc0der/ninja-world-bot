@@ -139,8 +139,9 @@ _DEVOUR_RETRY_AT = [0.0]
 
 def _devour_pair(beasts, open_slots):
     """(dst, src, scroll_tuple) to free 1 slot via SILVER-ONLY devour (mode=0), or None.
-    Strict safety: bag full + usable R5+ scroll + idle non-Main low-rarity src (rarity<=2, pos==0,
-    raise_slot==0) + R5+ dst + silver >= 50M. NEVER devours rarity >= 3."""
+    Strict safety: bag full + usable R5+ scroll + non-Main low-rarity src (rarity<=2, pos in (0,2,3,4),
+    raise_slot==0) + idle R5+ dst (raise_slot==0, live error 402 if raising!) + silver >= 50M.
+    NEVER devours rarity >= 3 or Main (pos==1)."""
     import statehook
     if not beasts or len(beasts) < open_slots or time.time() < _DEVOUR_RETRY_AT[0]:
         return None
@@ -153,16 +154,17 @@ def _devour_pair(beasts, open_slots):
     def _rar(b):
         return int((db.get(str(b.get("template"))) or {}).get("rarity") or 0)
     srcs = [b for b in beasts if str(b.get("template")) in db and 1 <= _rar(b) <= 2
-            and (b.get("position") or 0) == 0 and not b.get("raise_slot")]
+            and (b.get("position") or 0) in (0, 2, 3, 4) and not b.get("raise_slot")]
     if not srcs:
         return None
-    src = min(srcs, key=lambda b: (_rar(b), int(b.get("level") or 0)))
+    # Prefer benched (pos==0), then lowest rarity and level
+    src = min(srcs, key=lambda b: (0 if (b.get("position") or 0) == 0 else 1, _rar(b), int(b.get("level") or 0)))
     dsts = [b for b in beasts if _rar(b) >= 5 and tuple(b["uid"]) != tuple(src["uid"])
+            and not b.get("raise_slot")
             and int(b.get("level") or 0) < int((db.get(str(b.get("template"))) or {}).get("max_level") or 99)]
     if not dsts:
         return None
-    # Prefer idle/non-raising dst first, then Main/highest rarity
-    dst = max(dsts, key=lambda b: (0 if b.get("raise_slot") else 1, _rar(b), 1 if b.get("position") == 1 else 0))
+    dst = max(dsts, key=lambda b: (_rar(b), 1 if b.get("position") == 1 else 0))
     return dst, src, scrolls[0]
 
 
@@ -219,6 +221,28 @@ def _sync_beasts(bot, log):
             sc_it, _sc_tid, _sc_rar = sc_tuple
             dname = (db.get(str(dst.get("template"))) or {}).get("name", dst.get("template"))
             sname = (db.get(str(src.get("template"))) or {}).get("name", src.get("template"))
+            # Bench Support src before devouring (UI-null-safe Zhen_Xing_Take_Back)
+            if (src.get("position") or 0) in (2, 3, 4):
+                if not direct.available("__nwBeastTake"):
+                    dp = None
+                else:
+                    before_t = lv100.money()
+                    t_take = time.time()
+                    rc_t = direct.call("__nwBeastTake", src["uid"][0], src["uid"][1])
+                    rc_t_ok = rc_t is True or (type(rc_t) is int and rc_t == 0)
+                    r_t = statehook.wait_for("SC_TongLingZhenXingTake_Back", t_take, timeout=5) if rc_t_ok else None
+                    time.sleep(0.4)
+                    if lv100.guard(NAME, before_t, f"benching {sname} before devour"):
+                        log.append("STOP: gold/coupons moved benching beast for devour")
+                        return
+                    if not r_t or r_t.get("error"):
+                        _DEVOUR_RETRY_AT[0] = time.time() + 4 * 3600
+                        log.append(f"beast bench {sname} for devour refused ({rc_t}, {r_t})")
+                        dp = None
+                    else:
+                        log.append(f"benched {sname} from pos {src.get('position')} for devour")
+                        src["position"] = 0
+        if dp:
             before = lv100.money()
             t = time.time()
             rc = direct.call("__nwBeastDevour", dst["uid"][0], dst["uid"][1], src["uid"][0], src["uid"][1])
@@ -348,6 +372,8 @@ def _sync_beasts(bot, log):
             target["position"] = pos
             occ_by_pos[pos] = target
             lbl = "Main" if pos == 1 else f"Support {pos - 1}"
+            if pos in (1, 2):
+                _clear_role_timer("Main" if pos == 1 else "Support")
             log.append(f"{lbl} <- {_bname(target)}")
         elif err == "stopped":
             return
@@ -401,6 +427,64 @@ def _note_raised(role, hours=16):
     json.dump({"raised_until": cur}, open(STATE, "w", encoding="utf-8"))
 
 
+def _clear_role_timer(role):
+    import json
+    cur = _local_until()
+    if role in cur:
+        cur.pop(role, None)
+        json.dump({"raised_until": cur}, open(STATE, "w", encoding="utf-8"))
+
+
+def _raise_direct(bot, log):
+    """Raise eligible deployed team beasts (pos 1 Main, pos 2 Support) via __nwBeastRaise
+    (Epic 16h silver, N/A extra EXP hardcoded in AS3, slots 1..3 only). Returns count raised,
+    or None if __nwBeastRaise isn't available."""
+    import direct, lv100, statehook
+    if lv100.stopped(NAME) or not direct.available("__nwBeastRaise"):
+        return None
+    all_b, _slots = _refresh_beasts(strict=True)
+    if all_b is None:
+        return None
+    if not all_b:
+        return 0
+    used_slots = {int(b["raise_slot"]) for b in all_b if b.get("raise_slot")}
+    free_slots = [s for s in (1, 2, 3) if s not in used_slots]
+    if not free_slots:
+        return 0
+    db = _beast_db()
+    roles = {1: "Main", 2: "Support"}
+    raised = 0
+    for b in sorted(all_b, key=lambda x: x.get("position") or 99):
+        pos = b.get("position")
+        if pos not in roles or not free_slots:
+            continue
+        role = roles[pos]
+        info = db.get(str(b.get("template")), {})
+        if not _raisable(b, info, role) or b.get("raise_slot"):
+            continue
+        slot = free_slots[0]
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwBeastRaise", b["uid"][0], b["uid"][1], slot)
+        if rc is None:
+            return None
+        r = statehook.wait_for("SC_TongLingPeiYang_Back", t, timeout=6) if rc == 0 else None
+        time.sleep(0.4)
+        if lv100.guard(NAME, before, f"direct raise {role}", silver_max=400_000):
+            log.append("STOP: gold/coupons/silver exceeded guard on beast raise")
+            break
+        if rc == 0 and r and not r.get("error"):
+            free_slots.pop(0)
+            _note_raised(role)
+            raised += 1
+            log.append(f"raised {role} slot {slot} (Epic 16h, direct)")
+        else:
+            log.append(f"direct raise {role} slot {slot} refused ({rc}, {r})")
+    if raised:
+        _refresh_beasts()
+    return raised
+
+
 def _claim_finished_direct(bot, log):
     """Claim any finished raise slot via __nwBeastClaim (zero OCR).
     CRITICAL EXP-LOSS GUARD: CS_TongLingGet_Rep is BOTH Claim and Cancel Raise on the server,
@@ -451,6 +535,8 @@ def _claim_finished_direct(bot, log):
                 break
             if r and not r.get("error"):
                 claimed += 1
+                if b.get("position") in (1, 2):
+                    _clear_role_timer("Main" if b.get("position") == 1 else "Support")
                 log.append(f"claimed slot {r.get('slot')} (+{r.get('exp')} EXP, direct)")
             else:
                 log.append(f"direct claim refused ({r})")
@@ -508,14 +594,19 @@ def run(bot):
     if lv100.stopped(NAME):
         return "stopped (data/beastraise_stopped; delete it to resume)"
     log = []
-    _sync_beasts(bot, log)
+    # Claim finished slots FIRST so newly freed beasts are eligible for devour/swap/raise
     _claim_finished_direct(bot, log)
+    _sync_beasts(bot, log)
     from modules import beastwash
     if beastwash.ready(bot):
         log.append("beastwash: " + beastwash.run(bot))
-    # Check if raising is actually needed before opening the Raise tab
+    # Check if raising is actually needed
     deployed = _beasts()
     if deployed is not None and not any(_raisable(b, info, r) for r, b, info in deployed):
+        return "; ".join(log + [_status() or "no server data"])
+    # Prefer zero-UI direct raise (slots 1..3, Epic 16h N/A hardcoded in AS3)
+    dr = _raise_direct(bot, log)
+    if dr is not None:
         return "; ".join(log + [_status() or "no server data"])
     if not _open(bot):
         ui.to_town(bot)

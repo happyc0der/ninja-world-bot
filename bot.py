@@ -11,6 +11,11 @@ import os
 # 770 MB private memory (12-03), for matrix maths the bot never does (no dot/matmul/linalg anywhere;
 # image maths is element-wise or OpenCV). One thread: 31 MB, same speed. Before anything imports numpy.
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+try:
+    import cv2 as _cv2
+    _cv2.setNumThreads(2)  # prevent 24 OpenCV worker threads on high-core CPUs
+except Exception:
+    pass
 import argparse
 import ctypes
 import ctypes.wintypes as wt
@@ -433,6 +438,32 @@ def main():
         log.info("fps boost: %d fps / %s quality on the next game load", fpsboost.BOT_FPS, fpsboost.QUALITY)
     except Exception as e:
         log.warning("fps boost not started: %s", e)
+    def _restart_fps_hook(target=None):
+        nonlocal fps
+        try:
+            if fps is not None:
+                fps.close()
+        except Exception:
+            pass
+        try:
+            import cdp, fpsboost
+            if target is None:
+                try:
+                    target = cdp.game_page()
+                except Exception:
+                    pages = [tg for tg in cdp.targets() if tg.get("type") == "page"]
+                    target = pages[0] if pages else None
+            fps = fpsboost.FpsBoost(fpsboost.BOT_FPS, target=target)
+            fps.start_thread()
+            fps_on[0] = True
+            log.info("fps boost: re-attached after client restart (%d fps / %s)", fpsboost.BOT_FPS, fpsboost.QUALITY)
+            return True
+        except Exception as e:
+            log.warning("fps boost re-attach failed: %s", e)
+            fps = None
+            return False
+    from modules import health as _health_mod
+    _health_mod.REATTACH_HOOK = _restart_fps_hook
     bot.g.yield_to_user = True
     try:
         import direct

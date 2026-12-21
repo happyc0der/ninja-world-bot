@@ -168,7 +168,7 @@ def _run_loop(bot, log, matches, last, since):
             finally:
                 if idle_fps:
                     try:
-                        direct.call("__nwSetFps", 30)
+                        direct.call("__nwSetFps", 15)
                     except Exception:
                         pass
         elif s == "battle":

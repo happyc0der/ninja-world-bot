@@ -10,6 +10,7 @@ connection, and applies on the next page load.
                                              --state adds statehook's message tap; then reload the game
 """
 import base64
+import gc
 import os
 import struct
 import sys
@@ -33,7 +34,7 @@ QUALITY_NAME = {"index.swf": "BEST", "TApplication.swf": "HIGH"}
 QUALITY = "MEDIUM"           # not LOW: every screen template and OCR box was tuned on MEDIUM rendering
 # the frame rate the bot loads the game at: the game's own 30 (Keshav 11-24: minimal resources; at the
 # old 60, set 10-20 for faster fights, Flash's render thread held a whole core and still reached ~35)
-BOT_FPS = 30
+BOT_FPS = 15  # low idle/menu default; bot.py boosts to 30 only inside HIGH_FPS_MODULES
 # statehook.py's read-only message tap (every server message copied to the game frame for
 # the bot to read). Tried live 2026-10-21 with Keshav's OK: loads fine, no idle CPU cost.
 # On for the bot since 2026-10-22 (Keshav: "use the game state reader" where OCR falls short).
@@ -59,13 +60,12 @@ def patch_swf(data, fps, name="index.swf"):
 
 
 class FpsBoost:
-    def __init__(self, fps=60):
+    def __init__(self, fps=60, target=None):
         self.fps = fps
-        self.s = cdp.Session(cdp.game_page())
+        self.s = cdp.Session(target or cdp.game_page())
         self.s.ws.settimeout(30)
         self.s.send("Fetch.enable", patterns=[{"urlPattern": PATTERN, "requestStage": "Response"}])
         self.patched = 0
-        self.seen = []
         self.stop = False
 
     def handle(self, ev):
@@ -73,7 +73,6 @@ class FpsBoost:
         rid = p["requestId"]
         url = p["request"]["url"].split("?")[0]
         if not url.endswith(PATCH):
-            self.seen.append(url)
             try:
                 self.s.send("Fetch.continueRequest", requestId=rid)
             except RuntimeError:  # "Invalid InterceptionId": the request went away (a reload)
@@ -104,6 +103,8 @@ class FpsBoost:
                 os.makedirs(os.path.dirname(out_path), exist_ok=True)
                 with open(out_path, "wb") as f:
                     f.write(raw)  # keep a copy to inspect offline
+            del body, raw, src, new
+            gc.collect()
         except Exception as e:  # never leave the request hanging
             print("patch failed:", e, flush=True)
             try:
@@ -126,6 +127,7 @@ class FpsBoost:
 
     def close(self):
         """Hand the paused requests back and drop the interception (before replacing this one)."""
+        self.stop = True
         try:
             self.s.send("Fetch.disable")
         except Exception:

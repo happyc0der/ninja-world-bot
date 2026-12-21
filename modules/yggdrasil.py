@@ -398,7 +398,7 @@ def run(bot):
         if throttled:
             throttled = False
             try:
-                direct.call("__nwSetFps", 30)
+                direct.call("__nwSetFps", 15)
                 if direct.available("__nwSetQuality"):
                     direct.call("__nwSetQuality", "medium")
             except Exception:
@@ -511,7 +511,7 @@ def idle(bot, work=None):
         if throttled:
             throttled = False
             try:
-                direct.call("__nwSetFps", 30)
+                direct.call("__nwSetFps", 15)
                 if direct.available("__nwSetQuality"):
                     direct.call("__nwSetQuality", "medium")
             except Exception:

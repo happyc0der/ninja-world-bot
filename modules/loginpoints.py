@@ -28,6 +28,8 @@ POINTS_BOX = (300, 530, 440, 556)        # "Login Point 15/300"
 FEATHER_CRYSTAL = 14107121
 EXCHANGE = {"feather": (336, 302), "general": (564, 302), "primary": (678, 302), "mid": (792, 302),
             "advanced": (906, 302), "epic": (336, 432)}  # page 1 (TMall 11101002 FC=5 pts; proofs=1 pt)
+MALL_ID = {"feather": 11101002, "general": 11101004, "primary": 11101005, "mid": 11101006,
+           "advanced": 11101007, "epic": 11101008}
 COST = {"feather": 5}
 MAX_BUYS = 60
 
@@ -83,8 +85,13 @@ def ready(bot):
 def _bought(t, kind):
     """True when the buy sent after `t` was accepted and delivered the expected item."""
     r = statehook.wait_for("SC_Mall_Buy", t, timeout=4)
-    raw = (r or {}).get("_raw") or b""
-    if len(raw) < 4 or int.from_bytes(raw[:4], "big") != 0:
+    if not r:
+        return False
+    raw = r.get("_raw") or b""
+    if raw and len(raw) >= 4:
+        if int.from_bytes(raw[:4], "big") != 0:
+            return False
+    elif r.get("error"):
         return False
     want_tpl = FEATHER_CRYSTAL if kind == "feather" else ninjagoals.PROOFS[kind]
     for _ in range(20):
@@ -98,6 +105,9 @@ def _bought(t, kind):
 
 
 def run(bot):
+    import direct, lv100, state
+    if lv100.stopped(NAME):
+        return "stopped (data/loginpoints_stopped; delete it to resume)"
     have = ninjagoals.holdings()
     if have is None:
         return "no server data (state tap): nothing bought"
@@ -106,6 +116,35 @@ def run(bot):
         return "every proof goal is covered"
     kind, need = goal
     unit_cost = COST.get(kind, 1)
+    # Prefer zero-UI direct exchange (hard AS3 zero-gold TMall allowlist); fall through to UI if pts is unknown
+    if direct.available("__nwSignExchange"):
+        w = statehook.wallet() or {}
+        pts = w.get("integral")
+        if pts is None:
+            sl = state.latest("SC_Sign_Load")
+            pts = sl["points"] if sl and "points" in sl else None
+        if pts is not None:
+            if pts < unit_cost:
+                return f"not enough Login Points for {kind} ({pts}/{unit_cost})"
+            bought = 0
+            for _ in range(min(pts // unit_cost, need, MAX_BUYS)):
+                before = lv100.money()
+                t = time.time()
+                rc = direct.call("__nwSignExchange", MALL_ID[kind])
+                if rc is None:
+                    break
+                if rc != 0:
+                    return f"{bought} {kind} bought (direct); refused rc={rc}"
+                ok = _bought(t, kind)
+                prob = lv100.guard(NAME, before, f"login points {kind}")
+                if prob:
+                    return f"STOP: {prob}"
+                if not ok:
+                    return f"{bought} {kind} bought (direct); the next buy wasn't confirmed: stopped"
+                bought += 1
+                time.sleep(0.25)
+            if bought:
+                return f"{bought} {kind} bought for {bought * unit_cost} Login Points (need {need}, direct)"
     if not ui.open_icon(bot, "checkin"):
         return "check-in not found"
     time.sleep(2)

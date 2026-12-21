@@ -478,7 +478,7 @@ def _run_direct(bot, st, log, done):
                     return True
                 if rc != 0 or not r or r.get("error"):
                     log.append(f"{NAMES[t]}: direct {kind} explore refused ({rc}, {(r or {}).get('error_text') or r})")
-                    if kind == "silver":
+                    if kind == "silver" and r and r.get("error"):
                         st["silver_off"] = True
                     break
                 done.append(f"{NAMES[t]} {kind} ({len(r.get('found') or [])} found, direct)")
@@ -582,8 +582,8 @@ def run(bot):
                 return "; ".join(log)
             if not r or r.get("error"):
                 log.append(f"{NAMES[t]}: {kind} explore refused ({(r or {}).get('error_text') or r})")
-                if kind == "silver":
-                    st["silver_off"] = True                   # no silver rounds again today
+                if kind == "silver" and r and r.get("error"):
+                    st["silver_off"] = True                   # no silver rounds again today (real server error only)
                 break
             done.append(f"{NAMES[t]} {kind} ({len(r.get('found') or [])} found)")
             fresh = (statehook.wait_for("S2C_Awaken_Get_Idolum_Info", tp, timeout=4) or {}).get("statues")

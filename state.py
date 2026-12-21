@@ -291,6 +291,23 @@ def needs(module=None):
         return _db().execute(q + " ORDER BY module, t", args).fetchall()
 
 
+_last_ckpt = [0.0]
+
+
+def checkpoint(force=False):
+    """Run passive WAL checkpoint at most once an hour to keep state.db-wal bounded."""
+    now = time.time()
+    if not force and now - _last_ckpt[0] < 3600:
+        return False
+    _last_ckpt[0] = now
+    try:
+        with _lock:
+            _db().execute("PRAGMA wal_checkpoint(PASSIVE)")
+        return True
+    except Exception:
+        return False
+
+
 class Recorder(threading.Thread):
     """The bot's copier: sync() every POLL seconds, read-only; never stops the bot."""
 

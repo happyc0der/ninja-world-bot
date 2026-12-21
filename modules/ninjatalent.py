@@ -1,10 +1,11 @@
-"""Ninja Talent (Lv.90+; Talent Refine Stones 14111425 only — strict F2P, zero gold/silver).
+"""Ninja Talent (Lv.90+; Talent Enchant Stones 14111424 + Talent Refine Stones 14111425 — strict F2P).
 
 Uses direct client senders exposed by statehook.py:
 - __nwOpenNinjaTalent(null, null): opens the Talent window once per Flash load when rc == 4.
 - __nwTalentInfo(): refreshes SC_NinjaTalent_Info_Ret (cur_id, cur_exp, cur_hero, slots, pending).
-- __nwTalentRefresh(refreshId, pos, op): op 1 = roll (AS3 checks bag 14111425 >= 1!),
-  op 2 = keep/replace, op 3 = ignore.
+- __nwTalentUpgrade(count): feeds Talent Enchant Stones (14111424, AS3 checks bag >= count!).
+- __nwTalentRefresh(refreshId, pos, op): op 1 = roll (AS3 checks bag 14111425 >= slot cost!),
+  op 2 = keep/replace, op 3 = ignore. Slots with tid == 0 are LOCKED (never rolled).
 - __nwTalentSet(identity, pos): equips the highest-scoring unlocked talent.
 
 Never spends gold, coupons, or silver (lv100.guard enforces silver_max=0 on every action).
@@ -21,6 +22,7 @@ import ui
 NAME = "ninjatalent"
 EVERY = 60 * 60
 STONE_ID = 14111425
+ENCHANT_STONE_ID = 14111424
 MAX_ROLLS = 30
 TALENTS_PATH = os.path.join(lv100.HERE, "data", "ninja_talents.json")
 
@@ -87,22 +89,34 @@ def _stones():
                if it.get("template") == STONE_ID and not it.get("temporary"))
 
 
+def _enchant_stones():
+    return sum(int(it.get("quantity") or 0) for it in (statehook.bag() or {}).values()
+               if it.get("template") == ENCHANT_STONE_ID and not it.get("temporary"))
+
+
+def _unlocked(slots):
+    """Indices of unlocked talent slots. In SC_NinjaTalent_Info_Ret, tid == 0 means LOCKED."""
+    return [i for i, tid in enumerate(slots or []) if int(tid or 0) > 0]
+
+
 def _best_slot(slots):
     best = (0, 0, -1.0)
     for idx, tid in enumerate(slots or []):
-        if tid:
+        if tid and int(tid) > 0:
             sc = score(tid)
             if sc > best[2]:
                 best = (tid, idx + 1, sc)
     return best
 
 
-def _fetch_info(bot, log):
+def _fetch_info(bot, log, used_ui=None):
     t = time.time()
     rc = direct.call("__nwTalentInfo")
     if rc == 4:
         if not ui.to_town(bot):
             return None
+        if used_ui is not None:
+            used_ui[0] = True
         direct.call("__nwOpenNinjaTalent", None, None)
         for _ in range(5):
             time.sleep(1.5)
@@ -122,15 +136,20 @@ def ready(bot):
     lv = (statehook.wallet() or {}).get("level") or 0
     if lv < 90 or not direct.available("__nwTalentRefresh"):
         return False
-    if _stones() >= 1:
+    if _enchant_stones() >= 1 and direct.available("__nwTalentUpgrade"):
         return True
     info = statehook.latest("SC_NinjaTalent_Info_Ret")
     if not info:
         return False
     slots = list(info.get("slots") or [])
+    unlocked = _unlocked(slots)
+    if not unlocked:
+        return False
+    if _stones() >= 1 and any(is_known(slots[i]) for i in unlocked):
+        return True
     pending = list(info.get("pending") or [])
-    for i in range(min(len(slots), len(pending))):
-        if pending[i] > 0 and pending[i] != slots[i]:
+    for i in unlocked:
+        if i < len(pending) and pending[i] > 0 and pending[i] != slots[i]:
             return True
     best_id, _best_pos, _best_sc = _best_slot(slots)
     return bool(best_id and info.get("cur_hero") != best_id)
@@ -162,25 +181,45 @@ def run(bot):
     log = []
     bp0 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
     pvp0 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pvp")
+    used_ui = [False]
     try:
-        info = _fetch_info(bot, log)
+        info = _fetch_info(bot, log, used_ui=used_ui)
         if not info:
             _CACHE["retry_at"] = time.time() + 1800
             return "; ".join(log) or "no SC_NinjaTalent_Info_Ret"
         slots = list(info.get("slots") or [])
         pending = list(info.get("pending") or [])
         cur_hero = int(info.get("cur_hero") or 0)
-        if not slots:
-            # First-time unlocked slot 1 fallback only when server sends empty list
-            slots = [0]
-            pending = [0]
-        # 1. Resolve any pre-existing pending roll first (0 stone cost)
-        for i in range(min(len(slots), len(pending))):
-            if pending[i] > 0 and pending[i] != slots[i]:
-                if slots[i] != 0 and not is_known(slots[i]):
+        # 0. Feed Talent Enchant Stones (14111424, 100 EXP each) to level up the Talent system
+        enc = _enchant_stones()
+        if enc >= 1 and direct.available("__nwTalentUpgrade"):
+            qty = min(enc, 999)
+            before = lv100.money()
+            t = time.time()
+            rc = direct.call("__nwTalentUpgrade", qty)
+            r = statehook.wait_for("SC_NinjaTalent_Upgrade_Ret", t, timeout=6) if rc == 0 else None
+            time.sleep(0.4)
+            prob = lv100.guard(NAME, before, f"talent upgrade x{qty}", silver_max=0)
+            if prob:
+                return f"STOP: {prob}"
+            if rc == 0 and r and not r.get("error"):
+                log.append(f"upgraded talent with {qty} Enchant Stone(s) (id={r.get('cur_id')}, exp={r.get('cur_exp')})")
+            else:
+                log.append(f"talent upgrade refused ({rc}, {r})")
+                _CACHE["retry_at"] = time.time() + 1800
+        unlocked = _unlocked(slots)
+        if not unlocked:
+            msg = (f"all {len(slots) or 6} talent slots locked (slot 1 unlocks at Collection Lv.2 + "
+                   f"Gate of Healing 1-1); held {_stones()} Refine Stone(s), {_enchant_stones()} Enchant Stone(s)")
+            log.append(msg)
+            return "; ".join(log)
+        # 1. Resolve any pre-existing pending roll on unlocked slots (0 stone cost)
+        for i in unlocked:
+            if i < len(pending) and pending[i] > 0 and pending[i] != slots[i]:
+                if not is_known(slots[i]):
                     log.append(f"pending slot {i + 1} skipped: current {slots[i]} unknown to table")
                     continue
-                keep = slots[i] == 0 or (is_known(pending[i]) and score(pending[i]) > score(slots[i]))
+                keep = is_known(pending[i]) and score(pending[i]) > score(slots[i])
                 op = 2 if keep else 3
                 rc, r, prob = _refresh_op(pending[i], i + 1, op, "resolving pending talent")
                 if prob:
@@ -195,14 +234,14 @@ def run(bot):
                 else:
                     log.append(f"ignored pending slot {i + 1}: {label(pending[i])} <= {label(slots[i])}")
                 pending[i] = slots[i]
-        # 2. Roll Refine Stones (14111425) on weakest known unlocked slot (empty slot 1 first)
+        # 2. Roll Refine Stones (14111425) on weakest known unlocked slot (tid == 0 is LOCKED)
         rolls = kept = 0
         while rolls < MAX_ROLLS and _stones() >= 1:
-            cands = [i for i in range(len(slots)) if slots[i] == 0 or is_known(slots[i])]
+            cands = [i for i in unlocked if is_known(slots[i])]
             if not cands:
                 log.append("all unlocked talents unknown to table: refusing to overwrite")
                 break
-            idx = min(cands, key=lambda i: (-1 if slots[i] == 0 else score(slots[i]), i))
+            idx = min(cands, key=lambda i: (score(slots[i]), i))
             pos = idx + 1
             cur_id = slots[idx]
             ref_id = pending[idx] if idx < len(pending) and pending[idx] else cur_id
@@ -221,7 +260,7 @@ def run(bot):
             new_id = int(r.get("id") or 0)
             rolls += 1
             pending[idx] = new_id
-            do_keep = bool(new_id and (cur_id == 0 or (is_known(new_id) and score(new_id) > score(cur_id))))
+            do_keep = bool(new_id and is_known(new_id) and score(new_id) > score(cur_id))
             op = 2 if do_keep else 3
             rc2, r2, prob2 = _refresh_op(new_id, pos, op, f"talent {'keep' if do_keep else 'ignore'} slot {pos}")
             if prob2:
@@ -262,4 +301,5 @@ def run(bot):
             log.append(f"PvP BP {pvp0:,} -> {pvp1:,} ({pvp1 - pvp0:+,})")
         return "; ".join(log) or f"best equipped: {label(best_id or cur_hero)} (stones {_stones()})"
     finally:
-        ui.to_town(bot)
+        if used_ui[0]:
+            ui.to_town(bot)

@@ -791,7 +791,7 @@ def fight_once(bot, log, skip_context=None, card_skip_after=None):
                     break
             else:
                 unknown_since = None
-            time.sleep(1.2 if s == "battle" else POLL)
+            time.sleep(1.8 if s == "battle" else POLL)
     if s == "failure":
         snapshot(bot, img, "lost", log)
         close_result(bot, img)
