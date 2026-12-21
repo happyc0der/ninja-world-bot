@@ -3723,7 +3723,7 @@ def _add_nw_masterslave_m(abc):
         ("setlocal_3",),
         ("getlocal_3",), ("getproperty", miu("getproperty", "Count")), ("convert_u",), ("setlocal", 5),
         ("pushbyte", 0), ("setlocal", 4),
-        ("@loop",),
+        ("@loop",), ("label",),
         ("getlocal", 4), ("getlocal", 5), ("ifnlt", "@done"),
         ("getlocal_3",), ("getlocal", 4), ("callproperty", miu("callproperty", "GetDatebaseByIndex"), 1),
         ("getlex", miu("getlex", "TSlaveMessage")), ("astypelate",), ("coerce", miu("coerce", "TSlaveMessage")),
@@ -4059,7 +4059,7 @@ def _add_nw_rings_n(abc):
         ("pushstring", abc.string("da=")), ("setlocal_1",),
         ("getlocal_3",), ("getproperty", q("length")), ("convert_i",), ("setlocal", 5),
         ("pushbyte", 0), ("setlocal", 4),
-        ("@da_lp",),
+        ("@da_lp",), ("label",),
         ("getlocal", 4), ("getlocal", 5), ("ifnlt", "@da_end"),
         ("getlocal", 4), ("pushbyte", 0), ("ifeq", "@da_nocom"),
         ("getlocal_1",), ("pushstring", abc.string(",")), ("add",), ("setlocal_1",),
@@ -4099,7 +4099,7 @@ def _add_nw_rings_n(abc):
         ("getlocal_1",), ("pushstring", abc.string(";act=")), ("add",), ("setlocal_1",),
         ("getlocal_3",), ("getproperty", q("length")), ("convert_i",), ("setlocal", 5),
         ("pushbyte", 0), ("setlocal", 4),
-        ("@act_lp",),
+        ("@act_lp",), ("label",),
         ("getlocal", 4), ("getlocal", 5), ("ifnlt", "@act_end"),
         ("getlocal_3",), ("getlocal", 4), ("getproperty", _op_arg(abc, "TProcessorDailyActivity", "GetDailyActivity", "getproperty", "[]")),
         ("iffalse", "@act_0"),
@@ -4120,7 +4120,7 @@ def _add_nw_rings_n(abc):
         ("getlocal_1",), ("pushstring", abc.string(";fn=")), ("add",), ("setlocal_1",),
         ("getlocal_3",), ("getproperty", q("IsEffectLength")), ("convert_i",), ("setlocal", 5),
         ("pushbyte", 0), ("setlocal", 4),
-        ("@fn_lp",),
+        ("@fn_lp",), ("label",),
         ("getlocal", 4), ("getlocal", 5), ("ifnlt", "@fn_end"),
         ("getlocal_3",), ("getlocal", 4), ("callproperty", q("GetIsEffectByIndex"), 1),
         ("iffalse", "@fn_0"),
@@ -4164,7 +4164,7 @@ def _add_nw_rings_n(abc):
             ("setlocal", 6),
             ("getlocal", 6), ("getproperty", q("length")), ("convert_i",), ("setlocal", 5),
             ("pushbyte", 0), ("setlocal", 4),
-            (f"@{tag}_lp",),
+            (f"@{tag}_lp",), ("label",),
             ("getlocal", 4), ("getlocal", 5), ("ifnlt", f"@{tag}_end"),
             ("getlocal", 6), ("getlocal", 4), ("getproperty", idx_mn), ("convert_i",), ("setlocal", 7),
             ("getlocal", 7), ("pushshort", 999), ("ifeq", f"@{tag}_nxt"),
@@ -4205,9 +4205,9 @@ def _add_nw_rings_n(abc):
         ("pushstring", abc.string("ERR:")), ("getlocal_2",), ("convert_s",), ("add",), ("returnvalue",),
     ]
     code, lab = abcfile.assemble(items)
-    mi = abc.add_method("TProcessorLobby", "nwRings", [], code, max_stack=6, like="nwMem")
+    exc = [[lab["@try"], lab["@tryend"], lab["@catch"], 0, 0]]
+    mi = abc.add_method("TProcessorLobby", "nwRings", [], code, max_stack=6, like="nwMem", exceptions=exc)
     abc.body_of[mi]["locals"] = 10
-    abc.body_of[mi]["exceptions"] = [[lab["@try"], lab["@tryend"], lab["@catch"], 0, 0]]
     errs = abcfile.check_body(abc, abc.body_of[mi])
     if errs:
         raise ValueError(f"nwRings fails: {errs[:3]}")
@@ -4280,7 +4280,7 @@ def _add_nw_daily_n(abc):
         ("getproperty", mp("getproperty", "Level")), ("convert_u",), ("setlocal", 5),
         ("getlocal_2",), ("getproperty", mp("getproperty", "Count")), ("convert_u",), ("setlocal", 4),
         ("pushbyte", 0), ("convert_u",), ("setlocal_3",),
-        ("@lv_lp",),
+        ("@lv_lp",), ("label",),
         ("getlocal_3",), ("getlocal", 4), ("ifnlt", "@lv_done"),
         ("getlocal_2",), ("getlocal_3",), ("callproperty", mp("callproperty", "GetDatebaseByIndex"), 1),
         ("getlex", tda), ("astypelate",), ("dup",), ("iffalse", "@lv_nxt_pop"),
@@ -4293,7 +4293,7 @@ def _add_nw_daily_n(abc):
         ("getlocal_3",), ("pushbyte", 10), ("iflt", "@ret4"),
         ("getlocal_3",), ("pushbyte", 10), ("subtract",), ("convert_i",), ("setlocal_3",),
         ("pushbyte", 0), ("setlocal", 7),
-        ("@k_lp",),
+        ("@k_lp",), ("label",),
         ("getlocal", 7), ("pushbyte", 10), ("ifnlt", "@ret3"),
         ("getlocal_1",), ("getproperty", mp("getproperty", "IsAward")),
         ("pushbyte", 1), ("getlocal", 7), ("lshift",), ("bitand",),
@@ -4434,7 +4434,7 @@ def _add_nw_mystic_n(abc):
         ("setlocal_1",),
         ("getlocal_1",), ("getproperty", abc.qname("", "length")), ("convert_i",), ("setlocal_2",),
         ("pushbyte", 0), ("setlocal_3",),
-        ("@lp",),
+        ("@lp",), ("label",),
         ("getlocal_3",), ("getlocal_2",), ("ifnlt", "@ret3"),
         ("getlocal_1",), ("getlocal_3",), ("getproperty", idx_mn), ("iftrue", "@go"),
         ("inclocal_i", 3), ("jump", "@lp"),
@@ -4463,7 +4463,7 @@ def _add_nw_mystic_n(abc):
         ("setlocal_2",),
         ("getlocal_2",), ("getproperty", abc.qname("", "length")), ("convert_i",), ("setlocal_3",),
         ("pushbyte", 0), ("setlocal", 4),
-        ("@lp",),
+        ("@lp",), ("label",),
         ("getlocal", 4), ("getlocal_3",), ("ifnlt", "@go"),
         ("getlocal_2",), ("getlocal", 4), ("getproperty", idx_mn), ("iftrue", "@ret3"),
         ("inclocal_i", 4), ("jump", "@lp"),
