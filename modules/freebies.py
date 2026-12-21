@@ -545,8 +545,44 @@ def chest_glow(img, cy):
 
 
 def main_level(bot, log):
-    """Main Ninja Level: the town icon labelled "Jiraiy.Main Level" opens it. Clicks only a chest
-    that glows (its free normal reward), never the per-row "Claim" (recharge rewards)."""
+    """Main Ninja Level: tries zero-UI __nwLeadGiftInfo + __nwLeadGiftClaim(id, 1) first (Wave P),
+    falling back to clicking the town icon "Main Level" only if direct hooks aren't live.
+    Never claims recharge rewards (type=1 only)."""
+    import direct
+    if direct.available("__nwLeadGiftInfo") and direct.available("__nwLeadGiftClaim"):
+        t = time.time()
+        rc = direct.call("__nwLeadGiftInfo")
+        info = statehook.wait_for("SC_LeadLevelGifts_Info", t, timeout=5) if rc is not None else None
+        if info is not None:
+            if not info.get("claimable"):
+                log.append(f"main level: no chest ready (server, direct; next at Lv.{info.get('next_level')})")
+                return True
+            lv = statehook.level() or 0
+            claimed = 0
+            for row in info.get("rows", []):
+                if row.get("reward") != 0:
+                    continue
+                rlv = row.get("level")
+                if rlv is not None and lv and rlv > lv:
+                    continue
+                before = statehook.wallet() or {}
+                tc = time.time()
+                rc_c = direct.call("__nwLeadGiftClaim", row["id"], 1)
+                r = statehook.wait_for("SC_LeadLevelGifts_Reward", tc, timeout=6) if rc_c is not None else None
+                after = statehook.wallet() or {}
+                if (before.get("gold") is not None and after.get("gold") is not None and after["gold"] < before["gold"]) or (
+                        before.get("coupons") is not None and after.get("coupons") is not None and after["coupons"] < before["coupons"]):
+                    log.append(f"main level: STOP gold/coupons dropped on {row['id']}")
+                    return None
+                if r and not r.get("error"):
+                    claimed += 1
+                else:
+                    log.append(f"main level: direct claim {row['id']} -> {rc_c}, {r}")
+            if claimed:
+                log.append(f"main level: {claimed} level chest(s) claimed (direct)")
+            else:
+                log.append("main level: no eligible chest claimed (direct)")
+            return True
     if not ui.to_town(bot):
         return log.append("main level: not in town")
     img = bot.shot()                           # "Jiraiy.Main Level" under a round town icon; OCR

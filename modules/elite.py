@@ -375,7 +375,17 @@ def run(bot):
     import state, datetime as dt, direct
     from bot import SERVER_TZ
     rec = state.latest("SC_CrossServerWar_EliteRecRet", today=True)
+    if (not rec or "applied" not in rec or (time.time() - rec.get("_t", 0) > 600 and not st.get("toasted"))) \
+            and direct.available("__nwEliteRecReq"):
+        tr = time.time()
+        if direct.call("__nwEliteRecReq") is not None:
+            fresh = statehook.wait_for("SC_CrossServerWar_EliteRecRet", tr, timeout=5)
+            if fresh and "applied" in fresh:
+                rec = fresh
     applied = rec.get("applied") if rec and "applied" in rec else None
+    if rec and (rec.get("toasts") or 0) >= 1 and not st.get("toasted"):
+        st["toasted"] = True
+        _save(st)
     ok = state.latest("SC_CrossServerWar_EliteApplyRet", since=rec["_t"] if rec else None, today=True)
     if ok and ok.get("applied"):
         applied = 1                                   # joined since that record
@@ -398,7 +408,35 @@ def run(bot):
                 log.append("joined tomorrow's match (direct)")
                 _save(st)
                 hit = "direct"
-    if st["done"] and (st["joined"] or applied == 1) and st.get("toasted"):
+    # Wave P: try zero-UI __nwEliteToast (hardcoded 10001 Plum Wine, 10K silver ONLY) BEFORE opening UI.
+    if not st.get("toasted") and direct.available("__nwEliteToast") and rec and rec.get("toasts") == 0:
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwEliteToast")
+        if rc == 3:
+            st["toasted"] = True
+            _save(st)
+            log.append("already toasted today (direct)")
+        elif rc == 0:
+            reply = statehook.wait_for("SC_CrossServerWar_EliteToastRet", t, timeout=6)
+            prob = lv100.guard(NAME, before, "elite toast (direct)", silver_max=10_000)
+            if prob:
+                return f"STOP: {prob}"
+            if reply and not reply.get("error"):
+                st["toasted"] = True
+                _save(st)
+                log.append("toasted Plum Wine (10K silver, direct)")
+            elif reply:
+                log.append(f"toast direct refused ({reply.get('error_text') or reply.get('error')})")
+    noon = now.replace(hour=12, minute=0, second=0, microsecond=0).timestamp()
+    ent = state.latest("SC_CrossServerWar_EntrantStatus")
+    fight_due = (not st["done"] and 12 <= now.hour < 22
+                 and (rec is None or rec.get("challenges_left", 0) > 0)
+                 and (ent is None or ent["_t"] < noon or bool(ent.get("today_is_join"))))
+    join_pending = (now.hour, now.minute) >= (5, 30) and not (st["joined"] or applied == 1) \
+        and st.get("no_join_day") != _today()
+    toast_pending = not st.get("toasted") and st.get("toast_missed") != _today()
+    if not fight_due and not join_pending and not toast_pending:
         return "; ".join(log) or f"done today ({st['fights']} challenges)"
     if not ui.open_function(bot, "Elite Match"):
         ui.to_town(bot)

@@ -205,15 +205,97 @@ def _memory(cells):
     return {int(k): v for k, v in s.get("known", {}).items() if cells[int(k)] != WON}
 
 
-def _remember(known, cells, pairs):
+def _load_extra():
     try:
-        with open(STATE) as f:
-            pairs += json.load(f).get("pairs", 0)
+        with open(STATE, encoding="utf-8") as f:
+            return json.load(f)
     except (OSError, ValueError):
-        pass
+        return {}
+
+
+def _remember(known, cells, pairs):
+    prev = _load_extra()
+    pairs += prev.get("pairs", 0)
+    data = {"known": {str(k): v for k, v in sorted(known.items())}, "won": cells.count(WON),
+            "pairs": pairs, "t": time.strftime("%Y-%m-%d %H:%M:%S")}
+    if prev.get("task6_bag_off"):
+        data["task6_bag_off"] = prev["task6_bag_off"]
     with open(STATE, "w", encoding="utf-8") as f:
-        json.dump({"known": {str(k): v for k, v in sorted(known.items())}, "won": cells.count(WON),
-                   "pairs": pairs, "t": time.strftime("%Y-%m-%d %H:%M:%S")}, f, indent=1)
+        json.dump(data, f, indent=1)
+
+
+def _mark_task6_bag_off(day):
+    data = _load_extra()
+    data["task6_bag_off"] = day
+    with open(STATE, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=1)
+
+
+def _bag_fortify_task6(d, log):
+    """Xmas Task 6 (Fortify Equipment x10, Dec 21-23): when all formation gear is capped, fortify a
+    low-level spare bag piece (lv <= 15, tiny silver, 0 gold) via __nwFortifyBag. Marks today off
+    if the server rejects bag-item fortify."""
+    import direct
+    from bot import server_day
+    from modules import fortify
+    day = server_day()
+    if day > "2026-12-23" or _load_extra().get("task6_bag_off") == day:
+        return
+    t6 = next((t for t in d.get("tasks") or [] if t["id"] == 6), None)
+    if not t6 or t6["status"] != 1 or t6["process"] >= FREE_TASKS[6]:
+        return
+    if not (direct.available("__nwFortifyBag") and direct.available("__nwSmithyCD")):
+        return
+    my_lv = (statehook.wallet() or {}).get("level") or 0
+    if not my_lv:
+        return
+    in_team = {h["hero"] for h in (statehook.team() or []) if h.get("in_team")}
+    for hid, h in (statehook.equipment() or {}).items():
+        if in_team and hid not in in_team:
+            continue
+        for eq in h.get("items") or []:
+            if eq.get("kind") == "equipment" and (eq.get("level") or 0) < my_lv:
+                return                               # formation piece still upgradeable: never steal CD
+    bag = statehook.bag() or {}
+    cands = [it for it in bag.values()
+             if it.get("category") == "equipment" and not it.get("temporary")
+             and (it.get("level") or 0) <= 15 and it.get("uid")]
+    if not cands:
+        return
+    cands.sort(key=lambda it: (it.get("level") or 0, it.get("uid")))
+    t_cd = time.time()
+    direct.call("__nwSmithyCD")
+    statehook.wait_for("SC_Account_CharBaseInfoUpdate", t_cd, timeout=3)
+    cd = fortify._cooldown()
+    need = FREE_TASKS[6] - t6["process"]
+    done = 0
+    ci = 0
+    used_name = cands[0].get("name")
+    for _ in range(need + len(cands)):
+        if done >= need or ci >= len(cands):
+            break
+        if cd is not None and cd > fortify.CD_LIMIT:
+            break
+        cand = cands[ci]
+        uid = cand["uid"]
+        before, t0 = lv100.money(), time.time()
+        rc = direct.call("__nwFortifyBag", uid[0], uid[1])
+        if rc == 3:
+            ci += 1                              # this spare piece reached Lv.20 cap; try next
+            continue
+        r = statehook.wait_for("SC_SmithyStrengthenResponse", t0, timeout=6) if rc == 0 else None
+        if lv100.guard(NAME, before, "xmas task 6 bag fortify", silver_max=50_000):
+            raise RuntimeError("money moved unexpectedly on xmas task 6 bag fortify")
+        if rc != 0 or not r or r.get("error"):
+            _mark_task6_bag_off(day)
+            log.append(f"task 6 bag fortify skipped (rc={rc}, r={(r or {}).get('error_text') or r})")
+            break
+        used_name = cand.get("name")
+        done += 1
+        cd = r.get("cooldown")
+        time.sleep(0.25)
+    if done:
+        log.append(f"task 6 bag fortify x{done} ({used_name}, direct)")
 
 
 def _pick(cells, known):
@@ -299,6 +381,8 @@ def run(bot):
             if t["id"] in FREE_TASKS and t["status"] == 0:
                 if _send(6, t["id"], log, f"accept task {t['id']}"):
                     log.append(f"task {t['id']} accepted")
+                    t["status"] = 1
+        _bag_fortify_task6(d, log)
         d = _reload(bot) or d                    # the hearts the finishes gave
         # 3. open hearts while the server gives free opens (the client's own click; gold checked),
         # by the pair rules with every picture seen remembered

@@ -293,20 +293,110 @@ def _promote(bot, since, log):
             return                       # the next tail starts at Lv.1: ten levels of practice first
 
 
+def _noncombat_direct(log):
+    """Zero-UI Claim All + 1x Practice Pill loop + normal Promote via Wave P __nwSixFairy* hooks."""
+    import direct
+    if not all(direct.available(k) for k in ("__nwSixFairyCustoms", "__nwSixFairyClaim", "__nwSixFairyAttr",
+                                             "__nwSixFairyPractice", "__nwSixFairyPromote")):
+        return False
+    tc = time.time()
+    if direct.call("__nwSixFairyCustoms") is not None:
+        info = statehook.wait_for("SC_SixFairyMan_CustomsInitili_Ret", tc, timeout=5)
+        if info and info.get("reward_state") == 0:
+            before, t = lv100.money(), time.time()
+            rc = direct.call("__nwSixFairyClaim")
+            r = statehook.wait_for("SC_SixFairyMan_GetReward_Ret", t, timeout=6) if rc == 0 else None
+            if lv100.guard(NAME, before, "Claim All (direct)"):
+                raise RuntimeError("money moved on Claim All (direct)")
+            got = sum(c for _, item, c in (r or {}).get("awards") or [] if item == PILL)
+            log.append(f"Claim All (direct): {got} Practice Pills" if r and not r.get("error") else f"Claim All refused ({r})")
+    ta = time.time()
+    attr = statehook.wait_for("SC_SixFairyMan_AttributeInitili_Ret", ta, timeout=5) if direct.call("__nwSixFairyAttr") is not None else None
+    if attr is None:
+        log.append("attribute info timed out (direct)")
+        return True
+    pet = attr.get("pet")
+    table = _energy()
+    done = 0
+    for _ in range(400):
+        if lv100.count(PILL) < 1:
+            break
+        row = table.get(str(pet)) if pet else None
+        if row and row.get("lv") == 10:
+            break
+        before, t = lv100.money(), time.time()
+        rc = direct.call("__nwSixFairyPractice")
+        if rc == 5:
+            break                                # Lv.10: promote next
+        if rc != 0:
+            log.append(f"practice direct rc={rc}")
+            break
+        r = statehook.wait_for("SC_SixFairyMan_Practice_Ret", t, timeout=5)
+        time.sleep(0.2)
+        if lv100.guard(NAME, before, "a practice (direct)"):
+            raise RuntimeError("money moved on a practice (direct)")
+        if not r or r.get("error"):
+            log.append(f"Practise refused ({(r or {}).get('error_text') or r})")
+            break
+        pet = r.get("pet") or pet
+        done += 1
+    if done:
+        log.append(f"{done} practices ({lv100.count(PILL)} pills left, direct)")
+    for _ in range(10):
+        ok = _can_promote(pet)
+        if not isinstance(ok, int):
+            if ok:
+                log.append(ok)
+            break
+        before, t, pills = lv100.money(), time.time(), lv100.count(PROMO_PILL)
+        rc = direct.call("__nwSixFairyPromote")
+        if rc != 0:
+            log.append(f"Promote direct rc={rc}")
+            break
+        r = statehook.wait_for("SC_SixFairyMan_Breakthrough_Ret", t, timeout=5)
+        time.sleep(0.2)
+        if lv100.guard(NAME, before, "a Promote (direct)"):
+            raise RuntimeError("money moved on a Promote (direct)")
+        if not r or r.get("error"):
+            log.append(f"Promote refused ({(r or {}).get('error_text') or r})")
+            break
+        log.append(f"Promote {'succeeded' if r.get('success') else 'failed'} (pills {pills} -> {lv100.count(PROMO_PILL)}, direct)")
+        if r.get("success"):
+            break
+    return True
+
+
 def run(bot):
     if lv100.stopped(NAME):
         return "stopped (data/sixpaths_stopped; delete it to resume)"
     st = _state()
     log = []
-    t0 = time.time()
-    if not _open(bot):
-        ui.to_town(bot)
-        return "the Six Paths Arcanum window didn't open"
-    info = statehook.wait_for("SC_SixFairyMan_CustomsInitili_Ret", t0, timeout=5) or \
-        statehook.latest("SC_SixFairyMan_CustomsInitili_Ret")
     try:
-        _claim(bot, info, log)
-        if not st.get("fought") or st.get("walled"):
+        did_direct = _noncombat_direct(log)
+        fight_due = not st.get("fought") or st.get("walled")
+        if did_direct:
+            if fight_due:
+                wall, (ok, why) = progression.ladder_wall(NAME)
+                if not ok:
+                    log.append(f"no fight: {wall} {why}")
+                    st["walled"] = True
+                    st["fought"] = True
+                    st["next"] = time.time() + 3 * 3600
+                    json.dump(st, open(STATE, "w", encoding="utf-8"))
+                    return "; ".join(log) or "nothing to do"
+            else:
+                st["next"] = time.time() + 3 * 3600
+                json.dump(st, open(STATE, "w", encoding="utf-8"))
+                return "; ".join(log) or "nothing to do"
+        t0 = time.time()
+        if not _open(bot):
+            ui.to_town(bot)
+            return "; ".join(log + ["the Six Paths Arcanum window didn't open"])
+        info = statehook.wait_for("SC_SixFairyMan_CustomsInitili_Ret", t0, timeout=5) or \
+            statehook.latest("SC_SixFairyMan_CustomsInitili_Ret")
+        if not did_direct:
+            _claim(bot, info, log)
+        if fight_due:
             wall, (ok, why) = progression.ladder_wall(NAME)
             if ok:
                 _fights(bot, info, log)
@@ -316,12 +406,13 @@ def run(bot):
                 st["walled"] = True          # ready() comes back once power passes the wall today
             st["fought"] = True
             json.dump(st, open(STATE, "w", encoding="utf-8"))
-            if not lv100.title(bot.shot(), TITLE, "arcanum"):
+            if not did_direct and not lv100.title(bot.shot(), TITLE, "arcanum"):
                 ui.to_town(bot)
                 _open(bot)
-        t_panel = time.time()
-        if lv100.count(PILL) > 0 or lv100.count(PROMO_PILL) >= PROMO_COST[0]:
-            _practise(bot, log, t_panel)
+        if not did_direct:
+            t_panel = time.time()
+            if lv100.count(PILL) > 0 or lv100.count(PROMO_PILL) >= PROMO_COST[0]:
+                _practise(bot, log, t_panel)
     except RuntimeError as e:
         log.append(f"STOP: {e}")
     st["next"] = time.time() + 3 * 3600

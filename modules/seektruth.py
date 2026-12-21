@@ -14,7 +14,6 @@ import time
 
 import lv100
 import statehook
-import ui
 
 NAME = "seektruth"
 EVERY = 6 * 3600
@@ -60,7 +59,7 @@ def ready(bot):
     silver = w.get("silver") or 0
     if lv100.count(FRAG) <= 0 and (st.get("silver_done") or silver <= SILVER_FLOOR + SILVER_PER_PRESS):
         return False
-    return direct.available("__nwOpenSpecialJade")
+    return direct.available("__nwJadeLoad") and direct.available("__nwJadeLevelUp")
 
 
 def _try_activate(log):
@@ -78,7 +77,7 @@ def run(bot):
     import direct
     if lv100.stopped(NAME):
         return "stopped (data/seektruth_stopped; delete it to resume)"
-    if not (direct.available("__nwOpenSpecialJade") and direct.available("__nwJadeLevelUp")):
+    if not (direct.available("__nwJadeLoad") and direct.available("__nwJadeLevelUp")):
         return "Seek Truth senders not in this game load"
     st = _state()
     bp0 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
@@ -89,15 +88,9 @@ def run(bot):
     cur_exp = st.get("cur_exp")
     cur_use = st.get("cur_use_count", 0)
     try:
-        ui.to_town(bot)
         t_open = time.time()
-        direct.call("__nwOpenSpecialJade", None, None)
-        time.sleep(2.5)
-        info = statehook.wait_for("Jade_SC_Load_User_Ret", t_open, timeout=4)
-        if not info and direct.available("__nwJadeLoad"):
-            t_open = time.time()
-            direct.call("__nwJadeLoad")
-            info = statehook.wait_for("Jade_SC_Load_User_Ret", t_open, timeout=5)
+        direct.call("__nwJadeLoad")
+        info = statehook.wait_for("Jade_SC_Load_User_Ret", t_open, timeout=5)
         if info:
             cur_exp = info.get("cur_exp")
             cur_level = info.get("cur_level")
@@ -181,7 +174,6 @@ def run(bot):
     finally:
         st.update(cur_level=cur_level, cur_exp=cur_exp, cur_use_count=cur_use)
         _save(st)
-        ui.to_town(bot)
     bp1 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
     parts = [f"{frags_used} frags + {silver_used} silver ({lv100.count(FRAG)} frags left, today {cur_use}/{MAX_SILVER_DAILY}, lv={cur_level} exp={cur_exp})"]
     if bp0 and bp1 and bp1 != bp0:

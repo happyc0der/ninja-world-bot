@@ -205,24 +205,19 @@ def run(bot):
     _gpu_high_checks = _gpu_high_checks + 1 if (gpu_mb >= GPU_HIGH_MB or tot_mb >= TOTAL_HIGH_MB) else 0
     _dead_cpu_checks = _dead_cpu_checks + 1 if s["cpu_pct"] < DEAD_CPU else 0
     why = None
-    full_restart = False
     if gpu_mb >= GPU_OOM_MB or gdi >= GDI_OOM:
         why = f"OOM guard (gpu {gpu_mb} MB, gdi {gdi})"
-        full_restart = True
     elif _dead_cpu_checks >= 2:
         why = f"frozen Flash ({s['cpu_pct']}% CPU x{_dead_cpu_checks})"
-        full_restart = True
     elif s["cpu_pct"] < DEAD_CPU:
         import statehook as _sh
         silent = _tap_silent_s()
         if not _sh.live() or (silent is not None and silent > 90):
             why = f"frozen Flash ({s['cpu_pct']}% CPU, tap silent {silent and int(silent)}s)"
-            full_restart = True
     if why:
         pass
     elif _gpu_high_checks >= 2:
         why = f"sustained client bloat (gpu {gpu_mb} MB, total {tot_mb} MB)"
-        full_restart = True
     elif s["private_mb"] >= o.get("reload_mb", RELOAD_MB):
         if _try_gc(o.get("reload_mb", RELOAD_MB)):
             after_gc = perf.client_snapshot(1) or {}
@@ -260,7 +255,6 @@ FRESHEN_GAP = 45 * 60
 
 def freshen(bot):
     """Before Yggdrasil idle: recycle full client when GPU/total/GDI/uptime grows, else GC."""
-    global _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload
     snap = perf.client_snapshot(1)
     if not snap or not snap.get("flash_pid"):
         return None
@@ -271,7 +265,6 @@ def freshen(bot):
     if (gpu_mb >= GPU_HIGH_MB or tot_mb >= TOTAL_HIGH_MB or gdi >= GDI_OOM) and time.time() - _last_reload >= 300:
         why = f"urgent gpu {gpu_mb} MB, total {tot_mb} MB, gdi {gdi}"
         ok, took = restart_full_client(bot, why)
-        _dead_cpu_checks = 0
         after = perf.client_snapshot(2) or {}
         log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
              f"client freshened before idle: {why}", after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
@@ -282,7 +275,6 @@ def freshen(bot):
     if gpu_mb >= GPU_FRESHEN_MB or tot_mb >= TOTAL_FRESHEN_MB or snap["gpu_uptime_h"] >= GPU_MAX_AGE_H or gdi >= GDI_FRESHEN:
         why = f"gpu {gpu_mb} MB, total {tot_mb} MB, up {snap['gpu_uptime_h']}h, gdi {gdi}"
         ok, took = restart_full_client(bot, why)
-        _dead_cpu_checks = 0
         after = perf.client_snapshot(2) or {}
         log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
              f"client freshened before idle: {why}", after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
@@ -297,7 +289,6 @@ def freshen(bot):
         return f"freshened via GC (no reload): Flash {mb} -> {after_gc.get('flash_private_mb')} MB"
     t = time.time()
     ok, _took = restart_full_client(bot, f"freshen before idle: {mb} MB")
-    _dead_cpu_checks = 0
     after = perf.client_snapshot(2) or {}
     log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
          f"freshened before idle: {mb} MB", after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])

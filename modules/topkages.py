@@ -272,11 +272,47 @@ def ready(bot):
 
 
 def run(bot):
+    import direct, lv100
+    log = []
+    if direct.available("__nwSevenKingInfo") and direct.available("__nwSevenKingRespect"):
+        t = time.time()
+        rc_i = direct.call("__nwSevenKingInfo")
+        d = statehook.wait_for("SC_Enter_SevenKing", t, timeout=5) if rc_i is not None else None
+        if d and "flags" in d and d["flags"]:
+            s0 = d["souls"][1] if len(d.get("souls") or []) > 1 else 0
+            if d["flags"][0] == 0:
+                before = lv100.money()
+                tp = time.time()
+                rc = direct.call("__nwSevenKingRespect", 0)
+                r = statehook.wait_for("SC_SevenKing_RespectRet", tp, timeout=6) if rc == 0 else None
+                prob = lv100.guard(NAME, before, "topkages practice (direct)")
+                if prob:
+                    return f"STOP: {prob}"
+                if r and not r.get("error"):
+                    log.append(f"practice (direct): Kazekage's Soul {s0} -> {s0 + r.get('gained', 0)}")
+                    ti2 = time.time()
+                    if direct.call("__nwSevenKingInfo") is not None:
+                        d = statehook.wait_for("SC_Enter_SevenKing", ti2, timeout=4) or d
+                elif rc == 3:
+                    log.append(f"no free practice (done today; Kazekage's Soul {s0})")
+                else:
+                    log.append(f"practice direct failed (rc={rc}, r={r})")
+            else:
+                log.append(f"no free practice (done today; Kazekage's Soul {s0})")
+            stage = d.get("progress")
+            info = progression.table("kages").get(str(stage), {}) if stage else {}
+            fight_ok = (bool(info) and info.get("level", 0) <= (progression.level() or 0)
+                        and bool(progression.can_try("kages", stage)[0]))
+            if not fight_ok:
+                if info and info.get("level", 0) <= (progression.level() or 0):
+                    log.append(f"challenge {info.get('name') or stage}: {progression.can_try('kages', stage)[1]}")
+                return "; ".join(log)
     t = time.time()
     if not _open(bot):
         ui.to_town(bot)
-        return "Top Kages didn't open"
-    log = [_practice(bot, t)]
+        return "; ".join(log + ["Top Kages didn't open"])
+    if not log:
+        log.append(_practice(bot, t))
     _challenge(bot, log, t)
     ui.to_town(bot)
     return "; ".join(log)

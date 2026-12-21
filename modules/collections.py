@@ -14,7 +14,6 @@ import time
 
 import lv100
 import statehook
-import ui
 
 NAME = "collections"
 EVERY = 6 * 3600
@@ -56,7 +55,7 @@ def ready(bot):
     if not has_work:
         st = _state()
         has_work = (st.get("chapter_count") or 0) > 0 or not st.get("checked_today")
-    return has_work and direct.available("__nwOpenIllustrated")
+    return has_work and direct.available("__nwCollLoad") and direct.available("__nwCollUpgrade")
 
 
 def _load(timeout=5):
@@ -70,7 +69,7 @@ def run(bot):
     import direct
     if lv100.stopped(NAME):
         return "stopped (data/collections_stopped; delete it to resume)"
-    if not (direct.available("__nwOpenIllustrated") and direct.available("__nwCollUpgrade")):
+    if not (direct.available("__nwCollLoad") and direct.available("__nwCollUpgrade")):
         return "Collections senders not in this game load"
     st = _state()
     bp0 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
@@ -79,13 +78,7 @@ def run(bot):
     cur_count = st.get("chapter_count", 0)
     cur_exp = st.get("exp", 0)
     try:
-        ui.to_town(bot)
-        t_open = time.time()
-        direct.call("__nwOpenIllustrated", None, None)
-        time.sleep(2.5)
-        info = statehook.wait_for("SC_Illustrated_LoadInfoRet", t_open, timeout=4)
-        if not info and direct.available("__nwCollLoad"):
-            info = _load(5)
+        info = _load(5)
         if not info or info.get("error"):
             return f"Collections load failed ({info})"
         st["checked_today"] = True
@@ -127,7 +120,6 @@ def run(bot):
     finally:
         st.update(chapter_count=cur_count, exp=cur_exp)
         _save(st)
-        ui.to_town(bot)
     bp1 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
     parts = [f"spent {spent} frags ({cur_count} left, exp={cur_exp})"]
     if bp0 and bp1 and bp1 != bp0:

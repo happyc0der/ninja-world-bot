@@ -23,7 +23,7 @@ PER_RUN = 10
 
 def ready(bot):
     import direct
-    if lv100.stopped(NAME) or not direct.available("__nwOpenShop"):
+    if lv100.stopped(NAME) or not direct.available("__nwShopBuy"):
         return False
     can_convert = time.strftime("%m") == "12" and CONVERT_NOV[3] <= lv100.count(CONVERT_NOV[1]) < PRICE
     return any(lv100.count(c) >= PRICE for _r, c in ROWS) or can_convert
@@ -39,13 +39,10 @@ def _stop(msg):
 
 def run(bot):
     import direct
-    import ui
     if lv100.stopped(NAME):
         return "stopped (data/warlordshop_stopped; delete it to resume)"
-    ui.to_town(bot)
-    if direct.call("__nwOpenShop", None, None) is None:
-        return "the shop opener isn't in this game load"
-    time.sleep(3)
+    if not direct.available("__nwShopBuy"):
+        return "the shop's buy sender isn't live"
     bought, converted, why = 0, 0, ""
     if time.strftime("%m") == "12" and CONVERT_NOV[3] <= lv100.count(CONVERT_NOV[1]) < PRICE:
         crow, cfrom, cto, ccost, cgain = CONVERT_NOV
@@ -68,13 +65,11 @@ def run(bot):
                     break
             after = lv100.money()
             if any(a is not None and b is not None and a < b for a, b in zip(after[:2], money[:2])):
-                ui.to_town(bot)
                 return _stop(f"gold/coupons {money[:2]} -> {after[:2]} on a Nov->Dec convert")
             if not r and h2 == have:
                 why = f"row {crow}: no reply ({rc})"
                 break
             if (have - h2, g2 - got0) != (ccost, cgain):
-                ui.to_town(bot)
                 return _stop(f"row {crow}: Nov {have} -> {h2}, Dec {got0} -> {g2} on one convert")
             converted += 1
     for ROW, CURRENCY in ROWS:
@@ -97,16 +92,13 @@ def run(bot):
                     break
             after = lv100.money()
             if any(a is not None and b is not None and a < b for a, b in zip(after[:2], money[:2])):
-                ui.to_town(bot)
                 return _stop(f"gold/coupons {money[:2]} -> {after[:2]} on a Warlord shop buy")
             if not r and h2 == have:
                 why = f"row {ROW}: no reply ({rc})"
                 break
             if (have - h2, p2 - pills) != (PRICE, PILLS):
-                ui.to_town(bot)
                 return _stop(f"row {ROW}: collections {have} -> {h2}, pills {pills} -> {p2} on one buy")
             bought += 1
-    ui.to_town(bot)
     conv = f"converted {converted} x (2 Nov -> 1 Dec); " if converted else ""
     return (f"{conv}{bought} x Super Potency Pill x10 for {bought * PRICE} collections "
             f"(Sept {lv100.count(ROWS[0][1])}, Nov {lv100.count(ROWS[1][1])}, Dec {lv100.count(ROWS[2][1])} left)") + (f"; {why}" if why else "")

@@ -375,18 +375,22 @@ def practice(bot, log, limit=8):
 
 
 def server_counts():
-    """(resets today, orbs on the ring?) from the server, or None without today's InitRet."""
+    """(resets today, orbs on the ring?) from the server, or None without today's InitRet/CollectRecordRet."""
     import state
     import statehook
-    init = state.latest("SC_NijiaMystic_InitRet", since=statehook.day_start())
-    if not init or "resets_today" not in init:
+    since = statehook.day_start()
+    init = state.latest("SC_NijiaMystic_InitRet", since=since)
+    rec = state.latest("SC_NijiaMystic_CollectRecordRet", since=since)
+    base = max([x for x in (init, rec) if x and "resets_today" in x],
+               key=lambda x: x.get("_t", 0), default=None)
+    if not base:
         return None
-    resets = init["resets_today"] + sum(
-        1 for _t, _n, d, _p in statehook.messages(init["_t"], {"SC_NijiaMystic_CollectResetRet"}) or []
+    resets = base["resets_today"] + sum(
+        1 for _t, _n, d, _p in statehook.messages(base["_t"], {"SC_NijiaMystic_CollectResetRet"}) or []
         if d and not d.get("error"))
-    orbs = any(init["orbs"])
-    harvest = state.latest("SC_NijiaMystic_CollectRet", since=init["_t"])
-    reset = state.latest("SC_NijiaMystic_CollectResetRet", since=init["_t"])
+    orbs = any(base.get("orbs") or [])
+    harvest = state.latest("SC_NijiaMystic_CollectRet", since=base["_t"])
+    reset = state.latest("SC_NijiaMystic_CollectResetRet", since=base["_t"])
     if harvest and not harvest.get("error") and (not reset or harvest["_t"] > reset["_t"]):
         orbs = False
     elif reset and not reset.get("error"):
@@ -434,10 +438,10 @@ def _affordable_upgrade(spirits, ids, capped_keys=()):
         if k in capped:
             continue
         cur_id = ids[k]
-        if not cur_id or cur_id < 1_000_001 or cur_id > 8_999_999:
+        if not cur_id or cur_id < 1_000_000 or cur_id > 8_999_999:
             continue
         lv = cur_id % 100
-        if not (1 <= lv < 20):
+        if not (0 <= lv < 20):
             continue
         cost = COST_BY_LV.get(lv)
         if not cost:
@@ -535,6 +539,10 @@ def _gather_direct(st, log):
     """Zero-UI Gather Spirits harvest & free-reset loop via __nwMysticCollect / __nwMysticReset."""
     import direct, statehook
     finished = False
+    if server_counts() is None and direct.available("__nwMysticRecord"):
+        tr = time.time()
+        if direct.call("__nwMysticRecord") == 0:
+            statehook.wait_for("SC_NijiaMystic_CollectRecordRet", tr, timeout=5)
     for _ in range(2 * FREE_RESETS + 3):
         srv = server_counts()
         if srv is not None and srv[1]:

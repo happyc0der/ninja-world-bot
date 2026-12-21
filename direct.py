@@ -38,6 +38,7 @@ ALLOWED = {
     "__nwSetFps": (lambda f: isinstance(f, int) and not isinstance(f, bool) and 4 <= f <= 30,),
     "__nwSetQuality": (lambda q: q in ("low", "medium"),),
     # Main Ninja Level free normal rewards (GIFTS_NORMAL = 1 only; NEVER GIFTS_TOPUP = 2)
+    "__nwLeadGiftInfo": (),
     "__nwLeadGiftClaim": (lambda i: isinstance(i, int) and 11000000 <= i <= 42000000, lambda t: t == 1),
     # Summoned Beast Gold Soul Refine (channeling.py strictly caps batch to main-bag 14100021 pills)
     "__nwPetTrainSoul": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 50,),
@@ -50,10 +51,28 @@ ALLOWED = {
     "__nwDailyInfo": (),
     "__nwDailyReward": (),
     "__nwDailyRefresh": (),
-    # Wave N: Occult Techniques / Gather Spirits zero-UI harvest, free reset (FlushTimes < 3), upgrade
+    # Wave N+P: Occult Techniques / Gather Spirits zero-UI harvest, record, free reset, upgrade
     "__nwMysticCollect": (),
     "__nwMysticReset": (),
-    "__nwMysticUpgrade": (lambda m: isinstance(m, int) and not isinstance(m, bool) and 1000001 <= m <= 8999999,),
+    "__nwMysticRecord": (),
+    "__nwMysticUpgrade": (lambda m: isinstance(m, int) and not isinstance(m, bool) and 1000000 <= m <= 8999999,),
+    # Wave P: Xmas Task 6 bag-only low-level silver fortify (empty options = 0 gold; AS3 checks in bag & lv < 20)
+    "__nwFortifyBag": (_u32, _u32),
+    # Wave P: Elite Match zero-UI record refresh & hardcoded 10001 Plum Wine (10K silver ONLY)
+    "__nwEliteRecReq": (),
+    "__nwEliteToast": (),
+    # Wave P: Six Paths Arcanum non-combat (info, claim all, 1x pill practice, normal promote)
+    "__nwSixFairyAttr": (),
+    "__nwSixFairyCustoms": (),
+    "__nwSixFairyClaim": (),
+    "__nwSixFairyPractice": (),
+    "__nwSixFairyPromote": (),
+    # Wave P: Samsara Land non-combat (free wheel spin, Samsara Stone upgrade)
+    "__nwRebirthSpin": (),
+    "__nwRebirthUpgrade": (),
+    # Wave P: Top Kages zero-UI info refresh & free daily Practice (count=1 hardcoded in AS3)
+    "__nwSevenKingInfo": (),
+    "__nwSevenKingRespect": (lambda k: isinstance(k, int) and not isinstance(k, bool) and 0 <= k <= 9,),
     # Wave N: Forbidden Jutsu Lab zero-UI info, materials, silver basic research, jade research
     "__nwLabInfo": (),
     "__nwLabMaterials": (),

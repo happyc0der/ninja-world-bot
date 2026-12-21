@@ -310,14 +310,87 @@ def _upgrade(bot, st, log):
     st["upgrade_check"] = True
 
 
+def _spin_direct(log):
+    import direct
+    if not direct.available("__nwRebirthSpin"):
+        return None
+    before, t = lv100.money(), time.time()
+    rc = direct.call("__nwRebirthSpin")
+    if rc == 3:
+        log.append("Wheel of Fate (direct) skipped (no turns or data not loaded)")
+        return None
+    if rc != 0:
+        log.append(f"Wheel of Fate (direct) rc={rc}")
+        return False
+    r = statehook.wait_for("SC_RebirthRealm_turntable_Ret", t, timeout=8)
+    problem = lv100.guard(NAME, before, "the Wheel of Fate (direct)")
+    if problem:
+        log.append("STOP: " + problem)
+        return False
+    ok = bool(r and not r.get("error"))
+    log.append(f"Wheel of Fate (direct): {r}" if ok else f"Wheel of Fate refused ({r})")
+    return ok
+
+
+def _upgrade_direct(st, log):
+    import direct
+    if not direct.available("__nwRebirthUpgrade"):
+        return False
+    ups = 0
+    for _ in range(10):
+        realm = statehook.latest("SC_RebirthRealm") or {}
+        upg = statehook.latest("SC_RebirthRealm_Upgrade_Ret") or {}
+        six = upg.get("six_samsara") if upg.get("_t", 0) >= realm.get("_t", 0) and upg.get("six_samsara") else realm.get("six_samsara")
+        need = STAGE_COST(six % 100) if six else (st.get("next_cost") or 100)
+        have = lv100.count(STONE)
+        st["next_cost"] = need
+        if have < need:
+            log.append(f"Rinne Six Paths: {have} Samsara Stones, next star needs {need}")
+            break
+        before, t = lv100.money(), time.time()
+        rc = direct.call("__nwRebirthUpgrade")
+        if rc == 4 and ups == 0:
+            log.append("Rinne Six Paths (direct) data not loaded: falling back to UI")
+            return False
+        if rc != 0:
+            log.append(f"Rinne Six Paths (direct) rc={rc}")
+            break
+        r = statehook.wait_for("SC_RebirthRealm_Upgrade_Ret", t, timeout=6)
+        problem = lv100.guard(NAME, before, "a Rinne Six Paths upgrade (direct)")
+        if problem:
+            log.append("STOP: " + problem)
+            break
+        if not r or r.get("error"):
+            st["next_cost"] = max(st.get("next_cost") or 0, have + 1)
+            log.append(f"Rinne Six Paths: upgrade refused ({r}) with {have} stones: waiting for more")
+            break
+        ups += 1
+        time.sleep(0.3)
+    if ups:
+        log.append(f"Rinne Six Paths: {ups} stars (direct)")
+    st["upgrade_check"] = True
+    return True
+
+
 def run(bot):
+    import direct
     if lv100.stopped(NAME):
         return "stopped (data/samsara_stopped; delete it to resume)"
     st = _state()
     if st.get("done") and st.get("walled") and not st.get("diff"):
         st["done"] = st["walled"] = False    # skipped by the old 3-day wall today (before 12-17): fight now
-    bp = progression.power(bot)
     log = []
+    if st.get("done") and direct.available("__nwRebirthSpin") and direct.available("__nwRebirthUpgrade"):
+        if _spin_due(st):
+            res = _spin_direct(log)
+            if res is not None:
+                st["spin_tries"] = st.get("spin_tries", 0) + 1
+            if res:
+                st["spun"] = True
+        if _upgrade_direct(st, log):
+            _save(st)
+            return "; ".join(log) or "nothing to do"
+    bp = progression.power(bot)
     if not _open(bot):
         ui.to_town(bot)
         st["next"] = time.time() + 3600
@@ -348,18 +421,27 @@ def run(bot):
                     _record(diff, _stage(st, diff), bp)
         if cleared or (st.get("cleared") or 0) >= 10000 + diff * 100 + 10:
             st["done"] = True
-            ui.to_town(bot)
-            if _open(bot) and _realm(bot):
-                st["spin_tries"] = st.get("spin_tries", 0) + 1
-                if _spin(bot, log):
+            if direct.available("__nwRebirthSpin"):
+                res = _spin_direct(log)
+                if res is not None:
+                    st["spin_tries"] = st.get("spin_tries", 0) + 1
+                if res:
                     st["spun"] = True
+            else:
+                ui.to_town(bot)
+                if _open(bot) and _realm(bot):
+                    st["spin_tries"] = st.get("spin_tries", 0) + 1
+                    if _spin(bot, log):
+                        st["spun"] = True
         elif st.get("refused") or st.get("lost"):
             st["done"] = True                                 # refused, or today's wall: tomorrow
         else:
             st["next"] = time.time() + 3 * 3600
-        ui.to_town(bot)
-        if not lv100.stopped(NAME) and _open(bot) and _realm(bot):
-            _upgrade(bot, st, log)
+        if not lv100.stopped(NAME):
+            if not _upgrade_direct(st, log):
+                ui.to_town(bot)
+                if _open(bot) and _realm(bot):
+                    _upgrade(bot, st, log)
     else:
         if _realm(bot):
             if _spin_due(st):

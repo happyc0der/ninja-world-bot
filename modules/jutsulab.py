@@ -257,10 +257,10 @@ def _research(bot, customs, log):
     if done:
         log.append(f"{done} Basic Research ({done * SILVER_PRICE:,} silver)")
     if cur >= LINES[0][2] and _state().get("jade_off") != _state().get("day"):
-        _jade_research(bot, log, customs=customs)
+        _jade_research(bot, log)
 
 
-def _jade_research(bot, log, customs=None):
+def _jade_research(bot, log):
     import safety
     x = BARS_X[0]
     bx = x + BASIC_DY[0]
@@ -374,7 +374,9 @@ def _research_direct(customs, info, log):
         log.append(f"{done} Basic Research ({done * SILVER_PRICE:,} silver, direct)")
     if cur >= LINES[0][2] and _state().get("jade_off") != _state().get("day"):
         slot_jades = (BLOOD_JADE, 14107072, 14107074)
-        used_j = sage_used = 0
+        jade_names = {BLOOD_JADE: "Blood", 14107072: "Soul", 14107074: "Spirit"}
+        jade_used = {j: 0 for j in slot_jades}
+        sage_used = 0
         probed = False
         for _ in range(JADE_PRESSES):
             blood, sage = lv100.count(BLOOD_JADE), lv100.count(SAGE_JADE)
@@ -415,10 +417,14 @@ def _research_direct(customs, info, log):
             if slot < len(souls) and r.get("soul"):
                 souls[slot]["soul"] = r["soul"]
             probed = True
-            used_j += batch
+            jade_used[sj_id] += have_sj - c_sj
             sage_used += sage - c_sage
-        if used_j:
-            log.append(f"jade research (direct): {used_j - sage_used} Blood, {sage_used} Sage "
+        total_j = sum(jade_used.values()) + sage_used
+        if total_j:
+            parts = [f"{n} {jade_names[j]}" for j, n in jade_used.items() if n]
+            if sage_used or not parts:
+                parts.append(f"{sage_used} Sage")
+            log.append(f"jade research (direct): {', '.join(parts)} "
                        f"({lv100.count(BLOOD_JADE)} / {lv100.count(SAGE_JADE)} left)")
 
 

@@ -128,6 +128,7 @@ SENDERS = {   # processor class -> [(callback name, its method)]
     # Fortify (docs/speed-fortify.md): the read-only cooldown query the window sends when it opens,
     # and nwFortify (added below), the free press only.
     "TProcessorSmithy": [("__nwSmithyCD", "PerformPacket_CS_StrengthenColdTime"), ("__nwFortify", "nwFortify"),
+                         ("__nwFortifyBag", "nwFortifyBag"),
                          # Make Equip (docs/makeequip.md): nwMakeEquip / nwInherit (added below)
                          ("__nwMakeEquip", "nwMakeEquip"), ("__nwInherit", "nwInherit"),
                          ("__nwPunchHole", "PerformPacket_CS_Punch"),
@@ -202,7 +203,8 @@ SENDERS = {   # processor class -> [(callback name, its method)]
                               ("__nwCollUpgrade", "nwCollUpgrade"),
                               ("__nwCollExchange", "nwCollExchange")],
     # Main Ninja Level free normal rewards (GIFTS_NORMAL = 1 only in direct.ALLOWED)
-    "TProcessorLeadLevelGifts": [("__nwLeadGiftClaim", "PerformPacket_CS_LeadLevelGifts_Reward")],
+    "TProcessorLeadLevelGifts": [("__nwLeadGiftClaim", "PerformPacket_CS_LeadLevelGifts_Reward"),
+                                 ("__nwLeadGiftInfo", "PerformPacket_CS_LeadLevelGifts_Info")],
     # Summoned Beast Gold Soul Refine (item 14100021 pills only; channeling.py caps batch to bag pills)
     # Wave N: silver boost (type=1 hardcoded) & scroll boost (type=2, checks bag 14100017 >= times)
     "TProcessorPet": [("__nwPetTrainSoul", "nwPetTrainSoul"),
@@ -215,10 +217,11 @@ SENDERS = {   # processor class -> [(callback name, its method)]
                              ("__nwDailyInfo", "nwDailyInfo"),
                              ("__nwDailyReward", "nwDailyReward"),
                              ("__nwDailyRefresh", "nwDailyRefresh")],
-    # Wave N: Occult Techniques / Gather Spirits zero-UI harvest, free reset (FlushTimes < 3), upgrade
+    # Wave N+P: Occult Techniques / Gather Spirits zero-UI harvest, record, free reset, upgrade
     "TProcessorNijiaMystic": [("__nwMysticCollect", "nwMysticCollect"),
                               ("__nwMysticReset", "nwMysticReset"),
-                              ("__nwMysticUpgrade", "nwMysticUpgrade")],
+                              ("__nwMysticUpgrade", "nwMysticUpgrade"),
+                              ("__nwMysticRecord", "nwMysticRecord")],
     # Wave N: Forbidden Jutsu Lab zero-UI info, materials, silver basic research, jade research
     "TProcessorWindowBloodSoulPurgatoryMain": [("__nwLabInfo", "nwLabInfo"),
                                                ("__nwLabMaterials", "nwLabMaterials"),
@@ -317,8 +320,22 @@ SENDERS = {   # processor class -> [(callback name, its method)]
                                      ("__nwEightGatesOpen", "nwEightGatesOpen")],
     # Wave L: Accessories enhance (mode=2 gem/spar hardcoded in AS3)
     "TProcessorWindowAccessoryMain": [("__nwAccessoryEnhance", "nwAccessoryEnhance")],
-    # Wave L: Elite Match 1-click free registration
-    "TProcessorCrossServerWar": [("__nwEliteApply", "nwEliteApply")],
+    # Wave L+P: Elite Match 1-click free registration, record refresh, & hardcoded 10K silver Plum Wine toast
+    "TProcessorCrossServerWar": [("__nwEliteApply", "nwEliteApply"),
+                                 ("__nwEliteRecReq", "PacketPerform_CS_EliteRecReq"),
+                                 ("__nwEliteToast", "nwEliteToast")],
+    # Wave P: Six Paths Arcanum non-combat (info, claim all, 1x pill practice, normal promote)
+    "TProcessorWindowSixFairyMain": [("__nwSixFairyAttr", "AttributeInitiliRequest"),
+                                     ("__nwSixFairyCustoms", "CustomsInitiliRequest"),
+                                     ("__nwSixFairyClaim", "GetAwardFunF"),
+                                     ("__nwSixFairyPractice", "nwSixFairyPractice"),
+                                     ("__nwSixFairyPromote", "nwSixFairyBreakthrough")],
+    # Wave P: Samsara Land non-combat (Wheel of Fate free spin, Rinne Six Paths stone upgrade)
+    "TProcessorWindowRebirthRealmAllManager": [("__nwRebirthSpin", "nwRebirthSpin"),
+                                               ("__nwRebirthUpgrade", "nwRebirthUpgrade")],
+    # Wave P: Top Kages zero-UI info refresh & free daily Practice (count=1 hardcoded, RespectInfo[k+1]==0)
+    "TProcessorSevenKing": [("__nwSevenKingInfo", "PacketPerform_CS_Enter_SevenKing"),
+                            ("__nwSevenKingRespect", "nwSevenKingRespect")],
     # Tournament Ninja Badge shop and Jinchuriki Battle Mall (docs/shops-plan.md): added below
     "TProcessorTopTeam": [("__nwTopTeamBuy", "nwTopTeamBuy"), ("__nwTopTeamPoints", "nwTopTeamPoints")],
     "TProcessorSummonBattle": [("__nwSummonBuy", "nwSummonBuy")],
@@ -401,8 +418,6 @@ def _add_nw_fortify(abc):
                      "FIsResourcesLoadCompleted")
     code, _lab = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlocal_0",), ("getlocal_1",), ("setproperty", hi),
         ("getlocal_0",), ("getlocal_2",), ("setproperty", lo),
         ("getlocal_0",), ("callproperty", traits["CheckEquipOnFieldHero"], 0), ("iftrue", "@fielded"),
@@ -510,8 +525,6 @@ def _add_nw_swpn_enhance(abc):
                      "FIsResourcesLoadCompleted")
     code, _lab = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlocal_0",), ("getlocal_1",), ("getlocal_2",), ("pushbyte", 0), ("convert_u",),
         ("callpropvoid", traits["PerformPacket_CS_TalismanUpgradeRequest"], 3),
         ("pushbyte", 0), ("returnvalue",),
@@ -559,8 +572,7 @@ def _add_nw_bag(abc):
                     ("dup",), ("setlocal", 4), ("iftrue", "@found")]
         return out + [("pushbyte", 1), ("returnvalue",), ("@found",)]
 
-    head = [("getlocal_0",), ("pushscope",),
-            ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",), ("@loaded",)]
+    head = [("getlocal_0",), ("pushscope",)]
     sell, _l = abcfile.assemble(head + lookup(["Treasures", "Accessories", "Materials", "Appliances",
                                                "Equipments", "Gems"]) + [
         ("getlocal_0",), ("pushnull",), ("getlocal", 4), ("getlocal_3",),
@@ -596,8 +608,7 @@ def _add_nw_smithy(abc):
     traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
     loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
                      "FIsResourcesLoadCompleted")
-    head = [("getlocal_0",), ("pushscope",),
-            ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",), ("@loaded",)]
+    head = [("getlocal_0",), ("pushscope",)]
     make, _l = abcfile.assemble(head + [
         ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
         ("getproperty", m("getproperty", "PACKETID_CS_Equip_Make")),
@@ -806,8 +817,6 @@ def _add_nw_enchant(abc):
                      "FIsResourcesLoadCompleted")
     code, _lab = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlocal_0",), ("getlocal_1",), ("setproperty", hi),
         ("getlocal_0",), ("getlocal_2",), ("setproperty", lo),
         ("getlocal_0",), ("callproperty", traits["CheckEquipOnFieldHero"], 0), ("iftrue", "@fielded"),
@@ -918,9 +927,7 @@ def _add_nw_recruit(abc):
                 if abc.mn(it["name"]).endswith("::TProcessorWindowRecruitLevelGifts"))
     reward = next(t["name"] for t in abc.instances[gcls]["traits"]
                   if t["kb"] & 0x0F == 1 and abc.short(t["name"]) == "PerformPacket_CS_WarOrder_Reward")
-    guard = [("getlocal_0",), ("pushscope",),
-             ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-             ("@loaded",)]
+    guard = [("getlocal_0",), ("pushscope",)]
     done = [("pushbyte", 0), ("returnvalue",)]
     i, u = abc.qname("", "int"), abc.qname("", "uint")
     bodies = {
@@ -995,11 +1002,6 @@ def _add_nw_awaken(abc):
     view = _op_arg(abc, "TProcessorWindowManCombiningPanel", "ChangePanel", "getproperty", "FProcessorLittleHeChengView")
     code, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlocal_0",), ("getproperty", panel), ("dup",), ("iffalse", "@nopanel"),
-        ("getproperty", view), ("iftrue", "@ok"),
-        ("pushbyte", 4), ("returnvalue",),
-        ("@nopanel",), ("pop",), ("pushbyte", 4), ("returnvalue",),
-        ("@ok",),
         ("getlocal_0",), ("getlocal_1",), ("getlocal_2",), ("getlocal_3",), ("pushstring", abc.string("")),
         ("getlocal_3",), ("getlocal", 4),
         ("callpropvoid", traits["PACKETID_C2S_Awaken_Synthesis_Skill_Info"], 6),
@@ -1301,8 +1303,6 @@ def _add_nw_jade(abc):
                                  ("nwJadeOff", "PacketPerform_C2S_EquipJadeUnmount", [u, u, u, i])):
         code, _l = abcfile.assemble([
             ("getlocal_0",), ("pushscope",),
-            ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-            ("@loaded",),
             ("getlocal_0",), *[("getlocal", k) for k in range(1, len(params) + 1)],
             ("callpropvoid", traits[sender], len(params)),
             ("pushbyte", 0), ("returnvalue",),
@@ -2157,8 +2157,6 @@ def _add_nw_beast_wash(abc):
             if a and n in ("callproperty", "callpropvoid", "coerce")}
     code_w, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlex", mw("getlex", "SNetworkCore")), ("getlex", mw("getlex", "CONST_NETWORK")),
         ("getproperty", mw("getproperty", "PACKETID_CS_WashBeast_Rep")),
         ("callproperty", insw["PacketAcquire"][0], 1), ("coerce", insw["TPacket"][0]),
@@ -2183,8 +2181,6 @@ def _add_nw_beast_wash(abc):
             if a and n in ("callproperty", "callpropvoid", "coerce")}
     code_c, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlocal_3",), ("pushbyte", 1), ("ifle", "@ok"), ("pushbyte", 2), ("returnvalue",),
         ("@ok",),
         ("getlex", mc("getlex", "SNetworkCore")), ("getlex", mc("getlex", "CONST_NETWORK")),
@@ -2285,8 +2281,6 @@ def _add_nw_beast_claim(abc):
            if a and n in ("callproperty", "callpropvoid", "coerce")}
     code, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
         ("getproperty", m("getproperty", "PACKETID_CS_TongLingGet_Rep")),
         ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
@@ -2611,9 +2605,6 @@ def _add_nw_awaken_direct(abc):
 
     code_i, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlocal_0",), ("getproperty", panel), ("iftrue", "@ok"),
-        ("pushbyte", 4), ("returnvalue",),
-        ("@ok",),
         ("getlocal_0",), ("callpropvoid", traits["PACKETID_C2S_Awaken_Get_Idolum_Info"], 0),
         ("pushbyte", 0), ("returnvalue",),
     ])
@@ -2630,9 +2621,6 @@ def _add_nw_awaken_direct(abc):
     )
     ops = [
         ("getlocal_0",), ("pushscope",),
-        ("getlocal_0",), ("getproperty", panel), ("iftrue", "@panel"),
-        ("pushbyte", 4), ("returnvalue",),
-        ("@panel",),
     ]
     for tid in allowed_ids:
         ops += [("getlocal_1",), ("pushint", abc.int_const(tid)), ("ifeq", "@ok")]
@@ -2750,8 +2738,6 @@ def _add_nw_ninja_talent(abc):
 
     code_i, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlocal_0",), ("callpropvoid", traits["PerformPacket_CS_NinjaTalent_Info_Req"], 0),
         ("pushbyte", 0), ("returnvalue",),
     ])
@@ -2763,8 +2749,6 @@ def _add_nw_ninja_talent(abc):
 
     code_u, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlocal_1",), ("pushbyte", 1), ("iflt", "@bad"),
         ("getlocal_1",), ("pushshort", 999), ("ifgt", "@bad"),
         ("getlocal_0",), ("pushint", abc.int_const(14111424)),
@@ -2785,13 +2769,13 @@ def _add_nw_ninja_talent(abc):
 
     code_r, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlocal_2",), ("pushbyte", 1), ("iflt", "@bad"),
         ("getlocal_2",), ("pushbyte", 6), ("ifgt", "@bad"),
         ("getlocal_3",), ("pushbyte", 1), ("iflt", "@bad"),
         ("getlocal_3",), ("pushbyte", 3), ("ifgt", "@bad"),
         ("getlocal_3",), ("pushbyte", 1), ("ifne", "@go"),
+        ("getlex", loaded), ("iftrue", "@loaded_cfg"), ("pushbyte", 4), ("returnvalue",),
+        ("@loaded_cfg",),
         # Read dynamic per-slot stone cost FWindowTalent.ConfigValue[pos - 1][2]
         ("getlocal_0",), ("getproperty", fwin), ("dup",), ("iffalse", "@nostone_pop"),
         ("getproperty", fcfg), ("dup",), ("iffalse", "@nostone_pop"),
@@ -2820,8 +2804,6 @@ def _add_nw_ninja_talent(abc):
 
     code_s, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlocal_2",), ("pushbyte", 0), ("iflt", "@bad"),
         ("getlocal_2",), ("pushbyte", 6), ("ifgt", "@bad"),
         ("getlocal_0",), ("getlocal_1",), ("getlocal_2",),
@@ -4483,10 +4465,10 @@ def _add_nw_mystic_n(abc):
     if abcfile.check_body(abc, abc.body_of[mi_rst]):
         raise ValueError(f"nwMysticReset fails: {abcfile.check_body(abc, abc.body_of[mi_rst])[:3]}")
 
-    # nwMysticUpgrade(mysticId:uint): 1000001..8999999
+    # nwMysticUpgrade(mysticId:uint): 1000000..8999999 (1000000 = activate Fire Lv.0->1)
     code_up, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlocal_1",), ("pushint", abc.int_const(1000001)), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushint", abc.int_const(1000000)), ("iflt", "@bad"),
         ("getlocal_1",), ("pushint", abc.int_const(8999999)), ("ifgt", "@bad"),
         ("getlex", snet), ("getlex", cn),
         ("getproperty", _op_arg(abc, "TProcessorWindowNijiaMystic", "OnUpgradeMystic", "getproperty", "PACKETID_CS_NijiaMystic_UpgradeReq")),
@@ -4652,6 +4634,407 @@ def _add_nw_treasure_n(abc):
         raise ValueError(f"nwTreasureRefresh fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
 
 
+def _add_nw_wave_p(abc):
+    """Wave P: FIsResourcesLoadCompleted / parent UI null-guards across 12 classes +
+    new zero-UI hooks for gatherspirits (__nwMysticRecord), Smithy Xmas Task 6 (__nwFortifyBag),
+    elite (__nwEliteToast hardcoded 10001 Plum Wine 10K silver), sixpaths non-combat
+    (__nwSixFairyPractice, __nwSixFairyBreakthrough + reply guards), samsara non-combat
+    (__nwRebirthSpin, __nwRebirthUpgrade + reply guards), and topkages (__nwSevenKingRespect)."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet",
+                     "getlex", "FIsResourcesLoadCompleted")
+
+    def find_body(cls, mname, kind=1):
+        c = next(it for it in abc.instances if abc.mn(it["name"]).endswith("::" + cls))
+        tr = next(t for t in c["traits"] if (t["kb"] & 0x0F) == kind and abc.short(t["name"]) == mname)
+        return abc.body_of[tr["data"][1]]
+
+    def guard_ret(cls, mname, at, cond_ops=None, kind=1):
+        b = find_body(cls, mname, kind=kind)
+        if cond_ops is None:
+            cond_ops = [("getlex", loaded)]
+        g, _l = abcfile.assemble(cond_ops + [("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+        abcfile.insert_code(b, at, g)
+        b["max_stack"] = max(b["max_stack"], 3)
+        errs = abcfile.check_body(abc, b)
+        if errs:
+            raise ValueError(f"{cls}.{mname}@{at} guard failed: {errs[:3]}")
+
+    def guard_skip(cls, mname, start, end, cond_ops=None, kind=1):
+        b = find_body(cls, mname, kind=kind)
+        if cond_ops is None:
+            cond_ops = [("getlex", loaded)]
+        cond_b, _l = abcfile.assemble(cond_ops)
+        new_b = cond_b + abcfile.encode(abcfile.OPCODE["iftrue"], [4]) + abcfile.encode(abcfile.OPCODE["jump"], [end - start])
+        abcfile.insert_code(b, start, new_b)
+        b["max_stack"] = max(b["max_stack"], 3)
+        errs = abcfile.check_body(abc, b)
+        if errs:
+            raise ValueError(f"{cls}.{mname}@{start}..{end} skip-guard failed: {errs[:3]}")
+
+    def guard_skip_all_nonnull(cls, mname, start, end, props):
+        b = find_body(cls, mname)
+        if end is None:
+            r_ops = []
+            for p in props:
+                r_ops += [("getlocal_0",), ("getproperty", p), ("iffalse", "@ret")]
+            r_ops += [("jump", "@ok"), ("@ret",), ("returnvoid",), ("@ok",)]
+            new_b, _l = abcfile.assemble(r_ops)
+        else:
+            tail_b = abcfile.encode(abcfile.OPCODE["jump"], [end - start])
+            check_chunks = [abcfile.assemble([("getlocal_0",), ("getproperty", p)])[0] for p in props]
+            total_checks = sum(len(c) + 4 for c in check_chunks)
+            out = bytearray()
+            pos = 0
+            for c in check_chunks:
+                out += c
+                pos += len(c)
+                out += abcfile.encode(abcfile.OPCODE["iffalse"], [(total_checks + 4) - (pos + 4)])
+                pos += 4
+            out += abcfile.encode(abcfile.OPCODE["jump"], [len(tail_b)])
+            out += tail_b
+            new_b = bytes(out)
+        abcfile.insert_code(b, start, new_b)
+        b["max_stack"] = max(b["max_stack"], 3)
+        errs = abcfile.check_body(abc, b)
+        if errs:
+            raise ValueError(f"{cls}.{mname}@{start} nonnull-guard failed: {errs[:3]}")
+
+    def guard_skip_all_conds(cls, mname, start, end, cond_list):
+        b = find_body(cls, mname)
+        tail_b = abcfile.encode(abcfile.OPCODE["jump"], [end - start])
+        check_chunks = [abcfile.assemble(ops)[0] for ops in cond_list]
+        total_checks = sum(len(c) + 4 for c in check_chunks)
+        out = bytearray()
+        pos = 0
+        for c in check_chunks:
+            out += c
+            pos += len(c)
+            out += abcfile.encode(abcfile.OPCODE["iffalse"], [(total_checks + 4) - (pos + 4)])
+            pos += 4
+        out += abcfile.encode(abcfile.OPCODE["jump"], [len(tail_b)])
+        out += tail_b
+        abcfile.insert_code(b, start, bytes(out))
+        b["max_stack"] = max(b["max_stack"], 3)
+        errs = abcfile.check_body(abc, b)
+        if errs:
+            raise ValueError(f"{cls}.{mname}@{start}..{end} cond-skip failed: {errs[:3]}")
+
+    # ---- A. Batch 1: 12-class UI null-guards (higher offset FIRST for multi-patch methods!)
+    guard_ret("TSpecialJade", "updateViewInfo", 2)
+    guard_ret("TProcessorIllustrated", "UpdateUI", 2)
+    guard_skip("TProcessorIllustrated", "ProcessorOnExchangeRet", 41, 63)
+    guard_ret("TProcessorWindowShop", "PacketPerform_SC_NewShop_Info", 2)
+    guard_ret("TPressorWindowTongLing", "OnWashBeastRet", 184)
+    guard_skip("TPressorWindowTongLing", "OnWashBeastRet", 67, 76)
+    guard_ret("TPressorWindowTongLing", "OnWashBeastConfirmRet", 148)
+    guard_ret("TPressorWindowTongLing", "Pei_Yang_Get", 68)
+    guard_ret("TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Get_Idolum_Info", 28)
+    guard_skip("TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Search_Idolum_Info", 77, 94)
+    guard_ret("TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Synthesis_Skill_Info", 83)
+    guard_ret("TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_OnOff_Skill_Info", 36)
+    guard_ret("TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Exchange_Idolum_Info", 94)
+    for mname in ("Update", "UpdateFreeCount", "VipLevelUpCheckBtnStatus"):
+        guard_ret("TProcessorWindowSmithy", mname, 2)
+    guard_ret("TProcessorWindowJade", "ResultCode", 2, kind=3)
+    for mname in ("Update", "ShenJiS_C", "JicHuaS_C"):
+        guard_ret("TProcessorWindowJade", mname, 2)
+    guard_ret("TProcessorNinjaTalent", "PerformPacket_SC_NinjaTalent_Info_Ret", 47)
+    guard_ret("TProcessorNinjaTalent", "PerformPacket_SC_NinjaTalent_Refresh_Ret", 57)
+    guard_ret("TProcessorNinjaTalent", "PerformPacket_SC_NinjaTalent_Set_Ret", 54)
+    guard_ret("TProcessorWindowUserAssets", "Reset", 2)
+    guard_ret("TProcessorWindowSell", "Reset", 2)
+    guard_ret("TProcessorWindowSell", "SetSaleBtnStatus", 2)
+    guard_ret("TProcessorWindowTalisman", "SetBtnLock", 2)
+    guard_ret("TProcessorWindowTalisman", "Update", 2)
+    guard_ret("TProcessorRecruit", "PerformPacket_SC_Info_Ret", 84)
+    guard_ret("TProcessorRecruit", "PerformPacket_SC_Draw_Ret", 108)
+    guard_ret("TProcessorRecruit", "PerformPacket_SC_Activate_Ret", 56)
+    guard_ret("TProcessorRecruit", "PerformPacket_SC_UpStar_Ret", 56)
+    guard_ret("TProcessorRecruit", "PerformPacket_SC_WarOrder_Info_Ret", 30)
+    guard_ret("TProcessorWindowRecruitLevelGifts", "ProcessorUpReward", 98)
+    guard_ret("TProcessorLeadLevelGifts", "PerformPacket_SC_LeadLevelGifts_Info", 29)
+    guard_ret("TProcessorLeadLevelGifts", "PerformPacket_SC_LeadLevelGifts_Reward", 217)
+    guard_skip("TProcessorLeadLevelGifts", "PerformPacket_SC_LeadLevelGifts_Reward", 127, 202)
+
+    def _traits(cls):
+        c = next(it for it in abc.instances if abc.mn(it["name"]).endswith("::" + cls))
+        return {abc.short(t["name"]): t["name"] for t in c["traits"] if (t["kb"] & 0x0F) == 1}
+
+    snet = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "getlex", "SNetworkCore")
+    cn = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "getlex", "CONST_NETWORK")
+    acq = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "callproperty", "PacketAcquire")
+    tx = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "getproperty", "Transceiver")
+    send = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "callpropvoid", "PacketTransmit")
+    dat = _op_arg(abc, "TProcessorCrossServerWar", "ProcessorOnToast", "getproperty", "Data")
+    wu = _op_arg(abc, "TProcessorCrossServerWar", "ProcessorOnToast", "callpropvoid", "writeUnsignedInt")
+    slog = _op_arg(abc, "TProcessorSmithy", "CheckEquipOnFieldHero", "getlex", "SLogicsCore")
+    char_mn = _op_arg(abc, "TProcessorSmithy", "CheckEquipOnFieldHero", "getproperty", "Character")
+    appl_mn = _op_arg(abc, "TProcessorEmblem", "getInventoryById", "getproperty", "Appliances")
+    cnt_mn = _op_arg(abc, "TProcessorEmblem", "getInventoryById", "callproperty", "GetAllCountByTempletID")
+    uint_t = abc.qname("", "uint")
+
+    # ---- B1. TProcessorNijiaMystic.nwMysticRecord() (read-only CollectRecordReq)
+    pkt_rec = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "getproperty", "PACKETID_CS_NijiaMystic_CollectRecordReq")
+    code_mr, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_rec),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_1",),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_1",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorNijiaMystic", "nwMysticRecord", [], code_mr, max_stack=4, like="UpdataUI")
+    abc.body_of[mi]["locals"] = 2
+    if abcfile.check_body(abc, abc.body_of[mi]):
+        raise ValueError(f"nwMysticRecord fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
+
+    # ---- B2. TProcessorSmithy.nwFortifyBag(hi:uint, lo:uint) for Xmas Task 6 (bag-only, lv < 20, 0 gold)
+    sm_traits = _traits("TProcessorSmithy")
+    sm_hi = _op_arg(abc, "TProcessorSmithy", "PerformPacket_CS_Strengthen", "initproperty", "FEquipIDHigh")
+    sm_lo = _op_arg(abc, "TProcessorSmithy", "PerformPacket_CS_Strengthen", "initproperty", "FEquipIDLow")
+    sm_vec = _op_arg(abc, "SmithyWindowStrengthen", "ActivityLocation", "getlex", "Vector")
+    equips_mn = _op_arg(abc, "SmithyWindowStrengthen", "GetEquipmentByID", "getproperty", "Equipments")
+    getinv_mn = _op_arg(abc, "SmithyWindowStrengthen", "GetEquipmentByID", "callproperty", "GetInventoryByIdentifier")
+    uplv_mn = next(i for i in range(1, len(abc.multinames)) if abc.mn(i) == "UpgradingLevel")
+    code_fb, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getlocal_1",), ("setproperty", sm_hi),
+        ("getlocal_0",), ("getlocal_2",), ("setproperty", sm_lo),
+        ("getlocal_0",), ("callproperty", sm_traits["CheckEquipOnFieldHero"], 0), ("iffalse", "@not_worn"),
+        ("pushbyte", 1), ("returnvalue",),
+        ("@not_worn",),
+        ("getlex", slog), ("getproperty", char_mn), ("getproperty", equips_mn),
+        ("getlocal_1",), ("getlocal_2",), ("callproperty", getinv_mn, 2),
+        ("dup",), ("setlocal_3",), ("iftrue", "@in_bag"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@in_bag",),
+        ("getlocal_3",), ("getproperty", uplv_mn), ("pushbyte", 20), ("iflt", "@lv_ok"),
+        ("pushbyte", 3), ("returnvalue",),
+        ("@lv_ok",),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",),
+        ("getlex", sm_vec), ("getlex", abc.qname("", "int")), ("applytype", 1), ("construct", 0),
+        ("callpropvoid", sm_traits["PerformPacket_CS_Strengthen"], 3),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorSmithy", "nwFortifyBag", [uint_t, uint_t], code_fb, max_stack=6,
+                        like="PerformPacket_CS_StrengthenColdTime")
+    abc.body_of[mi]["locals"] = 4
+    if abcfile.check_body(abc, abc.body_of[mi]):
+        raise ValueError(f"nwFortifyBag fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
+
+    # ---- B3. TProcessorCrossServerWar.nwEliteToast() (hardcoded 10001 Plum Wine, CostType==1, Cost<=10000)
+    # Prevent FOnOpenToast from hijacking Yggdrasil / popping Cheers UI when !loaded or !this.Visible
+    cs_vis = _op_arg(abc, "TProcessorCrossServerWar", "PacketPerform_SC_EliteApplyRet", "getproperty", "Visible")
+    guard_skip_all_conds("TProcessorCrossServerWar", "PacketPerform_SC_EliteToastRet", 76, 101,
+                         [[("getlex", loaded)], [("getlocal_0",), ("getproperty", cs_vis)]])
+    frec = _op_arg(abc, "TProcessorCrossServerWar", "PacketPerform_SC_EliteToastRet", "getproperty", "FEliteRecord")
+    ttimes = _op_arg(abc, "TProcessorCrossServerWar", "PacketPerform_SC_EliteToastRet", "setproperty", "ToastTimes")
+    sres = _op_arg(abc, "TProcessorWindowCheers", "UpdateRecord", "getlex", "SResourcesCore")
+    rbin = _op_arg(abc, "TProcessorWindowCheers", "UpdateRecord", "getproperty", "ResourceBin")
+    cdb = _op_arg(abc, "TProcessorWindowCheers", "UpdateRecord", "getlex", "CONST_DATEBASEVO")
+    res_da = _op_arg(abc, "TProcessorWindowCheers", "UpdateRecord", "getproperty", "RESOURCEID_GSPVP_DailyAward")
+    getdb = _op_arg(abc, "TProcessorWindowCheers", "UpdateRecord", "callproperty", "GetDatebase")
+    vo_da = next(i for i in range(1, len(abc.multinames)) if abc.mn(i) == "Logics.DatebaseVO.VO::TGSPVP_DailyAward")
+    ctype_mn = _op_arg(abc, "TProcessorCrossServerWarWindows", "ProcessorOnToastClick", "getproperty", "CostType")
+    cost_mn = _op_arg(abc, "TProcessorCrossServerWarWindows", "ProcessorOnToastClick", "getproperty", "Cost")
+    pkt_toast = _op_arg(abc, "TProcessorCrossServerWar", "ProcessorOnToast", "getproperty", "PACKETID_CS_CrossServerWar_EliteToastReq")
+    code_et, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", frec), ("dup",), ("iffalse", "@ret3_pop"),
+        ("getproperty", ttimes), ("pushbyte", 0), ("ifeq", "@not_yet"),
+        ("pushbyte", 3), ("returnvalue",),
+        ("@not_yet",),
+        ("getlex", sres), ("getproperty", rbin),
+        ("getlex", cdb), ("getproperty", res_da),
+        ("pushint", abc.int_const(10001)),
+        ("callproperty", getdb, 2),
+        ("getlex", vo_da), ("astypelate",), ("coerce", vo_da),
+        ("dup",), ("setlocal_1",), ("iffalse", "@ret2"),
+        ("getlocal_1",), ("getproperty", ctype_mn), ("pushbyte", 1), ("ifne", "@ret2"),
+        ("getlocal_1",), ("getproperty", cost_mn), ("pushint", abc.int_const(10000)), ("ifgt", "@ret2"),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_toast),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_2",),
+        ("getproperty", dat), ("pushint", abc.int_const(10001)), ("callpropvoid", wu, 1),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_2",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@ret2",), ("pushbyte", 2), ("returnvalue",),
+        ("@ret3_pop",), ("pop",), ("pushbyte", 3), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorCrossServerWar", "nwEliteToast", [], code_et, max_stack=5, like="EliteRecordReq")
+    abc.body_of[mi]["locals"] = 3
+    if abcfile.check_body(abc, abc.body_of[mi]):
+        raise ValueError(f"nwEliteToast fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
+
+    # ---- B4. TProcessorWindowSixFairyMain guards + nwSixFairyPractice() + nwSixFairyBreakthrough()
+    guard_ret("TProcessorWindowSixFairyMain", "SixFairyMan_CustomsInitili_Ret", 235)
+    guard_ret("TProcessorWindowSixFairyMain", "SixFairyMan_GetReward_Ret", 360)
+    guard_skip("TProcessorWindowSixFairyMain", "SixFairyMan_Practice_Ret", 319, 331)
+    guard_ret("TProcessorWindowSixFairyMain", "SixFairyMan_Breakthrough_Ret", 112)
+    sf_data = _op_arg(abc, "TProcessorWindowSixFairyMain", "SixFairyMan_AttributeInitili_Ret", "getproperty", "FSixFaryAllDataBase")
+    cur_pet = next(i for i in range(1, len(abc.multinames)) if abc.mn(i) == "CurPetId")
+    max_tv = _op_arg(abc, "TProcessorWindowSixFairyMain", "WindowConfirmationSellOnOK", "setproperty", "MaxTempValue")
+    pkt_sfp = _op_arg(abc, "TProcessorWindowSixFairyMain", "WindowConfirmationSellOnOK", "getproperty", "PACKETID_CS_SixFairyMan_Practice_Req")
+    pkt_sfb = _op_arg(abc, "TProcessorWindowSixFairyMain", "WindowConfirmationSellOnOK", "getproperty", "PACKETID_CS_SixFairyMan_Breakthrough_Req")
+    code_sfp, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", slog), ("getproperty", char_mn), ("getproperty", appl_mn),
+        ("pushint", abc.int_const(14107080)), ("callproperty", cnt_mn, 1),
+        ("pushbyte", 1), ("ifnlt", "@has_pill"),
+        ("pushbyte", 3), ("returnvalue",),
+        ("@has_pill",),
+        ("getlocal_0",), ("getproperty", sf_data), ("dup",), ("iffalse", "@ret4_pop"),
+        ("getproperty", cur_pet), ("dup",), ("setlocal_1",), ("pushbyte", 0), ("ifgt", "@has_pet"),
+        ("pushbyte", 4), ("returnvalue",),
+        ("@has_pet",),
+        ("getlocal_1",), ("pushint", abc.int_const(1000000)), ("subtract",),
+        ("pushbyte", 10), ("modulo",), ("pushbyte", 9), ("ifne", "@lv_ok"),
+        ("pushbyte", 5), ("returnvalue",),
+        ("@lv_ok",),
+        ("getlex", slog), ("getproperty", char_mn), ("pushbyte", 1), ("setproperty", max_tv),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_sfp),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_2",),
+        ("getproperty", dat), ("dup",),
+        ("pushbyte", 1), ("callpropvoid", wu, 1),
+        ("pushbyte", 1), ("callpropvoid", wu, 1),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_2",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@ret4_pop",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorWindowSixFairyMain", "nwSixFairyPractice", [], code_sfp, max_stack=5,
+                        like="AttributeInitiliRequest")
+    abc.body_of[mi]["locals"] = 3
+    if abcfile.check_body(abc, abc.body_of[mi]):
+        raise ValueError(f"nwSixFairyPractice fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
+
+    code_sfb, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", slog), ("getproperty", char_mn), ("getproperty", appl_mn),
+        ("pushint", abc.int_const(14107081)), ("callproperty", cnt_mn, 1),
+        ("pushbyte", 15), ("ifnlt", "@has_pill"),
+        ("pushbyte", 3), ("returnvalue",),
+        ("@has_pill",),
+        ("getlocal_0",), ("getproperty", sf_data), ("dup",), ("iffalse", "@ret4_pop"),
+        ("getproperty", cur_pet), ("pushbyte", 0), ("ifgt", "@has_pet"),
+        ("pushbyte", 4), ("returnvalue",),
+        ("@has_pet",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_sfb),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_1",),
+        ("getproperty", dat), ("pushbyte", 0), ("callpropvoid", wu, 1),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_1",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@ret4_pop",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorWindowSixFairyMain", "nwSixFairyBreakthrough", [], code_sfb, max_stack=4,
+                        like="AttributeInitiliRequest")
+    abc.body_of[mi]["locals"] = 2
+    if abcfile.check_body(abc, abc.body_of[mi]):
+        raise ValueError(f"nwSixFairyBreakthrough fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
+
+    # ---- B5. TProcessorWindowRebirthRealmAllManager guards + nwRebirthSpin() + nwRebirthUpgrade()
+    rb_init = _op_arg(abc, "TProcessorWindowRebirthRealmAllManager", "RebirthRealm_AttributeInitili_Ret", "getproperty", "initilization")
+    guard_ret("TProcessorWindowRebirthRealmAllManager", "RebirthRealm_turntable_Ret", 88,
+              cond_ops=[("getlocal_0",), ("getproperty", rb_init)])
+    guard_ret("TProcessorWindowRebirthRealmAllManager", "RebirthRealm_Upgrade_Ret", 54,
+              cond_ops=[("getlocal_0",), ("getproperty", rb_init)])
+    rb_data = _op_arg(abc, "TProcessorWindowRebirthRealmAllManager", "C_S_turntable_Message", "getproperty", "FRebirthRealmBaseData")
+    rb_turns = next(i for i in range(1, len(abc.multinames)) if abc.mn(i) == "TurntableTurnTimes")
+    rb_six = next(i for i in range(1, len(abc.multinames)) if abc.mn(i) == "SixSamsaraId")
+    pkt_spin = _op_arg(abc, "TProcessorWindowRebirthRealmAllManager", "C_S_turntable_Message", "getproperty", "PACKETID_CS_RebirthRealm_turntable_Req")
+    pkt_upg = _op_arg(abc, "TProcessorWindowRebirthRealmAllManager", "UpgradeBtnF", "getproperty", "PACKETID_CS_RebirthRealm_Upgrade_Req")
+    code_rbs, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", rb_data), ("dup",), ("iffalse", "@ret3_pop"),
+        ("getproperty", rb_turns), ("pushbyte", 0), ("ifgt", "@go"),
+        ("pushbyte", 3), ("returnvalue",),
+        ("@go",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_spin),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_1",),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_1",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@ret3_pop",), ("pop",), ("pushbyte", 3), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorWindowRebirthRealmAllManager", "nwRebirthSpin", [], code_rbs, max_stack=4,
+                        like="C_S_turntable_Message")
+    abc.body_of[mi]["locals"] = 2
+    if abcfile.check_body(abc, abc.body_of[mi]):
+        raise ValueError(f"nwRebirthSpin fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
+
+    code_rbu, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", rb_data), ("dup",), ("iffalse", "@ret4_pop"),
+        ("getproperty", rb_six), ("pushbyte", 0), ("ifgt", "@has_six"),
+        ("pushbyte", 4), ("returnvalue",),
+        ("@has_six",),
+        ("getlex", slog), ("getproperty", char_mn), ("getproperty", appl_mn),
+        ("pushint", abc.int_const(14107082)), ("callproperty", cnt_mn, 1),
+        ("pushbyte", 100), ("ifnlt", "@go"),
+        ("pushbyte", 3), ("returnvalue",),
+        ("@go",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_upg),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_1",),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_1",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@ret4_pop",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorWindowRebirthRealmAllManager", "nwRebirthUpgrade", [], code_rbu, max_stack=4,
+                        like="UpgradeBtnF")
+    abc.body_of[mi]["locals"] = 2
+    if abcfile.check_body(abc, abc.body_of[mi]):
+        raise ValueError(f"nwRebirthUpgrade fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
+
+    # ---- B6. TProcessorSevenKing guards + nwSevenKingRespect(kageIdx:uint)
+    sk_w1 = _op_arg(abc, "TProcessorSevenKing", "EnterSevenKing", "getproperty", "FProcessorWindowSevenKing")
+    sk_w2 = _op_arg(abc, "TProcessorSevenKing", "EnterSevenKing", "getproperty", "FProcessorWindowSevenHeros")
+    sk_w3 = _op_arg(abc, "TProcessorSevenKing", "EnterSevenKing", "getproperty", "FProcessorWindowHeroSelect")
+    guard_skip_all_nonnull("TProcessorSevenKing", "EnterSevenKing", 2, None, (sk_w1, sk_w2, sk_w3))
+    guard_skip_all_nonnull("TProcessorSevenKing", "PacketPerform_SC_RespectRet", 260, 277, (sk_w2,))
+    guard_skip_all_nonnull("TProcessorSevenKing", "PacketPerform_SC_RespectRet", 150, 235, (sk_w2, sk_w1))
+    sk_data = _op_arg(abc, "TProcessorSevenKing", "PacketPerform_SC_RespectRet", "getproperty", "FSevenKingData")
+    sk_ri = _op_arg(abc, "TProcessorSevenKing", "PacketPerform_SC_RespectRet", "getproperty", "RespectInfo")
+    sk_idx_mn = _op_arg(abc, "TProcessorSevenKing", "PacketPerform_SC_RespectRet", "getproperty", "[]")
+    sk_len = _op_arg(abc, "TProcessorNinJaPractice", "GetReward", "getproperty", "length")
+    sk_prog = next(i for i in range(1, len(abc.multinames)) if abc.mn(i) == "CurProgressFlag")
+    pkt_sk = _op_arg(abc, "TProcessorWindowSevenHeros", "WindowConfirmationOnOK", "getproperty", "PACKETID_CS_SevenKing_RespectReq")
+    code_sk, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushbyte", 9), ("ifgt", "@bad"),
+        ("getlocal_0",), ("getproperty", sk_data), ("dup",), ("setlocal_2",), ("iffalse", "@ret4"),
+        ("getlocal_2",), ("getproperty", sk_ri), ("dup",), ("setlocal_3",), ("iffalse", "@ret4"),
+        ("getlocal_1",), ("pushbyte", 1), ("add",), ("convert_i",), ("setlocal", 4),
+        ("getlocal_3",), ("getproperty", sk_len), ("getlocal", 4), ("ifngt", "@ret4"),
+        ("getlocal_3",), ("getlocal", 4), ("getproperty", sk_idx_mn), ("pushbyte", 0), ("ifeq", "@is_free"),
+        ("pushbyte", 3), ("returnvalue",),
+        ("@is_free",),
+        ("getlocal_2",), ("getproperty", sk_prog),
+        ("pushint", abc.int_const(82000000)),
+        ("getlocal", 4), ("pushbyte", 3), ("multiply_i",), ("add",),
+        ("ifgt", "@unlocked"),
+        ("pushbyte", 5), ("returnvalue",),
+        ("@unlocked",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_sk),
+        ("callproperty", acq, 1), ("dup",), ("setlocal", 5),
+        ("getproperty", dat), ("dup",),
+        ("pushint", abc.int_const(82100001)), ("getlocal_1",), ("add",), ("convert_u",), ("callpropvoid", wu, 1),
+        ("pushbyte", 1), ("convert_u",), ("callpropvoid", wu, 1),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal", 5), ("callpropvoid", send, 1),
+        ("getlocal_3",), ("getlocal", 4), ("pushbyte", 1), ("setproperty", sk_idx_mn),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+        ("@ret4",), ("pushbyte", 4), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorSevenKing", "nwSevenKingRespect", [uint_t], code_sk, max_stack=6,
+                        like="PacketPerform_CS_Enter_SevenKing")
+    abc.body_of[mi]["locals"] = 6
+    if abcfile.check_body(abc, abc.body_of[mi]):
+        raise ValueError(f"nwSevenKingRespect fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
+
+
 NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add_nw_mail_receive, _add_nw_mail_read, _add_nw_orange, _add_nw_kage, _add_nw_res, _add_nw_mem, _add_nw_star, _add_nw_fortify, _add_nw_enter_stage, _add_nw_daily_finish, _add_nw_daily_accept, _add_nw_swpn_enhance, _add_nw_bag,
                _add_nw_smithy, _add_nw_use, _add_nw_ramen, _add_nw_worldmatch_buy, _add_nw_kingwar_buy, _add_nw_enchant,
                _add_nw_friend_add, _add_nw_friend_add_by_name, _add_nw_recruit, _add_nw_shops, _add_nw_awaken, _add_nw_enlist, _add_nw_vault_take, _add_nw_org_upgrade, _add_nw_org_tech, _add_nw_guild_fruit_pick, _add_nw_pet_train_soul, _add_nw_awaken_equip, _add_nw_jade,
@@ -4661,7 +5044,8 @@ NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add
                _add_nw_daily_m, _add_nw_claims_m, _add_nw_friends_m, _add_nw_org_donate_m, _add_nw_hokage_m,
                _add_nw_transform_m, _add_nw_ninjastars_m, _add_nw_bagclock_m, _add_nw_masterslave_m, _add_nw_ramen_m, _add_nw_discord_cdk_m,
                _add_nw_activity_b_m, _add_nw_lottery_m,
-               _add_nw_rings_n, _add_nw_daily_n, _add_nw_pet_n, _add_nw_mystic_n, _add_nw_lab_n, _add_nw_treasure_n]
+               _add_nw_rings_n, _add_nw_daily_n, _add_nw_pet_n, _add_nw_mystic_n, _add_nw_lab_n, _add_nw_treasure_n,
+               _add_nw_wave_p]
 # No generic sender, ever: 10-23 a forge (nwSend, any packet id and payload) was added by another
 # agent, probed the server with edited packets and spent 50 gold + 5 coupons. Removed 10-25.
 
@@ -6510,6 +6894,10 @@ def _occult_init(r):
 
 DECODERS.update({
     "SC_NijiaMystic_InitRet": _occult_init,
+    # PerformPacket_SC_CollectRecordRet (after CS_NijiaMystic_CollectRecordReq): no error field.
+    "SC_NijiaMystic_CollectRecordRet": lambda r: (lambda orbs, resets, harvests: dict(
+        orbs=orbs, resets_today=resets, harvests_today=harvests, free_resets_left=max(3 - resets, 0)
+    ))(_OCC(r), r.u32(), r.u32()),
     # PerformPacket_SC_CollectResetRet: [u32 err][i16 n=8] n x [u32 orb id]; the client adds 1 to
     # FlushTimes itself. 794 = orbs still on the ring.
     "SC_NijiaMystic_CollectResetRet": lambda r: (lambda e: _error_or(e) if e else dict(orbs=_OCC(r)))(r.u32()),

@@ -413,7 +413,7 @@ YGG_DIRECT_HOOKS = {
     "fortify": ("__nwFortify", "__nwSmithyCD"),
     "janken": ("__nwTavernMoraStart", "__nwTavernMoraThrow"),
     "eventwatch": (),
-    # Wave O: Category (a2) modules with surgical used_ui / direct-first fixes (13)
+    # Wave O: Category (a2) modules with surgical used_ui / direct-first fixes (12)
     "beastraise": ("__nwBeastLoad", "__nwBeastClaim", "__nwBeastRaise", "__nwBeastPut", "__nwBeastTake"),
     "beastwash": ("__nwBeastLoad", "__nwBeastWash", "__nwBeastWashConfirm"),
     "awaken": ("__nwAwakenIdolumInfo", "__nwAwakenExplore", "__nwAwakenBag", "__nwAwakenSkills"),
@@ -422,11 +422,20 @@ YGG_DIRECT_HOOKS = {
     "ninjabond": ("__nwNinjaBondInfo", "__nwNinjaBondAddExp", "__nwTavernRecruit"),
     "quests": ("__nwQuestAction",),
     "badges": ("__nwMount", "__nwMedalUpgrade"),
-    "gatherspirits": ("__nwMysticCollect", "__nwMysticReset", "__nwMysticUpgrade"),
+    "gatherspirits": ("__nwMysticCollect", "__nwMysticReset", "__nwMysticUpgrade", "__nwMysticRecord"),
     "myoboku": ("__nwMagicPractice",),
     "gacha": ("__nwRecruitInfo", "__nwRecruitDraw", "__nwRecruitActivate",
               "__nwRecruitUpStar", "__nwRecruitGift", "__nwRecruitBuy"),
     "makeequip": ("__nwMakeEquip", "__nwMount", "__nwJadeOff", "__nwInherit"),
+    # Wave P: 7 newly zero-UI / direct-first modules (guarded SWF replies + dedicated direct hooks)
+    "seektruth": ("__nwJadeLoad", "__nwJadeLevelUp", "__nwJadeActive"),
+    "collections": ("__nwCollLoad", "__nwCollUpgrade"),
+    "warlordshop": ("__nwShopBuy",),
+    "elite": ("__nwEliteApply", "__nwEliteRecReq", "__nwEliteToast"),
+    "sixpaths": ("__nwSixFairyAttr", "__nwSixFairyCustoms", "__nwSixFairyClaim",
+                 "__nwSixFairyPractice", "__nwSixFairyPromote"),
+    "samsara": ("__nwRebirthSpin", "__nwRebirthUpgrade"),
+    "topkages": ("__nwSevenKingInfo", "__nwSevenKingRespect"),
 }
 
 
