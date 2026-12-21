@@ -62,6 +62,7 @@ def _server_hp():
 
 
 def ready(bot):
+    import statehook
     st = _state()
     if st["done"] or _server_hp() == 0:
         return False
@@ -70,6 +71,14 @@ def ready(bot):
         p = progression.power()
         if p and p < wp * progression.DAILY_GROWTH:
             return False
+    lv = statehook.level()
+    if lv:
+        fit = [t for t in TOWERS if t[0] <= lv]
+        cleared = st.get("cleared") or {}
+        if fit and not any(cleared.get(t[1]) for t in fit):
+            walls = _walls()
+            if all(t[1] in walls and not progression.can_try(NAME, t[1], retry="growth")[0] for t in fit):
+                return False
     return True
 
 

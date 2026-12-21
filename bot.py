@@ -365,6 +365,70 @@ MISSED = re.compile(r"not found|stuck|didn't open|not in town|couldn't settle")
 DID = re.compile(r"won in|[1-9]\d* stages? cleared|claimed|received|bought|handed in|joined")
 
 
+YGG_DIRECT_HOOKS = {
+    "useitems": ("__nwUseItem",),
+    "bag": ("__nwUseItem",),
+    "mail": ("__nwMailReceive",),
+    "online": ("__nwOnlineClaim",),
+    "claims": ("__nwReceiveSalary", "__nwConsumeVipDaily", "__nwArenaReward"),
+    "bequick": ("__nwActivityBInfo", "__nwActivityBClaim"),
+    "ninjatreasure": ("__nwLotteryInfo", "__nwLotteryFree"),
+    "bagclock": ("__nwBagOnlineInfo", "__nwBagOnlineExtend"),
+    "ramen": ("__nwRamenInfo", "__nwRamenCountReq", "__nwRamenMakeFree",
+              "__nwRamenSendSelf", "__nwRamenReceive", "__nwRamenSend"),
+    "friends": ("__nwFriendShareInfo", "__nwFriendSendAll", "__nwFriendClaimAll"),
+    "guildcamp": ("__nwOrgInfo", "__nwOrgCampInfo", "__nwOrgDonateSilver"),
+    "guildvault": ("__nwVaultLoad", "__nwVaultTake"),
+    "treasuretree": ("__nwOrgTreeShow", "__nwOrgPickFruit", "__nwOrgInjectChakra"),
+    "hokage": ("__nwHokageLoad", "__nwHokageTasks", "__nwHokageClaim"),
+    "transform": ("__nwCopyCounters", "__nwCopyList", "__nwCopyHero"),
+    "ninjastars": ("__nwNinjaStarSouls", "__nwNinjaStarList", "__nwNinjaStarUp"),
+    "masterslave": ("__nwSlaveInfo", "__nwSlaveInteract", "__nwSlaveExtract"),
+    "loginpoints": ("__nwSignExchange",),
+    "codes": ("__nwDiscordCDK",),
+    "proofredeem": ("__nwProofChange",),
+    "couponshop": ("__nwMallBuy",),
+    "arenashop": ("__nwWorldMatchBuy",),
+    "badgeshop": ("__nwTopTeamBuy",),
+    "nwwshop": ("__nwKingWarBuy",),
+    "channeling": ("__nwPetTrainScroll",),
+    "potency": ("__nwPotencyAddExp",),
+    "sability": ("__nwStarPoint",),
+    "chakra": ("__nwDipOne",),
+}
+
+
+class _NoUIGame:
+    def __init__(self, g):
+        self._g = g
+
+    def shot(self):
+        return self._g.shot()
+
+    def frame(self):
+        return self._g.frame()
+
+    def _forbid(self, *a, **kw):
+        import ui
+        raise ui.NeedsUI("input blocked during ygg-direct")
+
+    click = move = drag = type_text = type_keys = clear_field = key = _forbid
+
+    def __getattr__(self, name):
+        return getattr(self._g, name)
+
+
+class _NoUIBot:
+    direct_only = True
+
+    def __init__(self, bot):
+        self._bot = bot
+        self.g = _NoUIGame(bot.g)
+
+    def __getattr__(self, name):
+        return getattr(self._bot, name)
+
+
 class _IDLE:
     """The idle session as a module for run_module (modules/yggdrasil.idle)."""
     NAME = "yggdrasil_idle"
@@ -374,10 +438,11 @@ class _IDLE:
     def run(bot):
         from modules import health, yggdrasil
         fresh = health.freshen(bot)            # a bloated Flash reloads here, in idle time (12-03)
-        out = yggdrasil.idle(bot, _IDLE.work) or "no time before the next window"
+        out = yggdrasil.idle(bot, _IDLE.work, _IDLE.tick_direct) or "no time before the next window"
         return f"{fresh}; {out}" if fresh else out
 
     work = None       # set by the loop: the name of a module with real work waiting, or None
+    tick_direct = None
 
 
 def main():
@@ -606,8 +671,52 @@ def main():
                 # through run_module (the game lock, "you're back", the log)
                 # leave only for a module whose own server-state ready() says it has work (not
                 # for timers like health/mail/timed: they run when the session ends)
+                _ygg_needs_ui = set()
+
+                def _ygg_direct_ok(m):
+                    hks = YGG_DIRECT_HOOKS.get(m.NAME)
+                    if not hks or m.NAME in _ygg_needs_ui:
+                        return False
+                    import direct, lv100
+                    if lv100.stopped(m.NAME):
+                        return False
+                    return all(direct.available(h) for h in hks)
+
+                def _tick_direct():
+                    import state, ui
+                    for m in mods:
+                        if not getattr(m, "ENABLED", True) or not _ygg_direct_ok(m):
+                            continue
+                        if not due(m, st) or not _ready(m, bot):
+                            continue
+                        if not safety.user_away():
+                            break
+                        if any(hasattr(u, "urgent") and u.urgent() and due(u, st) for u in mods):
+                            break
+                        state.DIRECT = m.NAME
+                        try:
+                            res = m.run(_NoUIBot(bot))
+                            st[m.NAME] = {"ts": time.time(), "day": server_day(), "result": res}
+                            log.info("   ygg-direct %s: %s", m.NAME, res)
+                        except ui.NeedsUI as nu:
+                            _ygg_needs_ui.add(m.NAME)
+                            log.info("   ygg-direct %s needs UI (%s); leaving Yggdrasil next tick", m.NAME, nu)
+                            continue
+                        except Exception as de:
+                            log.warning("   ygg-direct %s failed: %r", m.NAME, de)
+                        finally:
+                            state.DIRECT = None
+                        try:
+                            state.sync()
+                            state.ledger_sync()
+                        except Exception:
+                            pass
+                        save_state(st)
+
+                _IDLE.tick_direct = staticmethod(_tick_direct)
                 _IDLE.work = staticmethod(lambda: _unhooked() or next(
                     (m.NAME for m in mods if hasattr(m, "ready") and m.NAME != "health"
+                     and not _ygg_direct_ok(m)
                      # a module whose last run did nothing ("not tournament time": its ready()
                      # only counts matches) waits for the session's end (11-17 it woke one at 3 min)
                      and not NOOP.match(str((st.get(m.NAME) or {}).get("result") or "x").strip())

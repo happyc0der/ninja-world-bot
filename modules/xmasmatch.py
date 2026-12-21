@@ -74,21 +74,27 @@ def _info(since=None):
 def ready(bot):
     if lv100.stopped(NAME) or not _event_open():
         return False
+    vis = statehook.event_vis(EVENT)
+    if vis is False:
+        return False
     d = _info()
     if not d or "tasks" not in d:
         return True                              # nothing read today yet
     for t in d["tasks"]:
         if t["id"] in FREE_TASKS and (t["status"] == 0 or t["process"] >= FREE_TASKS[t["id"]] and t["status"] == 1):
             return True
-    # progress only arrives with the window's state (status 1 = taken, 12-11): look again every 2 h
-    # while a free task is still running
-    if any(t["id"] in FREE_TASKS and t["status"] == 1 for t in d["tasks"]) and time.time() - d["_t"] > 2 * 3600:
-        return True
     if d["hearts"] > 0 and 0 in d["cells"]:
         return True
     if _wish_due(d):
         return True
-    return bool(_buys(d))
+    if _buys(d):
+        return True
+    # progress only arrives with the window's state (status 1 = taken, 12-11): only re-check
+    # after 2 h if event ring isn't explicitly off
+    lit = statehook.event_lit(EVENT)
+    if lit is False:
+        return False
+    return bool(any(t["id"] in FREE_TASKS and t["status"] == 1 for t in d["tasks"]) and time.time() - d["_t"] > 2 * 3600)
 
 
 def _wish_due(d):

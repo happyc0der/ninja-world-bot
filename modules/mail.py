@@ -136,24 +136,28 @@ def pending_ids(st):
 
 
 def receive_ids(bot, ids, st, log):
-    """Each mail in `ids` ({id: subject}) through the Mail window's own Receive for one mail
-    (statehook nwMailReceive), the window open so its reply handler has it. Returns the subjects
-    received; a refused id is logged and not tried again until the next login."""
+    """Each mail in `ids` ({id: subject}) through statehook nwMailReceive zero-UI (falls back to
+    opening the Mail window only if rc == 4 on an older unpatched load). Returns (done, opened_ui)."""
     import direct
-    if not ui.open_icon(bot, "mail"):
-        log.append("mail icon not found")
-        return []
-    if not ui.wait_tpl(bot, "mail_select_all", 6):
-        log.append("mail window not found")
-        return []
+    opened = False
     done = []
     for mid, subject in ids.items():
-        for _ in range(4):                    # 4 = the window's resources still loading: nothing sent
-            t = time.time()
-            rc = direct.call("__nwMailReceive", mid[0], mid[1])
-            if rc != 4:
+        t = time.time()
+        rc = direct.call("__nwMailReceive", mid[0], mid[1])
+        if rc == 4 and not opened:
+            if not ui.open_icon(bot, "mail"):
+                log.append("mail icon not found")
                 break
-            time.sleep(1.5)
+            opened = True
+            if not ui.wait_tpl(bot, "mail_select_all", 6):
+                log.append("mail window not found")
+                break
+            for _ in range(4):
+                t = time.time()
+                rc = direct.call("__nwMailReceive", mid[0], mid[1])
+                if rc != 4:
+                    break
+                time.sleep(1.5)
         if rc != 0:
             log.append(f"{subject}: not sent ({rc})")
             break
@@ -167,9 +171,9 @@ def receive_ids(bot, ids, st, log):
             log.append(f"{subject}: refused ({err} {statehook.error_text(err)})".strip())
             continue
         done.append(subject)
-        time.sleep(0.8)
+        time.sleep(0.3)
     st["got"] = [g for g in st.get("got", []) if time.time() - g[1] < 3 * 86400]
-    return done
+    return done, opened
 
 
 def receive(bot, log):
@@ -255,6 +259,8 @@ def ready(bot):
         return False
     ids = pending_ids(st)
     if ids is None:
+        if statehook.ring_fn(7) is False:
+            return False
         return now - st.get("looked_at", 0) >= NO_TAP_EVERY
     return bool(ids) or (direct.available("__nwMailRead") and bool(unread_ids(st)))
 
@@ -269,8 +275,9 @@ def run(bot):
     if ids is not None and direct.available("__nwMailReceive"):
         log = []
         if ids:
+            opened = False
             try:
-                done = receive_ids(bot, ids, st, log)
+                done, opened = receive_ids(bot, ids, st, log)
                 st["looked_at"] = now
                 if done:
                     st["claimed_at"] = time.time()
@@ -282,7 +289,8 @@ def run(bot):
                     st["error_at"] = time.time()          # e.g. the bag is full: try again later
             finally:
                 _save(st)
-                ui.to_town(bot)
+                if opened:
+                    ui.to_town(bot)
         if direct.available("__nwMailRead"):
             unread = unread_ids(st)
             marked = 0

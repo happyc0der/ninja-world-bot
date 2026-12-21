@@ -142,6 +142,11 @@ def _fights(bot, st, customs, log):
             if not hit:
                 img.save(os.path.join(lv100.HERE, "logs", f"{time.strftime('%m%d-%H%M%S')}-jutsulab-nofight.png"))
                 log.append(f"{name}: no Fight button (screen saved)")
+                st["ui_fails"] = st.get("ui_fails", 0) + 1
+                if st["ui_fails"] >= 2:
+                    st["fights_done"] = True
+                    log.append("fights paused for today after 2 missing Fight buttons")
+                    return
                 ui_fail = True
                 break
             before = lv100.money()
@@ -336,22 +341,127 @@ def _stop(msg):
     return msg
 
 
+def _research_direct(customs, info, log):
+    """Zero-UI Basic Research (5/day silver) + Blood/Sage Jade Research via Wave N __nwLab* hooks."""
+    import direct
+    cur = (customs or {}).get("cur_custom") or 0
+    used = (info or {}).get("silver_times") or 0
+    souls = (info or {}).get("souls") or []
+    done = 0
+    while used < SILVER_PER_DAY and len(souls) >= 3:
+        open_bars = [(s["soul"] % 1000000, i) for i, s in enumerate(souls[:3]) if cur >= LINES[i][2]]
+        if not open_bars:
+            log.append("research: no line has a passed stage yet")
+            break
+        _, i = min(open_bars)
+        before, t = lv100.money(), time.time()
+        rc = direct.call("__nwLabBasicResearch", i)
+        if rc != 0:
+            log.append(f"Basic Research direct rc={rc}")
+            break
+        r = statehook.wait_for("SC_BloodSoulPurgatory_Practice_Ret", t, timeout=5)
+        time.sleep(0.25)
+        if lv100.guard(NAME, before, "Basic Research (direct)", silver_max=SILVER_PRICE):
+            log.append("STOP: money moved on Basic Research (direct)")
+            return
+        if not r or r.get("error"):
+            log.append(f"Basic Research refused ({(r or {}).get('error_text') or r})")
+            break
+        done += 1
+        used += 1
+        souls[i]["soul"] = r.get("soul") or souls[i]["soul"]
+    if done:
+        log.append(f"{done} Basic Research ({done * SILVER_PRICE:,} silver, direct)")
+    if cur >= LINES[0][2] and _state().get("jade_off") != _state().get("day"):
+        used_j = sage_used = 0
+        probed = False
+        for _ in range(JADE_PRESSES):
+            blood, sage = lv100.count(BLOOD_JADE), lv100.count(SAGE_JADE)
+            if blood + sage < 1:
+                break
+            batch = 1 if not probed else min(20, blood if blood >= 1 else sage)
+            use_sage = blood < 1
+            before, t = lv100.money(), time.time()
+            rc = direct.call("__nwLabJadeResearch", 0, batch)
+            if rc != 0:
+                break
+            r = statehook.wait_for("SC_BloodSoulPurgatory_Practice_Ret", t, timeout=5)
+            time.sleep(0.35)
+            if lv100.guard(NAME, before, "jade research (direct)"):
+                raise RuntimeError("money moved on jade research (direct)")
+            b2, s2 = lv100.count(BLOOD_JADE), lv100.count(SAGE_JADE)
+            if not r or r.get("error"):
+                log.append(f"jade research refused ({(r or {}).get('error_text') or r})")
+                break
+            want = (blood, sage - batch) if use_sage else (blood - batch, sage)
+            if (b2, s2) != want:
+                raise RuntimeError(_stop(f"jade research took Blood {blood}->{b2}, Sage {sage}->{s2} "
+                                         f"({batch} {'Sage' if use_sage else 'Blood'} expected)"))
+            probed = True
+            used_j += batch
+            sage_used += batch if use_sage else 0
+        if used_j:
+            log.append(f"jade research (direct): {used_j - sage_used} Blood, {sage_used} Sage "
+                       f"({lv100.count(BLOOD_JADE)} / {lv100.count(SAGE_JADE)} left)")
+
+
 def run(bot):
+    import direct
     if lv100.stopped(NAME):
         return "stopped (data/jutsulab_stopped; delete it to resume)"
     st = _state()
     log = []
+    zero_ui = all(direct.available(k) for k in (
+        "__nwLabInfo", "__nwLabMaterials", "__nwLabBasicResearch", "__nwLabJadeResearch"))
+    claimed_direct = False
+    if zero_ui:
+        t0 = time.time()
+        direct.call("__nwLabInfo")
+        customs = statehook.wait_for("SC_BloodSoulPurgatory_Customs_Ret", t0, timeout=4) or \
+            statehook.latest("SC_BloodSoulPurgatory_Customs_Ret")
+        info = statehook.wait_for("SC_BloodSoulPurgatory_Initili_Ret", t0, timeout=4) or \
+            statehook.latest("SC_BloodSoulPurgatory_Initili_Ret")
+        try:
+            if customs and customs.get("reward_taken") == 0 and customs.get("cur_custom"):
+                before, t_m = lv100.money(), time.time()
+                if direct.call("__nwLabMaterials") == 0:
+                    r_m = statehook.wait_for("SC_BloodSoulPurgatory_GetReward_Ret", t_m, timeout=5)
+                    if lv100.guard(NAME, before, "Get all materials (direct)"):
+                        raise RuntimeError("money moved on Get all materials (direct)")
+                    if r_m and not r_m.get("error"):
+                        claimed_direct = True
+                    log.append(f"materials (direct): {r_m.get('awards')}" if r_m and not r_m.get("error") else f"materials refused ({r_m})")
+            if info and not info.get("error"):
+                _research_direct(customs, info, log)
+        except RuntimeError as e:
+            log.append(f"STOP: {e}")
+        if lv100.stopped(NAME):
+            return "; ".join(log)
+        need_fights = not st.get("fights_done") and time.time() >= st.get("next", 0)
+        if need_fights:
+            wall, (ok, why) = progression.ladder_wall(NAME)
+            if not ok:
+                log.append(f"no fight: {wall} {why}")
+                st["fights_done"] = True
+                need_fights = False
+        if not need_fights:
+            if st.get("fights_done"):
+                st["done"] = True
+            st["jade_next"] = time.time() + 3 * 3600
+            json.dump(st, open(STATE, "w", encoding="utf-8"))
+            return "; ".join(log) or "nothing to do (direct)"
     t0 = time.time()
     if not _open(bot):
         ui.to_town(bot)
         st["next"] = time.time() + 3600
         json.dump(st, open(STATE, "w", encoding="utf-8"))
-        return "the Forbidden Jutsu Lab window didn't open"
+        return "; ".join(log + ["the Forbidden Jutsu Lab window didn't open"])
     customs = statehook.wait_for("SC_BloodSoulPurgatory_Customs_Ret", t0, timeout=4) or \
         statehook.latest("SC_BloodSoulPurgatory_Customs_Ret")
     try:
-        claimed_mat = bool(customs and customs.get("reward_taken") == 0 and customs.get("cur_custom"))
-        _materials(bot, customs, log)
+        claimed_mat = claimed_direct or bool(customs and customs.get("reward_taken") == 0 and customs.get("cur_custom"))
+        if not zero_ui:
+            _materials(bot, customs, log)
         if not st.get("fights_done") and time.time() >= st.get("next", 0):
             wall, (ok, why) = progression.ladder_wall(NAME)
             if ok:
@@ -364,20 +474,28 @@ def run(bot):
             if c2 and c2.get("cur_custom"):
                 customs = dict(customs or {}, cur_custom=max(c2["cur_custom"], (customs or {}).get("cur_custom") or 0))
             if ok and not claimed_mat:
-                # the claim needs a passed stage: today's first win makes it claimable
-                ui.to_town(bot)
-                if _open(bot):
-                    t1 = time.time()
-                    customs = statehook.wait_for("SC_BloodSoulPurgatory_Customs_Ret", t1, timeout=4) or customs
-                    _materials(bot, customs, log)
-        if lv100.title(bot.shot(), TITLE, "forbidden"):
+                if zero_ui:
+                    before_m, t_m = lv100.money(), time.time()
+                    if direct.call("__nwLabMaterials") == 0:
+                        r_m = statehook.wait_for("SC_BloodSoulPurgatory_GetReward_Ret", t_m, timeout=5)
+                        if lv100.guard(NAME, before_m, "Get all materials (direct)"):
+                            raise RuntimeError("money moved on Get all materials (direct)")
+                        if r_m and not r_m.get("error"):
+                            log.append(f"materials (direct): {r_m.get('awards')}")
+                else:
+                    ui.to_town(bot)
+                    if _open(bot):
+                        t1 = time.time()
+                        customs = statehook.wait_for("SC_BloodSoulPurgatory_Customs_Ret", t1, timeout=4) or customs
+                        _materials(bot, customs, log)
+        if not zero_ui and lv100.title(bot.shot(), TITLE, "forbidden"):
             _research(bot, customs, log)
     except RuntimeError as e:
         log.append(f"STOP: {e}")
     if st.get("fights_done"):
         st["done"] = True
     st["jade_next"] = time.time() + 3 * 3600
-    if _state().get("jade_off"):                 # set during this run by _jade_research
+    if _state().get("jade_off"):
         st["jade_off"] = _state()["jade_off"]
     json.dump(st, open(STATE, "w", encoding="utf-8"))
     ui.to_town(bot)

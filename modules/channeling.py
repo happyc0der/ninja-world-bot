@@ -91,52 +91,85 @@ def _stop(msg):
 
 
 def run(bot):
+    import direct
     if lv100.stopped(NAME):
         return "stopped (data/channeling_stopped; delete it to resume)"
-    done, why = 0, ""
-    if _scrolls() > 0:
+    done, why, used_ui = 0, "", False
+    if _scrolls() > 0 and direct.available("__nwPetTrainScroll"):
+        probed = False
+        while done < PER_RUN:
+            have = _scrolls()
+            if have < 1:
+                why = "no scrolls left"
+                break
+            batch = 1 if not probed else min(50, have, PER_RUN - done)
+            before, t = lv100.money(), time.time()
+            rc = direct.call("__nwPetTrainScroll", batch)
+            if rc != 0:
+                why = f"Adv Boost direct stopped (rc={rc})"
+                break
+            r = statehook.wait_for("SC_PetTrainResponse", t, timeout=6)
+            deadline = time.time() + 1.5
+            left = _scrolls()
+            while left != have - batch and time.time() < deadline:
+                time.sleep(0.2)
+                left = _scrolls()
+            after = lv100.money()
+            if after[:2] != before[:2]:
+                return _stop(f"gold/coupons {before[:2]} -> {after[:2]} on Adv Boost (direct batch {batch})")
+            if not r or r.get("error"):
+                why = f"Adv Boost refused ({(r or {}).get('error_text') or (r or {}).get('error') or 'no reply'})"
+                break
+            if left != have - batch:
+                return _stop(f"scrolls {have} -> {left} on direct batch {batch}")
+            probed = True
+            done += batch
+            if os.environ.get("CHANNELING_ONE"):
+                break
+    elif _scrolls() > 0:
         if not ui.open_icon(bot, "summon"):
             ui.to_town(bot)
             return "Summon not found"
+        used_ui = True
         time.sleep(2.5)
         if "summon" not in ocr.read(bot.shot(), SUMMON_TITLE).lower():
             ui.to_town(bot)
             return "the Summon window didn't open"
-    while done < PER_RUN:
-        have = _scrolls()
-        if have < 1:
-            why = "no scrolls left"
-            break
-        before, t = lv100.money(), time.time()
-        bot.g.click(*ADV_BOOST)
-        time.sleep(1.2)
-        r = statehook.wait_for("SC_PetTrainResponse", t, timeout=1)
-        if not r:                                           # the confirmation (not ticked: shown every time)
-            img = bot.shot()
-            groups = lv100.dialog(img)
-            text = " ".join(g[0] for g in groups or []).lower()
-            okb = ui.find_text(img, safety.DIALOG_REGION, "OK") or ui.find_text(img, safety.DIALOG_REGION, "Confirm")
-            if not groups or "channel" not in text or not okb:
-                if groups:
-                    lv100.cancel(bot, groups)
-                return _stop(f"Adv Boost's dialog wasn't the scroll confirmation ({text[:120]!r})")
-            t = time.time()
-            with safety.allowing("cost_dialog"):
-                bot.g.click(*okb)
-            r = statehook.wait_for("SC_PetTrainResponse", t, timeout=5)
-        time.sleep(1.0)
-        after, left = lv100.money(), _scrolls()
-        if after[:2] != before[:2]:
-            return _stop(f"gold/coupons {before[:2]} -> {after[:2]} on an Adv Boost")
-        if not r or r.get("error"):
-            why = f"Adv Boost refused ({(r or {}).get('error_text') or 'no reply'})"
-            break
-        if left != have - 1:
-            return _stop(f"scrolls {have} -> {left} on an Adv Boost (one expected)")
-        done += 1
-        if os.environ.get("CHANNELING_ONE"):
-            break
-    if done:
+        while done < PER_RUN:
+            have = _scrolls()
+            if have < 1:
+                why = "no scrolls left"
+                break
+            before, t = lv100.money(), time.time()
+            bot.g.click(*ADV_BOOST)
+            time.sleep(1.2)
+            r = statehook.wait_for("SC_PetTrainResponse", t, timeout=1)
+            if not r:
+                img = bot.shot()
+                groups = lv100.dialog(img)
+                text = " ".join(g[0] for g in groups or []).lower()
+                okb = ui.find_text(img, safety.DIALOG_REGION, "OK") or ui.find_text(img, safety.DIALOG_REGION, "Confirm")
+                if not groups or "channel" not in text or not okb:
+                    if groups:
+                        lv100.cancel(bot, groups)
+                    return _stop(f"Adv Boost's dialog wasn't the scroll confirmation ({text[:120]!r})")
+                t = time.time()
+                with safety.allowing("cost_dialog"):
+                    bot.g.click(*okb)
+                r = statehook.wait_for("SC_PetTrainResponse", t, timeout=5)
+            time.sleep(1.0)
+            after, left = lv100.money(), _scrolls()
+            if after[:2] != before[:2]:
+                return _stop(f"gold/coupons {before[:2]} -> {after[:2]} on an Adv Boost")
+            if not r or r.get("error"):
+                why = f"Adv Boost refused ({(r or {}).get('error_text') or 'no reply'})"
+                break
+            if left != have - 1:
+                return _stop(f"scrolls {have} -> {left} on an Adv Boost (one expected)")
+            done += 1
+            if os.environ.get("CHANNELING_ONE"):
+                break
+    if used_ui:
         ui.to_town(bot)
     soul_msg = _train_souls() if _soul_pills() > 0 else ""
     parts = []

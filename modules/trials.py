@@ -123,6 +123,9 @@ def _fight_through(bot, log):
     return result
 
 
+MAX_TRIAL_MISSES = 2
+
+
 def _state():
     import json
     from bot import server_day
@@ -131,10 +134,20 @@ def _state():
     except FileNotFoundError:
         st = {}
     if st.get("day") != server_day():
-        st = {"day": server_day(), "all_done": False, "blocked": [], "done": {}}
+        st = {"day": server_day(), "all_done": False, "blocked": [], "done": {}, "misses": {}}
     st.setdefault("blocked", [])
     st.setdefault("done", {})
+    st.setdefault("misses", {})
     return st
+
+
+def _miss_trial(trial):
+    st = _state()
+    m = st.setdefault("misses", {})
+    m[trial] = m.get(trial, 0) + 1
+    if m[trial] >= MAX_TRIAL_MISSES:
+        st.setdefault("done", {})[trial] = True
+    _save(st)
 
 
 def _save(st):
@@ -312,6 +325,7 @@ def _run_inner(bot):
                                 break
                     if not matched:
                         log.append(f"{trial}'s trial not in the list")
+                        _miss_trial(trial)
                         skipped_err = True
                         break
                 log.append(f"{trial}'s trial: {ocr.read(bot.shot(), TRIAL_TITLE).strip()}")
@@ -329,6 +343,7 @@ def _run_inner(bot):
                 # the row click opened another trial (10-22 10:53: "warlord hard" fought and won a
                 # trial while Warlord's stayed Challenged 0/1): never Battle in the wrong one
                 log.append(f"{trial} {mode}: the row opened {title!r}: skipped")
+                _miss_trial(trial)
                 skipped_err = True
                 continue
             done, total = _challenged(img)
@@ -338,6 +353,7 @@ def _run_inner(bot):
                     done, total = 0, 1
                 else:
                     log.append(f"{trial} {mode}: Challenged unreadable, skipped")
+                    _miss_trial(trial)
                     skipped_err = True
                     continue
             if done >= total or f"{trial} {mode}" in _state()["blocked"]:

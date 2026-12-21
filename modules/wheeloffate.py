@@ -43,11 +43,14 @@ def _off_since():
 
 def ready(bot):
     from modules import freebies
+    import statehook
     run_set = freebies.running()
     if run_set is not None and freebies.EVENT_IDS["wheel_of_fate"] not in run_set:
         return False                          # not announced open at login (SC_BaseActivity_OpenActivityRet)
+    ev_id = freebies.EVENT_IDS["wheel_of_fate"]
+    if statehook.event_vis(ev_id) is False:
+        return False
     import state
-    import statehook
     d = state.latest("SC_FateRoulette_LoadInfoRet")
     if d and 1.6e9 < (d.get("end") or 0) < time.time() and not d.get("error"):
         return False                          # the server's own end time has passed
@@ -55,9 +58,11 @@ def ready(bot):
         chances = d.get("chances")
         stars = d.get("lucky_stars")
         score = d.get("score") or 0
-        quests = d.get("quests") or []
-        claimable_q = any(isinstance(q, dict) and q.get("status") == 1 for q in quests)
-        if chances == 0 and (stars or 0) == 0 and score < 50 and not claimable_q:
+        quests = [q for q in (d.get("quests") or []) if isinstance(q, dict) and q.get("id") in (1, 2, 3)]
+        actionable_q = any(q.get("status") in (0, 1) for q in quests)
+        if chances == 0 and (stars or 0) == 0 and score < 50 and not actionable_q:
+            return False
+        if statehook.event_lit(ev_id) is False and chances == 0 and (stars or 0) == 0 and not actionable_q:
             return False
     off = _off_since()
     return off is None or bool(d and d["_t"] > off)

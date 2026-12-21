@@ -111,7 +111,7 @@ def claim_at():
 
 
 def ready(bot):
-    import direct, lv100
+    import direct, lv100, statehook
     from bot import server_day
     st = _state()
     if not lv100.stopped("online") and direct.available("__nwMicroOnlineClaim"):
@@ -124,9 +124,12 @@ def ready(bot):
     if at == "done":
         return False                     # the server's own word: nothing left today
     if at is None:
+        if statehook.live():
+            return False                 # wait for S2C_OnLineLiBao_InforMation instead of opening blind
         return time.time() - _looked[0] > 1800
-    # the server's time decides; the blind look-again went hourly -> every 3 h (11-29: 9 "not ready" runs a day)
-    return time.time() >= at - 5 or time.time() - _looked[0] > 3 * 3600
+    if time.time() >= at - 5:
+        return True
+    return False if statehook.live() else (time.time() - _looked[0] > 3 * 3600)
 
 
 def _claim_direct():
@@ -155,8 +158,12 @@ def run(bot):
     out = _claim_direct()
     if out and out.endswith("(server)"):
         return "; ".join(x for x in (out, extra) if x)
-    if extra and claim_at() == "done":
+    import statehook as _sh
+    at = claim_at()
+    if extra and (at in (None, "done") or time.time() < at - 5):
         return extra
+    if _sh.live() and (at in (None, "done") or time.time() < at - 5):
+        return extra or "not ready"
     if not ui.to_town(bot):
         return "; ".join(x for x in (extra, "not in town") if x)
     if not vision.find(bot.shot(), "online_can_claim", 0.85):

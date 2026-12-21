@@ -104,8 +104,14 @@ def _event_over(bot, img):
     return True
 
 
+class NeedsUI(BaseException):
+    """Raised if a ygg-direct module tries to touch UI helpers or input while in Yggdrasil."""
+
+
 def to_town(bot, tries=8):
     """Close everything until the town is showing. Falls back to a page reload."""
+    if getattr(bot, "direct_only", False):
+        raise NeedsUI("to_town")
     for _ in range(tries):
         img = bot.shot()
         play = vision.find(img, "play_btn", 0.85, region=(400, 480, 1259, 645))
@@ -305,6 +311,8 @@ def open_icon(bot, icon, title=None, wait=8):
     Returns True once `title` (a template inside the window) shows, or after a
     short wait when no title template is given.
     """
+    if getattr(bot, "direct_only", False):
+        raise NeedsUI(f"open_icon({icon})")
     if not to_town(bot):
         return False
     pos = find_icon(bot.shot(), icon)
@@ -319,6 +327,8 @@ def open_icon(bot, icon, title=None, wait=8):
 
 def open_panel_item(bot, panel_icon, panel_check, item, title=None):
     """Open a dropdown panel (Functions / More Events) and click an item in it by template."""
+    if getattr(bot, "direct_only", False):
+        raise NeedsUI(f"open_panel_item({item})")
     if not to_town(bot):
         return False
     for _ in range(3):
@@ -379,6 +389,8 @@ def open_event(bot, name, title=None):
     """Open a More Events item by its icon template, else by its label text (the templates
     miss on the 175% monitor; 2026-10-21 every freebie read "not running"). A missing event
     returns False."""
+    if getattr(bot, "direct_only", False):
+        raise NeedsUI(f"open_event({name})")
     if open_panel_item(bot, "more_events", "events_panel", name, title):
         return True
     label = EVENT_LABELS.get(name)
@@ -522,6 +534,8 @@ def panel_label(img, label):
 def open_function(bot, label, panel_icon="functions", panel_check="functions_panel"):
     """Open a Functions-panel item by the words under its icon (OCR), e.g. "Elite Match".
     No template per item, so new items work as soon as they appear."""
+    if getattr(bot, "direct_only", False):
+        raise NeedsUI(f"open_function({label})")
     if not to_town(bot):
         return False
     bot.g.move(640, 520)                                  # a hover tooltip can cover the panel

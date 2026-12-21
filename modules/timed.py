@@ -32,10 +32,42 @@ EVENTS = [  # name, tab y, start, end (HH:MM, US Eastern)
     ("konoha_defense", 448, "20:59", "21:30"),
     ("rebels_attack", 520, "21:59", "22:30"),
 ]
+TYPE_IDS = {
+    "uchiha_beast": 5, "uzumaki_beast": 6, "senju_beast": 7,
+    "konoha_conquest": 4, "konoha_conquest_battle": 4,
+    "konoha_defense": 2, "rebels_attack": 8,
+}
 PANEL_EVENTS = []  # Tournament has its own module (modules/tournament.py)
 STAY_MIN = 30          # minutes to stay in an event scene recording it
 _joined = {}           # event -> date joined (server day)
 _inactive = {}         # event -> when its Join was last seen inactive
+
+
+def _da_status():
+    """{activity_type: status} from __nwRings().da, else packet state (0=BeforeOpen,1=SignUp,2=Battle,3=End,4=Added,5=EndJoin)."""
+    import state
+    import statehook
+    r = statehook.rings()
+    if r and r.get("da"):
+        return dict(r["da"])
+    base = state.latest("SC_Organization_ActivityStatusRet")
+    out = dict(base.get("status") or {}) if base else {}
+    t0 = base["_t"] if base else 0
+    for _t, _n, d, _p in (statehook.messages(t0, {"SC_Organization_ChangeActivityRet"}) or []):
+        if d and "type" in d and "status" in d:
+            out[d["type"]] = d["status"]
+    cmd = statehook.latest("SC_OrganizationWar_CommandRet", since=t0)
+    if cmd and not cmd.get("error") and cmd.get("cmd") == 1 and "status" in cmd:
+        out[4] = cmd["status"]
+    return out
+
+
+def _own_beast():
+    """Pajeet's clan beast type id (country 1->5 Uchiha, 2->6 Uzumaki, 3->7 Senju), or None."""
+    import state
+    info = state.latest("SC_Account_CharInfoNtf") or {}
+    c = info.get("country")
+    return (4 + c) if c in (1, 2, 3) else None
 
 
 def _now():
@@ -49,10 +81,27 @@ def _in_window(start, end, now):
 
 
 def due_events(now=None):
+    import statehook
     now = now or _now()
     day = now.strftime("%Y-%m-%d")
-    return [e for e in EVENTS if _in_window(e[2], e[3], now) and _joined.get(e[0]) != day
-            and time.time() - _inactive.get(e[0], 0) > 300]   # its Join was inactive < 5 min ago
+    if statehook.ring_act(9) is False:
+        return []
+    da = _da_status()
+    own = _own_beast()
+    out = []
+    for e in EVENTS:
+        name, _y, start, end = e
+        if not _in_window(start, end, now) or _joined.get(name) == day:
+            continue
+        if time.time() - _inactive.get(name, 0) <= 300:
+            continue
+        tid = TYPE_IDS.get(name)
+        if tid in (5, 6, 7) and own is not None and tid != own and da.get(tid) != 2:
+            continue
+        if tid in da and da[tid] not in (1, 2):
+            continue
+        out.append(e)
+    return out
 
 
 def urgent():
@@ -212,7 +261,19 @@ def run(bot):
             log.append(f"{name}: join button not active")
             ui.to_town(bot)
             continue
+        t_join = time.time()
         bot.g.click((JOIN_BOX[0] + JOIN_BOX[2]) / 2, (JOIN_BOX[1] + JOIN_BOX[3]) / 2)
+        if name == "konoha_conquest":
+            import statehook
+            cmd = statehook.wait_for("SC_OrganizationWar_CommandRet", t_join, timeout=6)
+            if (cmd and not cmd.get("error")) or _da_status().get(4) == 4:
+                _joined[name] = _now().strftime("%Y-%m-%d")
+                log.append(f"{name}: signed up")
+            else:
+                _inactive[name] = time.time()
+                log.append(f"{name}: signup unconfirmed ({cmd})")
+            ui.to_town(bot)
+            continue
         for _ in range(16):                # into the scene as soon as it shows: Auto Battle is ticked
             time.sleep(0.5)                # first thing (10-25 21:00 Keshav had to press it himself)
             if in_event_scene(bot.shot()):

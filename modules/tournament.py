@@ -33,6 +33,30 @@ POLL = 0.5
 MATCH_WAIT = 5 * 60
 REQUEUE_AFTER = 10 * 60
 _retry_at = 0.0
+_window_retries = {}   # (server_day, window_idx) -> retries used (capped at 1)
+
+
+def _window_idx(now=None):
+    now = (now or dt.datetime.now(SERVER_TZ)).time()
+    for i, (a, b) in enumerate(WINDOWS):
+        if dt.time.fromisoformat(a) <= now <= dt.time.fromisoformat(b):
+            return i
+    return None
+
+
+def _tt_open():
+    """Tournament live state from __nwRings(): True/False if known, else None."""
+    import statehook
+    r = statehook.rings()
+    if r is None:
+        return None
+    tt = r.get("tt")
+    if tt is not None:
+        if tt.get("open") is False or tt.get("rest") == 0:
+            return False
+    if statehook.ring_act(28) is False:
+        return False
+    return True
 
 
 def in_window(now=None):
@@ -48,14 +72,24 @@ def _left():
     return None if not c or c.get("error") or "rest" not in c else c["rest"]
 
 
+def _can_retry():
+    from bot import server_day
+    idx = _window_idx()
+    if idx is None:
+        return False
+    if _window_retries.get((server_day(), idx), 0) >= 2:
+        return False
+    return time.time() >= _retry_at
+
+
 def urgent():
     """In a tournament window: bot.py runs this module before any other (not while waiting
     to queue again after an empty queue, nor with no battles left: urgent modules skip ready())."""
-    return in_window() and time.time() >= _retry_at and _left() != 0
+    return in_window() and _can_retry() and _left() != 0 and _tt_open() is not False
 
 
 def ready(bot):
-    return in_window() and time.time() >= _retry_at and _left() != 0
+    return in_window() and _can_retry() and _left() != 0 and _tt_open() is not False
 
 
 def skip_free():
@@ -151,12 +185,19 @@ def _run_loop(bot, log, matches, last, since):
                 time.sleep(2)
         elif s == "matching":
             if time.time() - since > MATCH_WAIT:
+                from bot import server_day
                 trail(img, "queue-empty")
                 _leave_room(bot)
                 ui.to_town(bot)
+                idx = _window_idx()
+                key = (server_day(), idx)
+                _window_retries[key] = _window_retries.get(key, 0) + 1
                 _retry_at = time.time() + REQUEUE_AFTER
-                log.append(f"no opponent in {MATCH_WAIT // 60} min: left the queue, back at "
-                           f"{time.strftime('%H:%M', time.localtime(_retry_at))}")
+                if _window_retries[key] >= 2:
+                    log.append(f"no opponent in {MATCH_WAIT // 60} min: max 1 retry used for this window")
+                else:
+                    log.append(f"no opponent in {MATCH_WAIT // 60} min: left the queue, back at "
+                               f"{time.strftime('%H:%M', time.localtime(_retry_at))}")
                 break
             import direct
             idle_fps = False

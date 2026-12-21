@@ -318,7 +318,8 @@ def ready(bot):
     from bot import server_day
     if not _ran_today():
         return True
-    if (_trainings_left() or 0) > 0:
+    left = _trainings_left()
+    if (left or 0) > 0:
         return True
     r = progression.last(NAME, FRONTIER)
     return bool(r and r.get("result") == "loss" and r.get("day") == server_day()

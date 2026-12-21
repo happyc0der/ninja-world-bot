@@ -242,6 +242,9 @@ def _direct_todo():
         elif info.get("minor") == PICK_ONE_MINOR:
             out.append((it, None if str(it["template"]) in _picks() and direct_pick() else
                         "pick-one box with no saved choice (data/pick_one.json)"))
+        elif (lv is not None and (info.get("level") or 0) > lv
+              and not (info.get("minor") == PSYCHIC_MINOR and "fruit" in (it.get("name") or "").lower())):
+            out.append((it, "level-locked"))
         elif not _plain_use(it, lv):
             out.append((it, "not a plain Use: left"))
         else:
@@ -254,10 +257,13 @@ def ready(bot):
     Use and wasn't refused today; else (no sender) any wanted stack, as before (5 of 7 runs on
     10-22 hovered both pages for nothing)."""
     import direct
+    import statehook
     if direct.available("__nwUseItem"):
         todo = _direct_todo()
         if todo is not None:
             return any(why is None for _it, why in todo)
+    if not statehook.live():
+        return False
     stacks = _wanted_stacks()
     return True if stacks is None else bool(stacks)
 
@@ -271,7 +277,7 @@ def _run_direct(bot):
     log, state = [], {}
     for it, why in todo:
         if why:
-            if not why.startswith("refused"):
+            if not why.startswith(("refused", "level-locked")):
                 log.append(f"{it.get('name')}: {why}")
             continue
         q = min(it["quantity"], 999)
@@ -291,7 +297,8 @@ def _run_direct(bot):
             log.append(f"{it.get('name')}: {info}")
             continue
         log.append(f"{it.get('name')} x{q}: used")
-    ui.to_town(bot)
+    if state.get("opened"):
+        ui.to_town(bot)
     return "; ".join(log) or "nothing to open or use"
 
 

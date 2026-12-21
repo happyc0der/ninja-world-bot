@@ -58,8 +58,9 @@ def _server_state():
     in window order [{id, name, need, points, pos}], "targets": Target Task event types not yet
     finished}. Names, needs and points come from the game data (data/daily_tasks.json); the
     count from InfoRet (login), then TaskRet (accept / hand-in / give up) and FinishCountRet."""
+    import state
     import statehook as S
-    info = S.latest("SC_DailyTask_InfoRet")
+    info = S.latest("SC_DailyTask_InfoRet") or state.latest("SC_DailyTask_InfoRet", today=True)
     if not info or info.get("error") or "tasks" not in info:
         return None
     tasks = info["tasks"]
@@ -87,8 +88,10 @@ def _server_state():
     if cur:
         quest = task(cur, tasks.index(cur) if cur in tasks else None)
         quest["have"] = have
+    fresh_count = fresh.get("fresh_count") if fresh and "fresh_count" in fresh else info.get("fresh_count", 0)
     return {"quest": quest, "offers": [task(t, i) for i, t in enumerate(tasks)],
-            "targets": [t["event_type"] for t in targets if not t.get("finished")]}
+            "targets": [t["event_type"] for t in targets if not t.get("finished")],
+            "fresh_count": fresh_count}
 
 
 def _norm(s):
@@ -149,14 +152,24 @@ BOOST_TAB = (330, 78, 425, 104)       # its first tab, "Boost"
 
 
 def beast_boost(bot, times):
-    """Press the silver "Boost" in the Summon window `times` times (150K silver each), each confirmed
-    by the server (SC_PetTrainResponse, error 0) and a gold/coupon check. The window is checked by its
-    title and Boost tab; the button's own label, drawn over the scroll icon, rarely OCRs (10-27/28:
-    "0 boosts" every run, the task given up and on 10-28 left ongoing all day: 2/10 tasks)."""
+    """Press the silver "Boost" in the Summon window `times` times (150K silver each), using
+    __nwPetTrainSilver zero-UI when available, else clicking Summon."""
+    import direct
     import lv100
     import statehook
     if lv100.stopped("dailytask"):
         return "boosts stopped (data/dailytask_stopped: gold/coupons moved on a boost once)"
+    if direct.available("__nwPetTrainSilver") and 1 <= times <= 10:
+        before, t = lv100.money(), time.time()
+        rc = direct.call("__nwPetTrainSilver", int(times))
+        if rc == 0:
+            r = statehook.wait_for("SC_PetTrainResponse", t, timeout=6)
+            time.sleep(0.4)
+            if lv100.guard("dailytask", before, "beast boost direct", silver_max=times * 150_000):
+                return "0 boosts; STOP: gold/coupons moved on a boost"
+            if r and not r.get("error"):
+                return f"{times} boosts (direct)"
+            return f"0 boosts; boost refused ({(r or {}).get('error_text') or r or 'no reply'})"
     if not ui.open_icon(bot, "summon"):
         ui.to_town(bot)
         return "Summon not found"
@@ -458,6 +471,9 @@ def _abandon(bot, d, log):
         return (ui.find_text(img, ABANDON_BOX, "Abandon")
                 or ui.find_text(bot.shot(), ABANDON_BOX, "Abandon"))
 
+    if not d.get("pos"):
+        log.append(f"couldn't abandon {d['name']}: direct abandon failed and no card position")
+        return False
     img, cur = _select(bot, *d["pos"])
     hit = abandon_btn(img) if cur["name"] in (d["name"], "") else None
     if not hit:
@@ -567,33 +583,94 @@ def _hand_in(bot, q, log):
     return False
 
 
+def _direct_refresh():
+    """Zero-UI task refresh via __nwDailyRefresh() (free refresh or 1 Quest Refresh Card, guarded in AS3)."""
+    import direct, lv100, statehook
+    cards = lv100.count(REFRESH_CARD)
+    money, t = lv100.money(), time.time()
+    rc = direct.call("__nwDailyRefresh")
+    if rc != 0:
+        return False
+    r = statehook.wait_for("SC_DailyTask_FreshRet", t, timeout=5)
+    time.sleep(0.4)
+    if lv100.guard("dailytask", money, "a task refresh (direct)"):
+        return False
+    if not r or r.get("error"):
+        return False
+    return lv100.count(REFRESH_CARD) >= cards - 1
+
+
 def _run_server(bot, srv):
-    """Daily Task by the server's numbers: hand in, ladder chest, give up a stuck task, accept the
-    next by Keshav's order, then do it. Cards are clicked only to accept (or give up) one."""
+    """Daily Task by the server's numbers: zero-UI via Wave N __nwDaily* hooks when available,
+    else window clicks. Hand in, ladder chest, give up a stuck task, accept the next, then do it."""
     import direct
     import statehook as S
     log = []
-    if not _open(bot):
-        ui.to_town(bot)
-        return "Daily Task not found"
+    zero_ui = all(direct.available(k) for k in (
+        "__nwDailyInfo", "__nwDailyReward", "__nwDailyRefresh",
+        "__nwDailyAccept", "__nwDailyFinish", "__nwDailyAbandon"))
+    if zero_ui:
+        t_i = time.time()
+        direct.call("__nwDailyInfo")
+        if S.wait_for("SC_DailyTask_InfoRet", t_i, timeout=4):
+            srv = _server_state() or srv
+    else:
+        if not _open(bot):
+            ui.to_town(bot)
+            return "Daily Task not found"
     q = srv["quest"]
     # 1. Hand in first, before any card is drawn.
-    if q and q["need"] and q["have"] >= q["need"] and _hand_in(bot, q, log):
-        srv = _server_state() or srv
-        q = srv["quest"]
+    if q and q["need"] and q["have"] >= q["need"]:
+        if zero_ui:
+            t_f = time.time()
+            rc = direct.call("__nwDailyFinish", q["id"])
+            r = S.wait_for("SC_DailyTask_TaskRet", t_f, timeout=5) if rc == 0 else None
+            if r and r.get("op") == 3:
+                log.append(f"handed in {q['name']} {q['have']}/{q['need']} (direct)")
+                t_i = time.time()
+                direct.call("__nwDailyInfo")
+                S.wait_for("SC_DailyTask_InfoRet", t_i, timeout=4)
+                srv = _server_state() or srv
+                q = srv["quest"]
+            else:
+                log.append(f"direct Finish of {q['name']}: {r}")
+        elif _hand_in(bot, q, log):
+            srv = _server_state() or srv
+            q = srv["quest"]
     # 2. Ladder rewards.
-    img = bot.shot()
-    if ui.active(img, RECEIVE, min_sat=60):
-        bot.g.click((RECEIVE[0] + RECEIVE[2]) / 2, (RECEIVE[1] + RECEIVE[3]) / 2)
-        time.sleep(1.5)
-        log.append("received points rewards")
-    done, total = (_done_today(), 10) if _done_today() is not None else _numbers(ocr.read(bot.shot(), DONE_BOX))
+    if zero_ui:
+        import lv100 as _lv100
+        claimed = 0
+        for _ in range(10):
+            if _ladder_waiting() is False:
+                break
+            money, t_r = _lv100.money(), time.time()
+            rc = direct.call("__nwDailyReward")
+            if rc != 0:
+                break
+            r = S.wait_for("SC_DailyTask_RewardRet", t_r, timeout=5)
+            time.sleep(0.25)
+            if _lv100.guard("dailytask", money, "daily ladder reward"):
+                log.append("STOP: gold/coupons moved on daily ladder reward")
+                break
+            if not r or r.get("error"):
+                break
+            claimed += 1
+        if claimed:
+            log.append(f"received {claimed} points reward(s) (direct)")
+    else:
+        img = bot.shot()
+        if ui.active(img, RECEIVE, min_sat=60):
+            bot.g.click((RECEIVE[0] + RECEIVE[2]) / 2, (RECEIVE[1] + RECEIVE[3]) / 2)
+            time.sleep(1.5)
+            log.append("received points rewards")
+    done, total = (_done_today(), 10) if (_done_today() is not None or zero_ui) else _numbers(ocr.read(bot.shot(), DONE_BOX))
     # 3. A task the bot can't finish today is given up (only one can be ongoing).
     if q:
         _remember(q["name"])
         if DOABLE.get(q["name"]) in ("janken", "beast", "refine", "fights") and _stalled(q):
             log.append(f"{q['name']} stuck at {q['have']}/{q['need']} though the work is done: giving it up for today")
-        if not can_do(q["name"]) and not (q.get("need") and q.get("have", 0) >= q["need"]) and q["pos"] and _abandon(bot, q, log):
+        if not can_do(q["name"]) and not (q.get("need") and q.get("have", 0) >= q["need"]) and (q["pos"] or zero_ui) and _abandon(bot, q, log):
             q = None
     #    Keshav's order (2026-10-21): Double Reward, then a Target Task match (most points),
     #    then most points; nothing doable -> Refresh, only while it is free.
@@ -613,7 +690,10 @@ def _run_server(bot, srv):
                 break
             _pst = _progress()
             used_rc = _pst.get("target_refreshes", 0)
-            if used_rc >= 5 or not _free_refresh(bot):
+            if used_rc >= 5:
+                break
+            ok_ref = (_direct_refresh() if zero_ui else _free_refresh(bot))
+            if not ok_ref:
                 break
             _pst["target_refreshes"] = used_rc + 1
             json.dump(_pst, open(PROGRESS, "w", encoding="utf-8"))
@@ -624,7 +704,6 @@ def _run_server(bot, srv):
             targets = [d["name"] for d in srv["offers"] if d["event"] in srv["targets"]]
             pick = _choose(offers, targets)
             if pick and pick.get("id") and direct.available("__nwDailyAccept"):
-                # the window's own Accept (OnTaskReq(task, 1)): 10-27 "Accept not found" twice
                 t = time.time()
                 direct.call("__nwDailyAccept", pick["id"])
                 r = S.wait_for("SC_DailyTask_TaskRet", t, timeout=5)
@@ -635,12 +714,9 @@ def _run_server(bot, srv):
                 else:
                     log.append(f"accept {pick['name']}: {(r or {}).get('error') or r or 'no server reply'}")
                 break
-            if pick:
+            if pick and not zero_ui:
                 img, cur = _select(bot, *pick["pos"])
                 hit = ui.find_text(img, BTN_BOX, "Accept")
-                # The card is clicked at the server's position for it; OCR read the name as '' 16
-                # times on 10-22 (docs/speed-polling.md), so a blank read is trusted to the server's
-                # card order and the accept is checked by the reply's task id instead.
                 if hit and cur["name"] in (pick["name"], ""):
                     t = time.time()
                     bot.g.click(*hit)
@@ -658,11 +734,12 @@ def _run_server(bot, srv):
                     log.append(f"couldn't accept {pick['name']} (Accept {'found' if hit else 'not found'}, "
                                f"card read {cur['name']!r})")
                 break
-            if not _free_refresh(bot):
+            if not (_direct_refresh() if zero_ui else _free_refresh(bot)):
                 log.append("nothing doable and no free refresh")
                 break
             log.append("free refresh")
-    ui.to_town(bot)
+    if not zero_ui:
+        ui.to_town(bot)
     # 4. Work on it.
     if q and can_do(q["name"]):
         _work(bot, q["name"], q["have"], q["need"], log)
@@ -675,8 +752,9 @@ def _ladder_waiting():
     """True when a points-ladder chest (10 chests, one per 15 points) is claimable per the newest
     SC_DailyTask_InfoRet / RewardRet; None without them (docs/speed-polling.md). Points also rise
     on a hand-in without a new InfoRet, so a hand-in run always opens the window anyway."""
+    import state
     import statehook as S
-    info = S.latest("SC_DailyTask_InfoRet")
+    info = S.latest("SC_DailyTask_InfoRet") or state.latest("SC_DailyTask_InfoRet", today=True)
     if not info or "point" not in info:
         return None
     rew = S.latest("SC_DailyTask_RewardRet", since=info["_t"])
@@ -689,24 +767,26 @@ def ready(bot):
     """No window opened just to look: only for a hand-in, a ladder chest, a card to accept, or work
     this bot does itself (fortify and arena tasks are done by their own modules, and the server
     pushes the count when they finish)."""
+    import lv100
+    import statehook as S
     srv = _server_state()
     if srv is None:
-        return True
+        return False if not S.live() else True
     q = srv["quest"]
     if _finish_hidden(q):
-        # The window's shared progress is clamped (only the gold "Finish Now" shows) and a reload
-        # didn't help 12 times on 10-23: look again in an hour, not every 15 min.
         return False
     if q and q["need"] and q["have"] >= q["need"]:
         return True
     if _ladder_waiting():
         return True
     if q is None:
-        # Nothing accepted: open the window only if the day's ladder isn't finished. The count is
-        # the login InfoRet plus every hand-in since (10-23: ~40 window opens a day, 20 s each,
-        # all of them just to read "10/10 done today").
         done = _done_today()
-        return done is None or done < 10
+        if done is not None and done >= 10:
+            return False
+        doable = [d for d in srv["offers"] if d["pos"] and can_do(d["name"])]
+        if not doable and (srv.get("fresh_count") or 0) > 0 and lv100.count(REFRESH_CARD) < 1:
+            return False
+        return True
     if DOABLE.get(q["name"]) in ("fortify", "arena"):
         return not can_do(q["name"])      # done by their own modules; a run only to give it up
     return can_do(q["name"])
@@ -725,10 +805,10 @@ def _hand_in_due(srv):
 
 def _done_today():
     """Tasks handed in today, from the server: the login InfoRet's count plus every hand-in since
-    (TaskRet ops 3/4); None without them. The window's "Completed Tasks n/10" OCR read nothing
-    on most runs ("count unread")."""
+    (TaskRet ops 3/4); None without them."""
+    import state
     import statehook as S
-    info = S.latest("SC_DailyTask_InfoRet")
+    info = S.latest("SC_DailyTask_InfoRet") or state.latest("SC_DailyTask_InfoRet", today=True)
     if not info or "finish_count" not in info:
         return None
     rets = [d for _t, _n, d, _p in S.messages(info["_t"], {"SC_DailyTask_TaskRet"}) or [] if d]

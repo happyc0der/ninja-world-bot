@@ -80,13 +80,14 @@ def server_plan():
 
 
 def ready(bot):
+    import statehook
     from bot import server_day
     st = _state()
     if st.get("stopped") or st.get("all_done") == server_day():
         return False
     plan = server_plan()
     if plan is None:
-        return True
+        return statehook.ring_act(5) is not False
     used, end = plan
     return used < HUNTS and (end is None or time.time() >= end + 5)
 
@@ -190,14 +191,40 @@ def run(bot):
         used_since = sum(1 for _t, _n, d, _p in (statehook.messages(best["_t"], {"SC_TreasureMap_RefreshRet"}) or [])
                          if d and not d.get("error"))
         return max(best["silver_refreshes_left"] - used_since, 0)
+    import direct
     for _ in range(SILVER_REFRESHES - st.get("refreshes", 0)):   # (also counted: never a 6th)
-        img = bot.shot()
         srv_left = _srv_left()
-        if _gold_label(img) or (srv_left is not None and srv_left <= 0) or not _silver_label(img):
-            _keep_label(img, log)
+        if srv_left is not None and srv_left <= 0:
             break
         w0 = statehook.wallet() or {}
         g0, c0 = w0.get("gold"), w0.get("coupons")
+        if direct.available("__nwTreasureRefresh"):
+            t_ref = time.time()
+            rc = direct.call("__nwTreasureRefresh")
+            if rc == 5:
+                break
+            if rc == 0:
+                r = statehook.wait_for("SC_TreasureMap_RefreshRet", t_ref, timeout=4)
+                statehook.wait_for("SC_Account_CharBaseInfoUpdate", t_ref, timeout=1.0)
+                time.sleep(0.25)
+                w1 = statehook.wallet() or {}
+                g1, c1 = w1.get("gold"), w1.get("coupons")
+                if (g0 is not None and g1 is not None and g1 < g0) or (c0 is not None and c1 is not None and c1 < c0):
+                    st["stopped"] = f"gold/coupons changed after direct refresh ({g0}/{c0} -> {g1}/{c1})"
+                    json.dump(st, open(STATE, "w", encoding="utf-8"))
+                    ui.to_town(bot)
+                    return "STOP: gold/coupons changed after a refresh"
+                if r and r.get("error"):
+                    log.append(f"refresh refused ({r.get('error_text') or r['error']})")
+                    break
+                st["refreshes"] = st.get("refreshes", 0) + 1
+                json.dump(st, open(STATE, "w", encoding="utf-8"))
+                log.append(f"refresh (direct) -> {r.get('quality') if r else '?'}")
+                continue
+        img = bot.shot()
+        if _gold_label(img) or not _silver_label(img):
+            _keep_label(img, log)
+            break
         t_ref = time.time()
         bot.g.click((REFRESH_BOX[0] + REFRESH_BOX[2]) / 2, (REFRESH_BOX[1] + REFRESH_BOX[3]) / 2)
         r = statehook.wait_for("SC_TreasureMap_RefreshRet", t_ref, timeout=3)

@@ -53,6 +53,7 @@ HANDLERS_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data",
 JS_TAP = ("function(i,d){try{var w=window,q=w.__nwq||(w.__nwq=[]),n=w.__nwn=(w.__nwn||0)+1,t=Date.now();"
           "q.push([n,t,i,d]);if(q.length>=8000)q.splice(0,2000);"
           "(w.__nwlast||(w.__nwlast={}))[i]=[n,t,d];if(w.__nwPush)w.__nwPush([n,t,i,d].join())}catch(e){}}")
+JS_RING = "function(p,t,s){try{var r=window.__nwr||(window.__nwr={});r[p*10000+t]=s?1:0}catch(e){}}"
 
 
 def patch(data):
@@ -152,7 +153,9 @@ SENDERS = {   # processor class -> [(callback name, its method)]
                         # Wave I: open Ninja Bond window (auto-fetches SC_NinjaRelation_Get_Hero_Ret once loaded)
                         ("__nwOpenNinjaBond", "ProcessorsShortcutsOnActivityNinjaRelation"),
                         # Wave K: open Ninja Talent window (auto-fetches SC_NinjaTalent_Info_Ret once loaded)
-                        ("__nwOpenNinjaTalent", "ProcessorsShortcutsOnActivityNinjaTalent")],
+                        ("__nwOpenNinjaTalent", "ProcessorsShortcutsOnActivityNinjaTalent"),
+                        # Wave N: live highlight rings + DA/TT status (read-only, client-side)
+                        ("__nwRings", "nwRings")],
     # Spiritual Beast deploy/refresh/claim/raise/silver-only wash & devour (mode=0/3, selsect=0 hardcoded in AS3)
     "TPressorWindowTongLing": [("__nwBeastLoad", "PacketPerform_CS_TongLingReq"),
                                ("__nwBeastPut", "sendTongLingZhen"),
@@ -201,10 +204,28 @@ SENDERS = {   # processor class -> [(callback name, its method)]
     # Main Ninja Level free normal rewards (GIFTS_NORMAL = 1 only in direct.ALLOWED)
     "TProcessorLeadLevelGifts": [("__nwLeadGiftClaim", "PerformPacket_CS_LeadLevelGifts_Reward")],
     # Summoned Beast Gold Soul Refine (item 14100021 pills only; channeling.py caps batch to bag pills)
-    "TProcessorPet": [("__nwPetTrainSoul", "nwPetTrainSoul")],
+    # Wave N: silver boost (type=1 hardcoded) & scroll boost (type=2, checks bag 14100017 >= times)
+    "TProcessorPet": [("__nwPetTrainSoul", "nwPetTrainSoul"),
+                      ("__nwPetTrainSilver", "nwPetTrainSilver"),
+                      ("__nwPetTrainScroll", "nwPetTrainScroll")],
     # Daily Task: nwDailyFinish (added below), the free Finish (op 3) of a task; never op 4
+    # Wave N: zero-UI info / ladder reward / free-or-card refresh
     "TProcessorDailyQuest": [("__nwDailyFinish", "nwDailyFinish"), ("__nwDailyAccept", "nwDailyAccept"),
-                             ("__nwDailyAbandon", "nwDailyAbandon")],
+                             ("__nwDailyAbandon", "nwDailyAbandon"),
+                             ("__nwDailyInfo", "nwDailyInfo"),
+                             ("__nwDailyReward", "nwDailyReward"),
+                             ("__nwDailyRefresh", "nwDailyRefresh")],
+    # Wave N: Occult Techniques / Gather Spirits zero-UI harvest, free reset (FlushTimes < 3), upgrade
+    "TProcessorNijiaMystic": [("__nwMysticCollect", "nwMysticCollect"),
+                              ("__nwMysticReset", "nwMysticReset"),
+                              ("__nwMysticUpgrade", "nwMysticUpgrade")],
+    # Wave N: Forbidden Jutsu Lab zero-UI info, materials, silver basic research, jade research
+    "TProcessorWindowBloodSoulPurgatoryMain": [("__nwLabInfo", "nwLabInfo"),
+                                               ("__nwLabMaterials", "nwLabMaterials"),
+                                               ("__nwLabBasicResearch", "nwLabBasicResearch"),
+                                               ("__nwLabJadeResearch", "nwLabJadeResearch")],
+    # Wave N: Treasure Hunt zero-UI silver refresh (CurRefreshTimes < 5)
+    "TProcessorTreasureMap": [("__nwTreasureRefresh", "nwTreasureRefresh")],
     # Online Pack: the chest button's own claim (no arguments; the button calls it only when claimable)
     "TProcessorOnLineLiBao": [("__nwOnlineClaim", "GetReward_Req")],
     # S.Wpn swaps (docs/swpn.md): the client's own hero mount, CS_Heros_Mount [u32 hero][u32 uid0]
@@ -617,13 +638,18 @@ def _add_nw_use(abc):
     traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
     loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
                      "FIsResourcesLoadCompleted")
+    for mname in ("SetBtnLock", "UpdateBackpackCapacity"):
+        b_ua = abc.body_of[abc.find_method("TProcessorWindowUserAssets", mname)]
+        g_ua, _l = abcfile.assemble([("getlex", loaded), ("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+        abcfile.insert_code(b_ua, 2, g_ua)
+        if abcfile.check_body(abc, b_ua):
+            raise ValueError(f"TProcessorWindowUserAssets.{mname} guard failed: {abcfile.check_body(abc, b_ua)[:3]}")
     char = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_LoadBagResult", "getproperty", "FCharacter")
     appl = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_LoadBagResult", "getproperty", "Appliances")
     find = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_ReduceThings", "callproperty",
                    "GetInventoryByIdentifier")
     inv = _op_arg(abc, "TProcessorBackpack", "PerformPacket_SC_ReduceThings", "coerce", "TInventory")
-    head = [("getlocal_0",), ("pushscope",),
-            ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",), ("@loaded",)]
+    head = [("getlocal_0",), ("pushscope",)]
     use, _l = abcfile.assemble(head + [
         ("getlocal_0",), ("getproperty", char), ("getproperty", appl), ("getlocal_1",), ("getlocal_2",),
         ("callproperty", find, 2), ("coerce", inv), ("dup",), ("setlocal", 4), ("iftrue", "@found"),
@@ -1568,27 +1594,31 @@ def _add_nw_kage(abc):
 
 
 def _add_nw_mail_receive(abc):
-    """TProcessorMail.nwMailReceive(high:uint, low:uint): what the Mail window's Receive button does
-    for one mail (TProcessorWindowMail.ButtonReceiveAccessoryOnClick builds a Vector.<UInt64> of the
-    selected mails' ids and calls FOnReceiveAccessory = TProcessorMail.ProcessorOnReceiveAccessory,
-    which sends CS_Mail_GetAttachmentReq [u16 n][id]...). The button only sees the mails on the
-    window's current page, so a mail with attachments on a later page was never received (10-30:
-    three "Treasure Tree fruit reward" mails of 10-29 00:29, 61,200 each, made every run since 05:40
-    "no reply to Receive"). 4 until the Mail window is loaded in this game load (the reply handler
-    updates it), else 0 after the send. The reply (SC_Mail_GetAttachmentRep) clears the attachments
-    of the mail whose SortIndex matches by value."""
+    """TProcessorMail.nwMailReceive(high:uint, low:uint): zero-UI replicate of
+    TProcessorMail.ProcessorOnReceiveAccessory @32..177 (sets FIndexList, sends
+    CS_Mail_GetAttachmentReq [i16 1][u32 high][u32 low]), bypassing WindowsReset() which pops the
+    Mail window open. Guards TProcessorWindowMail.{SetBtnLock, Update} @2 on FIsResourcesLoadCompleted."""
     m = lambda cls, meth, op, short: _op_arg(abc, cls, meth, op, short)  # noqa: E731
     bu = "TProcessorWindowMail", "ButtonReceiveAccessoryOnClick"
     rx = "TProcessorMail", "ProcessorOnReceiveAccessory"
-    cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorMail"))
-    traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
     loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
                      "FIsResourcesLoadCompleted")
+    for mname in ("SetBtnLock", "Update"):
+        b_m = abc.body_of[abc.find_method("TProcessorWindowMail", mname)]
+        g_m, _l = abcfile.assemble([("getlex", loaded), ("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+        abcfile.insert_code(b_m, 2, g_m)
+        if abcfile.check_body(abc, b_m):
+            raise ValueError(f"TProcessorWindowMail.{mname} guard failed: {abcfile.check_body(abc, b_m)[:3]}")
+    b_m = abc.body_of[abc.find_method("TProcessorMail", "PerformPacket_SC_Mail_GetAttachmentRep")]
+    pne_mn = next(t["name"] for it in abc.instances if abc.mn(it["name"]).endswith("::TProcessorMail")
+                  for t in it["traits"] if (t["kb"] & 0x0F) == 1 and abc.short(t["name"]) == "PlayNewMailEffect")
+    c_pne, _lp = abcfile.assemble([("getlocal_0",), ("callpropvoid", pne_mn, 0)])
+    abcfile.insert_code(b_m, 339, c_pne)
+    if abcfile.check_body(abc, b_m):
+        raise ValueError(f"PerformPacket_SC_Mail_GetAttachmentRep ring refresh failed: {abcfile.check_body(abc, b_m)[:3]}")
     u = abc.qname("", "uint")
     code, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlex", m(*bu, "getlex", "Vector")), ("getlex", m(*bu, "getlex", "UInt64")), ("applytype", 1),
         ("construct", 0), ("setlocal_3",),
         ("findpropstrict", m(*rx, "findpropstrict", "UInt64")), ("constructprop", m(*rx, "constructprop", "UInt64"), 0),
@@ -1596,11 +1626,20 @@ def _add_nw_mail_receive(abc):
         ("dup",), ("getlocal_2",), ("setproperty", m(*rx, "setproperty", "Low")),
         ("setlocal", 4),
         ("getlocal_3",), ("getlocal", 4), ("callpropvoid", m(*bu, "callpropvoid", "push"), 1),
-        ("getlocal_0",), ("getlocal_0",), ("getlocal_3",), ("callpropvoid", traits["ProcessorOnReceiveAccessory"], 2),
+        ("getlocal_0",), ("getlocal_3",), ("setproperty", m(*rx, "initproperty", "FIndexList")),
+        ("getlex", m(*rx, "getlex", "SNetworkCore")), ("getlex", m(*rx, "getlex", "CONST_NETWORK")),
+        ("getproperty", m(*rx, "getproperty", "PACKETID_CS_Mail_GetAttachmentReq")),
+        ("callproperty", m(*rx, "callproperty", "PacketAcquire"), 1), ("dup",), ("setlocal", 5),
+        ("getproperty", m(*rx, "getproperty", "Data")), ("dup",),
+        ("pushbyte", 1), ("callpropvoid", m(*rx, "callpropvoid", "writeShort"), 1), ("dup",),
+        ("getlocal_1",), ("callpropvoid", m(*rx, "callpropvoid", "writeUnsignedInt"), 1),
+        ("getlocal_2",), ("callpropvoid", m(*rx, "callpropvoid", "writeUnsignedInt"), 1),
+        ("getlex", m(*rx, "getlex", "SNetworkCore")), ("getproperty", m(*rx, "getproperty", "Transceiver")),
+        ("getlocal", 5), ("callpropvoid", m(*rx, "callpropvoid", "PacketTransmit"), 1),
         ("pushbyte", 0), ("returnvalue",),
     ])
-    mi = abc.add_method("TProcessorMail", "nwMailReceive", [u, u], code, max_stack=4, like="ProcessorOnReceiveAccessory")
-    abc.body_of[mi]["locals"] = 5
+    mi = abc.add_method("TProcessorMail", "nwMailReceive", [u, u], code, max_stack=5, like="ProcessorOnReceiveAccessory")
+    abc.body_of[mi]["locals"] = 6
     errs = abcfile.check_body(abc, abc.body_of[mi])
     if errs:
         raise ValueError(f"nwMailReceive fails the check: {errs[:3]}")
@@ -3976,6 +4015,643 @@ def _add_nw_lottery_m(abc):
         raise ValueError(f"nwLotteryFree fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
 
 
+def _add_nw_rings_n(abc):
+    """Wave N: tap TProcessorShortcuts.ShowEffectNotification @2 -> JS_RING(pos, type, show) and
+    add TProcessorLobby.nwRings() returning compact snapshot:
+    'da=0:0,1:0,...;tt=open,rest,pts;act=01...;fn=01...;ev=id:vis:lit,...' (read-only, try/catch)."""
+    ei = abc.qname("flash.external", "ExternalInterface")
+    b_se = abc.body_of[abc.find_method("TProcessorShortcuts", "ShowEffectNotification")]
+    c_se, lab_se = abcfile.assemble([
+        ("@try",),
+        ("getlex", ei), ("getproperty", abc.qname("", "available")), ("iffalse", "@end"),
+        ("getlex", ei), ("pushstring", abc.string(JS_RING)),
+        ("getlocal_1",), ("getlocal_2",), ("getlocal_3",),
+        ("callpropvoid", abc.qname("", "call"), 4),
+        ("@tryend",),
+        ("jump", "@end"),
+        ("@catch",), ("pop",), ("getlocal_0",), ("pushscope",),
+        ("@end",),
+    ])
+    abcfile.insert_code(b_se, 2, c_se, exceptions=[[lab_se["@try"], lab_se["@tryend"], lab_se["@catch"], 0, 0]])
+    b_se["max_stack"] = max(b_se["max_stack"], 6)
+    if abcfile.check_body(abc, b_se):
+        raise ValueError(f"ShowEffectNotification tap failed: {abcfile.check_body(abc, b_se)[:3]}")
+
+    def slot(cls_n, sname):
+        i = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::" + cls_n))
+        return next(t["name"] for t in abc.instances[i]["traits"] if abc.short(t["name"]) == sname)
+
+    def q(s):
+        return abc.qname("", s)
+
+    cs_mn = _op_arg(abc, "TWindowActivity", "ShowEffectNotification", "getlex", "CONST_SHORTCUTS")
+    # locals: 1=out, 2=tmp/obj, 3=vec/sc, 4=i, 5=n, 6=btn/types, 7=ev_id, 8=vis, 9=lit
+    items = [
+        ("getlocal_0",), ("pushscope",),
+        ("pushstring", abc.string("")), ("setlocal_1",),
+        ("@try",),
+        # da=i:v,... from FProcessorDailyActivity.FActivityStatusVect
+        ("getlocal_0",), ("getproperty", slot("TProcessorLobby", "FProcessorDailyActivity")),
+        ("dup",), ("iffalse", "@no_da_pop"),
+        ("getproperty", slot("TProcessorDailyActivity", "FActivityStatusVect")),
+        ("dup",), ("iffalse", "@no_da_pop"),
+        ("setlocal_3",),
+        ("pushstring", abc.string("da=")), ("setlocal_1",),
+        ("getlocal_3",), ("getproperty", q("length")), ("convert_i",), ("setlocal", 5),
+        ("pushbyte", 0), ("setlocal", 4),
+        ("@da_lp",),
+        ("getlocal", 4), ("getlocal", 5), ("ifnlt", "@da_end"),
+        ("getlocal", 4), ("pushbyte", 0), ("ifeq", "@da_nocom"),
+        ("getlocal_1",), ("pushstring", abc.string(",")), ("add",), ("setlocal_1",),
+        ("@da_nocom",),
+        ("getlocal_1",), ("getlocal", 4), ("convert_s",), ("add",),
+        ("pushstring", abc.string(":")), ("add",),
+        ("getlocal_3",), ("getlocal", 4), ("getproperty", _op_arg(abc, "TProcessorDailyActivity", "GetDailyActivity", "getproperty", "[]")),
+        ("convert_s",), ("add",), ("setlocal_1",),
+        ("inclocal_i", 4), ("jump", "@da_lp"),
+        ("@no_da_pop",), ("pop",),
+        ("@da_end",),
+        # ;tt=open,rest,pts from FProcessorTopTeam.FTopTeamData
+        ("getlocal_0",), ("getproperty", slot("TProcessorLobby", "FProcessorTopTeam")),
+        ("dup",), ("iffalse", "@no_tt_pop"),
+        ("getproperty", slot("TProcessorTopTeam", "FTopTeamData")),
+        ("dup",), ("iffalse", "@no_tt_pop"),
+        ("setlocal_2",),
+        ("getlocal_1",), ("pushstring", abc.string(";tt=")), ("add",),
+        ("getlocal_2",), ("getproperty", q("FunctionIsOpen")), ("convert_s",), ("add",),
+        ("pushstring", abc.string(",")), ("add",),
+        ("getlocal_2",), ("getproperty", q("RestPlayCount")), ("convert_s",), ("add",),
+        ("pushstring", abc.string(",")), ("add",),
+        ("getlocal_2",), ("getproperty", q("NinjaPoint")), ("convert_s",), ("add",),
+        ("setlocal_1",),
+        ("jump", "@tt_end"),
+        ("@no_tt_pop",), ("pop",),
+        ("@tt_end",),
+        # ;act=01... from FProcessorShortcuts.FWindowActivity.FIsEffects
+        ("getlocal_0",), ("getproperty", slot("TProcessorLobby", "FProcessorShortcuts")),
+        ("dup",), ("iffalse", "@no_sc_pop"),
+        ("setlocal_2",),
+        ("getlocal_2",), ("getproperty", slot("TProcessorShortcuts", "FWindowActivity")),
+        ("dup",), ("iffalse", "@no_act_pop"),
+        ("getproperty", slot("TWindowActivity", "FIsEffects")),
+        ("dup",), ("iffalse", "@no_act_pop"),
+        ("setlocal_3",),
+        ("getlocal_1",), ("pushstring", abc.string(";act=")), ("add",), ("setlocal_1",),
+        ("getlocal_3",), ("getproperty", q("length")), ("convert_i",), ("setlocal", 5),
+        ("pushbyte", 0), ("setlocal", 4),
+        ("@act_lp",),
+        ("getlocal", 4), ("getlocal", 5), ("ifnlt", "@act_end"),
+        ("getlocal_3",), ("getlocal", 4), ("getproperty", _op_arg(abc, "TProcessorDailyActivity", "GetDailyActivity", "getproperty", "[]")),
+        ("iffalse", "@act_0"),
+        ("getlocal_1",), ("pushstring", abc.string("1")), ("add",), ("setlocal_1",),
+        ("jump", "@act_nxt"),
+        ("@act_0",),
+        ("getlocal_1",), ("pushstring", abc.string("0")), ("add",), ("setlocal_1",),
+        ("@act_nxt",),
+        ("inclocal_i", 4), ("jump", "@act_lp"),
+        ("@no_act_pop",), ("pop",),
+        ("@act_end",),
+        # ;fn=01... from FProcessorShortcuts.FWindowFunction.FUIShortcut.GetIsEffectByIndex(i)
+        ("getlocal_2",), ("getproperty", slot("TProcessorShortcuts", "FWindowFunction")),
+        ("dup",), ("iffalse", "@no_fn_pop"),
+        ("getproperty", slot("TWindowFunction", "FUIShortcut")),
+        ("dup",), ("iffalse", "@no_fn_pop"),
+        ("setlocal_3",),
+        ("getlocal_1",), ("pushstring", abc.string(";fn=")), ("add",), ("setlocal_1",),
+        ("getlocal_3",), ("getproperty", q("IsEffectLength")), ("convert_i",), ("setlocal", 5),
+        ("pushbyte", 0), ("setlocal", 4),
+        ("@fn_lp",),
+        ("getlocal", 4), ("getlocal", 5), ("ifnlt", "@fn_end"),
+        ("getlocal_3",), ("getlocal", 4), ("callproperty", q("GetIsEffectByIndex"), 1),
+        ("iffalse", "@fn_0"),
+        ("getlocal_1",), ("pushstring", abc.string("1")), ("add",), ("setlocal_1",),
+        ("jump", "@fn_nxt"),
+        ("@fn_0",),
+        ("getlocal_1",), ("pushstring", abc.string("0")), ("add",), ("setlocal_1",),
+        ("@fn_nxt",),
+        ("inclocal_i", 4), ("jump", "@fn_lp"),
+        ("@no_fn_pop",), ("pop",),
+        ("@fn_end",),
+        # ;ev=id:vis:lit,... from NewActiveList / NewActivitySecondary / ActiveListThird
+        ("getlocal_1",), ("pushstring", abc.string(";ev=")), ("add",), ("setlocal_1",),
+    ]
+    idx_mn = _op_arg(abc, "TProcessorDailyActivity", "GetDailyActivity", "getproperty", "[]")
+    # append 3 event lists safely
+    for tag, getter_ops, const_name in (
+        ("n1", [
+            ("getlocal_2",), ("getproperty", slot("TProcessorShortcuts", "FWindowNewActiveList")),
+            ("dup",), ("iffalse", "@n1_skip_pop"),
+            ("getproperty", slot("TWindowNewActiveList", "FUIShortcut")),
+        ], "NEW_ACTIVELIST_TYPE"),
+        ("n2", [
+            ("getlocal_2",), ("getproperty", slot("TProcessorShortcuts", "FWindowNewActiveList")),
+            ("dup",), ("iffalse", "@n2_skip_pop"),
+            ("getproperty", slot("TWindowNewActiveList", "FWindowNewActivitySecondary")),
+            ("dup",), ("iffalse", "@n2_skip_pop"),
+            ("getproperty", slot("TWindowNewActivitySecondary", "FUIShortcut")),
+        ], "NEW_ACTIVELIST_SECONDARY_TYPE"),
+        ("n3", [
+            ("getlocal_2",), ("getproperty", slot("TProcessorShortcuts", "FWindowActiveListThird")),
+            ("dup",), ("iffalse", "@n3_skip_pop"),
+            ("getproperty", slot("TWindowActiveListThird", "FUIShortcut")),
+        ], "ACTIVELIST_THIRD_TYPE"),
+    ):
+        items += getter_ops + [
+            ("dup",), ("iffalse", f"@{tag}_skip_pop"),
+            ("setlocal_3",),
+            ("getlex", cs_mn), ("getproperty", q(const_name)),
+            ("dup",), ("iffalse", f"@{tag}_skip_pop"),
+            ("setlocal", 6),
+            ("getlocal", 6), ("getproperty", q("length")), ("convert_i",), ("setlocal", 5),
+            ("pushbyte", 0), ("setlocal", 4),
+            (f"@{tag}_lp",),
+            ("getlocal", 4), ("getlocal", 5), ("ifnlt", f"@{tag}_end"),
+            ("getlocal", 6), ("getlocal", 4), ("getproperty", idx_mn), ("convert_i",), ("setlocal", 7),
+            ("getlocal", 7), ("pushshort", 999), ("ifeq", f"@{tag}_nxt"),
+            ("pushbyte", 0), ("setlocal", 8),
+            ("pushbyte", 0), ("setlocal", 9),
+            ("getlocal_3",), ("getlocal", 4), ("callproperty", q("GetButtonByIndex"), 1),
+            ("dup",), ("iffalse", f"@{tag}_nob_pop"),
+            ("getproperty", q("visible")), ("iffalse", f"@{tag}_nov"),
+            ("pushbyte", 1), ("setlocal", 8),
+            (f"@{tag}_nov",),
+            ("jump", f"@{tag}_lit"),
+            (f"@{tag}_nob_pop",), ("pop",),
+            (f"@{tag}_lit",),
+            ("getlocal", 4), ("getlocal_3",), ("getproperty", q("IsEffectLength")), ("ifnlt", f"@{tag}_emit"),
+            ("getlocal_3",), ("getlocal", 4), ("callproperty", q("GetIsEffectByIndex"), 1),
+            ("iffalse", f"@{tag}_emit"),
+            ("pushbyte", 1), ("setlocal", 9),
+            (f"@{tag}_emit",),
+            ("getlocal_1",), ("getlocal", 7), ("convert_s",), ("add",),
+            ("pushstring", abc.string(":")), ("add",),
+            ("getlocal", 8), ("convert_s",), ("add",),
+            ("pushstring", abc.string(":")), ("add",),
+            ("getlocal", 9), ("convert_s",), ("add",),
+            ("pushstring", abc.string(",")), ("add",),
+            ("setlocal_1",),
+            (f"@{tag}_nxt",),
+            ("inclocal_i", 4), ("jump", f"@{tag}_lp"),
+            (f"@{tag}_skip_pop",), ("pop",),
+            (f"@{tag}_end",),
+        ]
+    items += [
+        ("jump", "@ret"),
+        ("@no_sc_pop",), ("pop",),
+        ("@ret",),
+        ("getlocal_1",), ("returnvalue",),
+        ("@tryend",),
+        ("@catch",), ("setlocal", 2), ("getlocal_0",), ("pushscope",),
+        ("pushstring", abc.string("ERR:")), ("getlocal_2",), ("convert_s",), ("add",), ("returnvalue",),
+    ]
+    code, lab = abcfile.assemble(items)
+    mi = abc.add_method("TProcessorLobby", "nwRings", [], code, max_stack=6, like="nwMem")
+    abc.body_of[mi]["locals"] = 10
+    abc.body_of[mi]["exceptions"] = [[lab["@try"], lab["@tryend"], lab["@catch"], 0, 0]]
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"nwRings fails: {errs[:3]}")
+
+
+def _add_nw_daily_n(abc):
+    """Wave N: TProcessorDailyQuest.{nwDailyInfo(), nwDailyReward(), nwDailyRefresh()}.
+    Guards TProcessorWindowTask.{update, updateRefresh, UpdateExtraText} @2 and
+    TProcessorDailyQuest.PerformPacket_SC_DailyTask_RewardRetResponse @85 on FIsResourcesLoadCompleted."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet",
+                     "getlex", "FIsResourcesLoadCompleted")
+    for cls_n, mname, off in (
+        ("TProcessorWindowTask", "update", 2),
+        ("TProcessorWindowTask", "updateRefresh", 2),
+        ("TProcessorWindowTask", "UpdateExtraText", 2),
+        ("TProcessorDailyQuest", "PerformPacket_SC_DailyTask_RewardRetResponse", 85),
+    ):
+        b = abc.body_of[abc.find_method(cls_n, mname)]
+        g, _l = abcfile.assemble([("getlex", loaded), ("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+        abcfile.insert_code(b, off, g)
+        if abcfile.check_body(abc, b):
+            raise ValueError(f"{cls_n}.{mname} @{off} guard failed: {abcfile.check_body(abc, b)[:3]}")
+
+    def md(meth, op, short):
+        return _op_arg(abc, "TProcessorDailyQuest", meth, op, short)
+    def mp(op, short):
+        return _op_arg(abc, "TProcessorWindowPoint", "TanKuangSiMiDa", op, short)
+    b_ir = abc.body_of[abc.find_method("TProcessorDailyQuest", "PerformPacket_SC_DailyTask_InfoResponse")]
+    g_ir, _l = abcfile.assemble([
+        ("dup",), ("iffalse", "@skip_vis"), ("pop",),
+        ("getlocal_0",), ("getproperty", md("PerformPacket_SC_DailyTask_InfoResponse", "getproperty", "FProcessorWindowTask")),
+        ("getproperty", abc.qname("", "Visible")), ("@skip_vis",),
+    ])
+    abcfile.insert_code(b_ir, 68, g_ir)
+    if abcfile.check_body(abc, b_ir):
+        raise ValueError(f"PerformPacket_SC_DailyTask_InfoResponse @68 guard failed: {abcfile.check_body(abc, b_ir)[:3]}")
+    cls_dq = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorDailyQuest"))
+    tr_dq = {abc.short(t["name"]): t["name"] for t in abc.instances[cls_dq]["traits"] if t["kb"] & 0x0F == 1}
+    snet = md("DailyQusetInfoReq", "getlex", "SNetworkCore")
+    cn = md("DailyQusetInfoReq", "getlex", "CONST_NETWORK")
+    acq = md("DailyQusetInfoReq", "callproperty", "PacketAcquire")
+    tx = md("DailyQusetInfoReq", "getproperty", "Transceiver")
+    send = md("DailyQusetInfoReq", "callpropvoid", "PacketTransmit")
+
+    code_info, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", snet), ("getlex", cn),
+        ("getproperty", md("DailyQusetInfoReq", "getproperty", "PACKETID_CS_DailyTask_InfoReq")),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_1",),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_1",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi_i = abc.add_method("TProcessorDailyQuest", "nwDailyInfo", [], code_info, max_stack=4, like="OnTaskReq")
+    abc.body_of[mi_i]["locals"] = 2
+    if abcfile.check_body(abc, abc.body_of[mi_i]):
+        raise ValueError(f"nwDailyInfo fails: {abcfile.check_body(abc, abc.body_of[mi_i])[:3]}")
+
+    # nwDailyReward(): mirrors TProcessorWindowPoint.TanKuangSiMiDa, checking Point >= award.Mark
+    # locals: 1=dt, 2=bin, 3=idx/base, 4=cnt, 5=lv, 6=award, 7=k, 8=bit, 9=pkt
+    fdt = md("PerformPacket_SC_DailyTask_RewardRetResponse", "getproperty", "FDailytask")
+    fbin = md("PerformPacket_SC_DailyTask_RewardRetResponse", "getproperty", "FDailyAwardBin")
+    fchar = md("DailyQusetInfoReq", "getproperty", "FCharacter")
+    tda = mp("getlex", "TDailyAward")
+    code_rew, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", fdt), ("dup",), ("iffalse", "@ret4_pop"), ("setlocal_1",),
+        ("getlocal_0",), ("getproperty", fbin), ("dup",), ("iffalse", "@ret4_pop"), ("setlocal_2",),
+        ("getlocal_0",), ("getproperty", fchar), ("getproperty", mp("getproperty", "MainHero")),
+        ("getproperty", mp("getproperty", "Level")), ("convert_u",), ("setlocal", 5),
+        ("getlocal_2",), ("getproperty", mp("getproperty", "Count")), ("convert_u",), ("setlocal", 4),
+        ("pushbyte", 0), ("convert_u",), ("setlocal_3",),
+        ("@lv_lp",),
+        ("getlocal_3",), ("getlocal", 4), ("ifnlt", "@lv_done"),
+        ("getlocal_2",), ("getlocal_3",), ("callproperty", mp("callproperty", "GetDatebaseByIndex"), 1),
+        ("getlex", tda), ("astypelate",), ("dup",), ("iffalse", "@lv_nxt_pop"),
+        ("getproperty", mp("getproperty", "Level1")), ("getlocal", 5), ("ifgt", "@lv_done"),
+        ("jump", "@lv_nxt"),
+        ("@lv_nxt_pop",), ("pop",),
+        ("@lv_nxt",),
+        ("inclocal_i", 3), ("jump", "@lv_lp"),
+        ("@lv_done",),
+        ("getlocal_3",), ("pushbyte", 10), ("iflt", "@ret4"),
+        ("getlocal_3",), ("pushbyte", 10), ("subtract",), ("convert_i",), ("setlocal_3",),
+        ("pushbyte", 0), ("setlocal", 7),
+        ("@k_lp",),
+        ("getlocal", 7), ("pushbyte", 10), ("ifnlt", "@ret3"),
+        ("getlocal_1",), ("getproperty", mp("getproperty", "IsAward")),
+        ("pushbyte", 1), ("getlocal", 7), ("lshift",), ("bitand",),
+        ("iftrue", "@k_nxt"),
+        ("getlocal_2",), ("getlocal_3",), ("getlocal", 7), ("add",),
+        ("callproperty", mp("callproperty", "GetDatebaseByIndex"), 1),
+        ("getlex", tda), ("astypelate",), ("dup",), ("iffalse", "@ret4_pop"),
+        ("setlocal", 6),
+        ("getlocal_1",), ("getproperty", abc.qname("", "Point")),
+        ("getlocal", 6), ("getproperty", abc.qname("", "Mark")),
+        ("iflt", "@ret3"),
+        ("getlex", snet), ("getlex", cn),
+        ("getproperty", mp("getproperty", "PACKETID_CS_DailyTask_RewardReq")),
+        ("callproperty", acq, 1), ("dup",), ("setlocal", 9),
+        ("getproperty", mp("getproperty", "Data")),
+        ("getlocal_3",), ("getlocal", 7), ("add",), ("pushbyte", 1), ("add",), ("convert_i",),
+        ("callpropvoid", mp("callpropvoid", "writeInt"), 1),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal", 9), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@k_nxt",),
+        ("inclocal_i", 7), ("jump", "@k_lp"),
+        ("@ret3",), ("pushbyte", 3), ("returnvalue",),
+        ("@ret4_pop",), ("pop",),
+        ("@ret4",), ("pushbyte", 4), ("returnvalue",),
+    ])
+    mi_r = abc.add_method("TProcessorDailyQuest", "nwDailyReward", [], code_rew, max_stack=5, like="OnTaskReq")
+    abc.body_of[mi_r]["locals"] = 10
+    if abcfile.check_body(abc, abc.body_of[mi_r]):
+        raise ValueError(f"nwDailyReward fails: {abcfile.check_body(abc, abc.body_of[mi_r])[:3]}")
+
+    # nwDailyRefresh(): FreshCount == 0 OR bag holds Quest Refresh Card 14107071 >= 1
+    code_ref, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", fdt), ("dup",), ("iffalse", "@ret4_pop"),
+        ("getproperty", abc.qname("", "FreshCount")), ("pushbyte", 0), ("ifeq", "@do_ref"),
+        ("getlocal_0",), ("getproperty", fchar), ("getproperty", abc.qname("", "Appliances")),
+        ("pushint", abc.int_const(14107071)),
+        ("callproperty", abc.qname("", "GetAllCountByTempletID"), 1),
+        ("pushbyte", 1), ("ifnlt", "@do_ref"),
+        ("pushbyte", 5), ("returnvalue",),
+        ("@do_ref",),
+        ("getlocal_0",), ("callpropvoid", tr_dq["TaskRefresh"], 0),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@ret4_pop",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+    ])
+    mi_f = abc.add_method("TProcessorDailyQuest", "nwDailyRefresh", [], code_ref, max_stack=4, like="OnTaskReq")
+    if abcfile.check_body(abc, abc.body_of[mi_f]):
+        raise ValueError(f"nwDailyRefresh fails: {abcfile.check_body(abc, abc.body_of[mi_f])[:3]}")
+
+
+def _add_nw_pet_n(abc):
+    """Wave N: TProcessorPet.{nwPetTrainSilver(times), nwPetTrainScroll(times)}.
+    Guards TProcessorWindowPetLevel.{SetBtDisable, Update} @2 and TProcessorWindowTrainPetSoul.UpdateSoul @2."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet",
+                     "getlex", "FIsResourcesLoadCompleted")
+    for cls_n, mname in (
+        ("TProcessorWindowPetLevel", "SetBtDisable"),
+        ("TProcessorWindowPetLevel", "Update"),
+        ("TProcessorWindowTrainPetSoul", "UpdateSoul"),
+    ):
+        b = abc.body_of[abc.find_method(cls_n, mname)]
+        g, _l = abcfile.assemble([("getlex", loaded), ("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+        abcfile.insert_code(b, 2, g)
+        if abcfile.check_body(abc, b):
+            raise ValueError(f"{cls_n}.{mname} guard failed: {abcfile.check_body(abc, b)[:3]}")
+
+    cls_p = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorPet"))
+    tr_p = {abc.short(t["name"]): t["name"] for t in abc.instances[cls_p]["traits"] if t["kb"] & 0x0F == 1}
+    slog = _op_arg(abc, "TProcessorPet", "TrainPet", "getlex", "SLogicsCore")
+    char_p = _op_arg(abc, "TProcessorPet", "TrainPet", "getproperty", "Character")
+    mtv = _op_arg(abc, "TProcessorPet", "TrainPet", "setproperty", "MaxTempValue")
+    u = abc.qname("", "uint")
+
+    code_s, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushbyte", 1), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushbyte", 10), ("ifgt", "@bad"),
+        ("getlex", slog), ("getproperty", char_p), ("getproperty", mtv), ("iffalse", "@ok"),
+        ("pushbyte", 5), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("pushbyte", 1), ("convert_u",), ("getlocal_1",),
+        ("callpropvoid", tr_p["TrainPet"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ])
+    mi_s = abc.add_method("TProcessorPet", "nwPetTrainSilver", [u], code_s, max_stack=4, like="TrainPet")
+    if abcfile.check_body(abc, abc.body_of[mi_s]):
+        raise ValueError(f"nwPetTrainSilver fails: {abcfile.check_body(abc, abc.body_of[mi_s])[:3]}")
+
+    code_c, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushbyte", 1), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushbyte", 50), ("ifgt", "@bad"),
+        ("getlex", slog), ("getproperty", char_p), ("getproperty", mtv), ("iftrue", "@busy"),
+        ("getlex", slog), ("getproperty", char_p), ("getproperty", abc.qname("", "Appliances")),
+        ("pushint", abc.int_const(14100017)),
+        ("callproperty", abc.qname("", "GetAllCountByTempletID"), 1),
+        ("getlocal_1",), ("ifnlt", "@ok"),
+        ("@busy",), ("pushbyte", 5), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("pushbyte", 2), ("convert_u",), ("getlocal_1",),
+        ("callpropvoid", tr_p["TrainPet"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ])
+    mi_c = abc.add_method("TProcessorPet", "nwPetTrainScroll", [u], code_c, max_stack=4, like="TrainPet")
+    if abcfile.check_body(abc, abc.body_of[mi_c]):
+        raise ValueError(f"nwPetTrainScroll fails: {abcfile.check_body(abc, abc.body_of[mi_c])[:3]}")
+
+
+def _add_nw_mystic_n(abc):
+    """Wave N: TProcessorNijiaMystic.{nwMysticCollect(), nwMysticReset(), nwMysticUpgrade(mysticId)}.
+    Guards TProcessorNijiaMystic.UpdataUI @2 on FIsResourcesLoadCompleted."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet",
+                     "getlex", "FIsResourcesLoadCompleted")
+    b_ui = abc.body_of[abc.find_method("TProcessorNijiaMystic", "UpdataUI")]
+    g_ui, _l = abcfile.assemble([("getlex", loaded), ("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+    abcfile.insert_code(b_ui, 2, g_ui)
+    if abcfile.check_body(abc, b_ui):
+        raise ValueError(f"TProcessorNijiaMystic.UpdataUI guard failed: {abcfile.check_body(abc, b_ui)[:3]}")
+
+    fdat = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_CollectResetRet", "getproperty", "FNijiaMysticData")
+    rmat = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_CollectResetRet", "getproperty", "RefreshMaterialVect")
+    idx_mn = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_CollectResetRet", "setproperty", "[]")
+    ft = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_CollectResetRet", "getproperty", "FlushTimes")
+    snet = _op_arg(abc, "TProcessorWindowNijiaMysticCollect", "OnCollectClick", "getlex", "SNetworkCore")
+    cn = _op_arg(abc, "TProcessorWindowNijiaMysticCollect", "OnCollectClick", "getlex", "CONST_NETWORK")
+    acq = _op_arg(abc, "TProcessorWindowNijiaMysticCollect", "OnCollectClick", "callproperty", "PacketAcquire")
+    tx = _op_arg(abc, "TProcessorWindowNijiaMysticCollect", "OnCollectClick", "getproperty", "Transceiver")
+    send = _op_arg(abc, "TProcessorWindowNijiaMysticCollect", "OnCollectClick", "callpropvoid", "PacketTransmit")
+
+    # nwMysticCollect(): requires any RefreshMaterialVect[i] != 0
+    code_col, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", fdat), ("dup",), ("iffalse", "@ret4_pop"),
+        ("getproperty", rmat), ("dup",), ("iffalse", "@ret4_pop"),
+        ("setlocal_1",),
+        ("getlocal_1",), ("getproperty", abc.qname("", "length")), ("convert_i",), ("setlocal_2",),
+        ("pushbyte", 0), ("setlocal_3",),
+        ("@lp",),
+        ("getlocal_3",), ("getlocal_2",), ("ifnlt", "@ret3"),
+        ("getlocal_1",), ("getlocal_3",), ("getproperty", idx_mn), ("iftrue", "@go"),
+        ("inclocal_i", 3), ("jump", "@lp"),
+        ("@go",),
+        ("getlex", snet), ("getlex", cn),
+        ("getproperty", _op_arg(abc, "TProcessorWindowNijiaMysticCollect", "OnCollectClick", "getproperty", "PACKETID_CS_NijiaMystic_CollectReq")),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_3",),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_3",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@ret3",), ("pushbyte", 3), ("returnvalue",),
+        ("@ret4_pop",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+    ])
+    mi_col = abc.add_method("TProcessorNijiaMystic", "nwMysticCollect", [], code_col, max_stack=4, like="UpdataUI")
+    abc.body_of[mi_col]["locals"] = 4
+    if abcfile.check_body(abc, abc.body_of[mi_col]):
+        raise ValueError(f"nwMysticCollect fails: {abcfile.check_body(abc, abc.body_of[mi_col])[:3]}")
+
+    # nwMysticReset(): HARD AS3 F2P GUARD: FlushTimes < 3 AND all RefreshMaterialVect[i] == 0
+    code_rst, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", fdat), ("dup",), ("iffalse", "@ret4_pop"),
+        ("dup",), ("setlocal_1",),
+        ("getproperty", ft), ("pushbyte", 3), ("ifnlt", "@ret5"),
+        ("getlocal_1",), ("getproperty", rmat), ("dup",), ("iffalse", "@ret4_pop"),
+        ("setlocal_2",),
+        ("getlocal_2",), ("getproperty", abc.qname("", "length")), ("convert_i",), ("setlocal_3",),
+        ("pushbyte", 0), ("setlocal", 4),
+        ("@lp",),
+        ("getlocal", 4), ("getlocal_3",), ("ifnlt", "@go"),
+        ("getlocal_2",), ("getlocal", 4), ("getproperty", idx_mn), ("iftrue", "@ret3"),
+        ("inclocal_i", 4), ("jump", "@lp"),
+        ("@go",),
+        ("getlex", snet), ("getlex", cn),
+        ("getproperty", _op_arg(abc, "TProcessorWindowNijiaMysticCollect", "SureResetOk", "getproperty", "PACKETID_CS_NijiaMystic_CollectResetReq")),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_3",),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_3",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@ret3",), ("pushbyte", 3), ("returnvalue",),
+        ("@ret5",), ("pushbyte", 5), ("returnvalue",),
+        ("@ret4_pop",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+    ])
+    mi_rst = abc.add_method("TProcessorNijiaMystic", "nwMysticReset", [], code_rst, max_stack=4, like="UpdataUI")
+    abc.body_of[mi_rst]["locals"] = 5
+    if abcfile.check_body(abc, abc.body_of[mi_rst]):
+        raise ValueError(f"nwMysticReset fails: {abcfile.check_body(abc, abc.body_of[mi_rst])[:3]}")
+
+    # nwMysticUpgrade(mysticId:uint): 1000001..8999999
+    code_up, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushint", abc.int_const(1000001)), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushint", abc.int_const(8999999)), ("ifgt", "@bad"),
+        ("getlex", snet), ("getlex", cn),
+        ("getproperty", _op_arg(abc, "TProcessorWindowNijiaMystic", "OnUpgradeMystic", "getproperty", "PACKETID_CS_NijiaMystic_UpgradeReq")),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_2",),
+        ("getproperty", _op_arg(abc, "TProcessorWindowNijiaMystic", "OnUpgradeMystic", "getproperty", "Data")),
+        ("getlocal_1",), ("callpropvoid", _op_arg(abc, "TProcessorWindowNijiaMystic", "OnUpgradeMystic", "callpropvoid", "writeUnsignedInt"), 1),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_2",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ])
+    mi_up = abc.add_method("TProcessorNijiaMystic", "nwMysticUpgrade", [abc.qname("", "uint")], code_up, max_stack=4, like="UpdataUI")
+    abc.body_of[mi_up]["locals"] = 3
+    if abcfile.check_body(abc, abc.body_of[mi_up]):
+        raise ValueError(f"nwMysticUpgrade fails: {abcfile.check_body(abc, abc.body_of[mi_up])[:3]}")
+
+
+def _add_nw_lab_n(abc):
+    """Wave N: TProcessorWindowBloodSoulPurgatoryMain.{nwLabInfo(), nwLabMaterials(),
+    nwLabBasicResearch(slot), nwLabJadeResearch(slot, count)}.
+    Guards TProcessorWindowBloodSoulPurgatory.{SetGetStuffBtn, BloodSoulPurgatory_Initili_Ret,
+    BloodSoulPurgatory_Practice_Ret, CustomBack} @2 on FIsResourcesLoadCompleted."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet",
+                     "getlex", "FIsResourcesLoadCompleted")
+    for mname in ("SetGetStuffBtn", "BloodSoulPurgatory_Initili_Ret", "BloodSoulPurgatory_Practice_Ret", "CustomBack"):
+        b = abc.body_of[abc.find_method("TProcessorWindowBloodSoulPurgatory", mname)]
+        g, _l = abcfile.assemble([("getlex", loaded), ("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+        abcfile.insert_code(b, 2, g)
+        if abcfile.check_body(abc, b):
+            raise ValueError(f"TProcessorWindowBloodSoulPurgatory.{mname} guard failed: {abcfile.check_body(abc, b)[:3]}")
+
+    cls_l = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorWindowBloodSoulPurgatoryMain"))
+    tr_l = {abc.short(t["name"]): t["name"] for t in abc.instances[cls_l]["traits"] if t["kb"] & 0x0F == 1}
+    def ml(op, short):
+        return _op_arg(abc, "TProcessorWindowBloodSoulPurgatoryMain", "AlonePopFrameFunF", op, short)
+    bs_cls = next(it["name"] for it in abc.instances if abc.mn(it["name"]).endswith("::TProcessorBloodSoul"))
+    idx_mn = _op_arg(abc, "TProcessorDailyActivity", "GetDailyActivity", "getproperty", "[]")
+    u = abc.qname("", "uint")
+
+    code_info, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("callpropvoid", tr_l["CustomsInitiRet"], 0),
+        ("getlocal_0",), ("callpropvoid", tr_l["BloodSoulPurgatoryRet"], 0),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi_i = abc.add_method("TProcessorWindowBloodSoulPurgatoryMain", "nwLabInfo", [], code_info, max_stack=2, like="CustomsInitiRet")
+    if abcfile.check_body(abc, abc.body_of[mi_i]):
+        raise ValueError(f"nwLabInfo fails: {abcfile.check_body(abc, abc.body_of[mi_i])[:3]}")
+
+    code_mat, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("callpropvoid", tr_l["ShortcutGetStuffBtnFunF"], 0),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi_m = abc.add_method("TProcessorWindowBloodSoulPurgatoryMain", "nwLabMaterials", [], code_mat, max_stack=2, like="CustomsInitiRet")
+    if abcfile.check_body(abc, abc.body_of[mi_m]):
+        raise ValueError(f"nwLabMaterials fails: {abcfile.check_body(abc, abc.body_of[mi_m])[:3]}")
+
+    code_br, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushbyte", 3), ("ifgt", "@bad"),
+        ("getlex", ml("getlex", "SLogicsCore")), ("getproperty", ml("getproperty", "Character")),
+        ("getproperty", ml("setproperty", "MaxTempValue")), ("iffalse", "@ok"),
+        ("pushbyte", 5), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("getlocal_1",), ("pushbyte", 1), ("convert_u",),
+        ("callpropvoid", tr_l["AlonePopFrameFunF"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ])
+    mi_br = abc.add_method("TProcessorWindowBloodSoulPurgatoryMain", "nwLabBasicResearch", [u], code_br, max_stack=4, like="CustomsInitiRet")
+    if abcfile.check_body(abc, abc.body_of[mi_br]):
+        raise ValueError(f"nwLabBasicResearch fails: {abcfile.check_body(abc, abc.body_of[mi_br])[:3]}")
+
+    # nwLabJadeResearch(slot:uint, count:uint): HARD AS3 F2P GUARD: bag[slot_jade] + bag[14107119] >= count
+    # locals: 1=slot, 2=count, 3=appl, 4=have, 5=pkt, 6=data
+    code_jr, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushbyte", 3), ("ifgt", "@bad"),
+        ("getlocal_2",), ("pushbyte", 1), ("iflt", "@bad"),
+        ("getlocal_2",), ("pushbyte", 100), ("ifgt", "@bad"),
+        ("getlex", ml("getlex", "SLogicsCore")), ("getproperty", ml("getproperty", "Character")),
+        ("getproperty", ml("setproperty", "MaxTempValue")), ("iftrue", "@busy"),
+        ("getlex", ml("getlex", "SLogicsCore")), ("getproperty", ml("getproperty", "Character")),
+        ("getproperty", abc.qname("", "Appliances")), ("dup",), ("setlocal_3",),
+        ("getlex", bs_cls), ("getproperty", abc.qname("", "InventoryItemId")),
+        ("getlocal_1",), ("getproperty", idx_mn),
+        ("callproperty", abc.qname("", "GetAllCountByTempletID"), 1), ("setlocal", 4),
+        ("getlocal_3",), ("pushint", abc.int_const(14107119)),
+        ("callproperty", abc.qname("", "GetAllCountByTempletID"), 1),
+        ("getlocal", 4), ("add",), ("getlocal_2",), ("ifnlt", "@ok"),
+        ("@busy",), ("pushbyte", 5), ("returnvalue",),
+        ("@ok",),
+        ("getlex", ml("getlex", "SLogicsCore")), ("getproperty", ml("getproperty", "Character")),
+        ("pushbyte", 1), ("setproperty", ml("setproperty", "MaxTempValue")),
+        ("getlex", ml("getlex", "SNetworkCore")), ("getlex", ml("getlex", "CONST_NETWORK")),
+        ("getproperty", ml("getproperty", "PACKETID_CS_BloodSoulPurgatory_Practice_Req")),
+        ("callproperty", ml("callproperty", "PacketAcquire"), 1), ("dup",), ("setlocal", 5),
+        ("getproperty", ml("getproperty", "Data")), ("dup",), ("setlocal", 6),
+        ("getlocal_1",), ("callpropvoid", ml("callpropvoid", "writeUnsignedInt"), 1),
+        ("getlocal", 6),
+        ("getlocal_2",), ("pushbyte", 1), ("ifeq", "@one"),
+        ("pushbyte", 3), ("jump", "@mode"),
+        ("@one",), ("pushbyte", 2),
+        ("@mode",), ("convert_u",), ("callpropvoid", ml("callpropvoid", "writeUnsignedInt"), 1),
+        ("getlocal", 6), ("getlocal_2",), ("callpropvoid", ml("callpropvoid", "writeUnsignedInt"), 1),
+        ("getlex", ml("getlex", "SNetworkCore")), ("getproperty", ml("getproperty", "Transceiver")),
+        ("getlocal", 5), ("callpropvoid", ml("callpropvoid", "PacketTransmit"), 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ])
+    mi_jr = abc.add_method("TProcessorWindowBloodSoulPurgatoryMain", "nwLabJadeResearch", [u, u], code_jr, max_stack=5, like="CustomsInitiRet")
+    abc.body_of[mi_jr]["locals"] = 7
+    if abcfile.check_body(abc, abc.body_of[mi_jr]):
+        raise ValueError(f"nwLabJadeResearch fails: {abcfile.check_body(abc, abc.body_of[mi_jr])[:3]}")
+
+
+def _add_nw_treasure_n(abc):
+    """Wave N: TProcessorTreasureMap.nwTreasureRefresh() (checks FIsInit && CurRefreshTimes < 5).
+    Guards TProcessorWindowMapSelect.SetBtnEnable @2 and PacketPerform_SC_TreasureMap_RefreshRet @203."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet",
+                     "getlex", "FIsResourcesLoadCompleted")
+    fscene = _op_arg(abc, "TProcessorWindowMapSelect", "SetBtnEnable", "getproperty", "FScene")
+    b_sbe = abc.body_of[abc.find_method("TProcessorWindowMapSelect", "SetBtnEnable")]
+    g_sbe, _l = abcfile.assemble([("getlocal_0",), ("getproperty", fscene), ("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+    abcfile.insert_code(b_sbe, 2, g_sbe)
+    if abcfile.check_body(abc, b_sbe):
+        raise ValueError(f"TProcessorWindowMapSelect.SetBtnEnable guard failed: {abcfile.check_body(abc, b_sbe)[:3]}")
+    b_rf = abc.body_of[abc.find_method("TProcessorTreasureMap", "PacketPerform_SC_TreasureMap_RefreshRet")]
+    g_rf, _l = abcfile.assemble([("getlex", loaded), ("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+    abcfile.insert_code(b_rf, 203, g_rf)
+    if abcfile.check_body(abc, b_rf):
+        raise ValueError(f"TProcessorTreasureMap.PacketPerform_SC_TreasureMap_RefreshRet @203 guard failed: {abcfile.check_body(abc, b_rf)[:3]}")
+
+    cls_tm = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::TProcessorTreasureMap"))
+    finit = next(t["name"] for t in abc.instances[cls_tm]["traits"] if abc.short(t["name"]) == "FIsInit")
+    ftmd = _op_arg(abc, "TProcessorTreasureMap", "PacketPerform_SC_TreasureMap_RefreshRet", "getproperty", "FTreasureMapData")
+    crt = _op_arg(abc, "TProcessorTreasureMap", "PacketPerform_SC_TreasureMap_RefreshRet", "getproperty", "CurRefreshTimes")
+    snet = _op_arg(abc, "TProcessorWindowMapSelect", "OnRefreshMapSure", "getlex", "SNetworkCore")
+    cn = _op_arg(abc, "TProcessorWindowMapSelect", "OnRefreshMapSure", "getlex", "CONST_NETWORK")
+    pkt_r = _op_arg(abc, "TProcessorWindowMapSelect", "OnRefreshMapSure", "getproperty", "PACKETID_CS_TreasureMap_RefreshReq")
+    acq = _op_arg(abc, "TProcessorWindowMapSelect", "OnRefreshMapSure", "callproperty", "PacketAcquire")
+    tx = _op_arg(abc, "TProcessorWindowMapSelect", "OnRefreshMapSure", "getproperty", "Transceiver")
+    send = _op_arg(abc, "TProcessorWindowMapSelect", "OnRefreshMapSure", "callpropvoid", "PacketTransmit")
+
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", finit), ("iffalse", "@ret4"),
+        ("getlocal_0",), ("getproperty", ftmd), ("dup",), ("iffalse", "@ret4_pop"),
+        ("getproperty", crt), ("pushbyte", 5), ("ifnlt", "@ret5"),
+        ("getlex", snet), ("getlex", cn), ("getproperty", pkt_r),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_1",),
+        ("getlex", snet), ("getproperty", tx),
+        ("getlocal_1",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@ret5",), ("pushbyte", 5), ("returnvalue",),
+        ("@ret4_pop",), ("pop",),
+        ("@ret4",), ("pushbyte", 4), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorTreasureMap", "nwTreasureRefresh", [], code, max_stack=4, like="Send_C_S_Initilization")
+    abc.body_of[mi]["locals"] = 2
+    if abcfile.check_body(abc, abc.body_of[mi]):
+        raise ValueError(f"nwTreasureRefresh fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
+
+
 NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add_nw_mail_receive, _add_nw_mail_read, _add_nw_orange, _add_nw_kage, _add_nw_res, _add_nw_mem, _add_nw_star, _add_nw_fortify, _add_nw_enter_stage, _add_nw_daily_finish, _add_nw_daily_accept, _add_nw_swpn_enhance, _add_nw_bag,
                _add_nw_smithy, _add_nw_use, _add_nw_ramen, _add_nw_worldmatch_buy, _add_nw_kingwar_buy, _add_nw_enchant,
                _add_nw_friend_add, _add_nw_friend_add_by_name, _add_nw_recruit, _add_nw_shops, _add_nw_awaken, _add_nw_enlist, _add_nw_vault_take, _add_nw_org_upgrade, _add_nw_org_tech, _add_nw_guild_fruit_pick, _add_nw_pet_train_soul, _add_nw_awaken_equip, _add_nw_jade,
@@ -3984,7 +4660,8 @@ NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add
                _add_nw_beast_raise, _add_nw_eight_gates, _add_nw_sign_exchange, _add_nw_accessory, _add_nw_shop_null_guards,
                _add_nw_daily_m, _add_nw_claims_m, _add_nw_friends_m, _add_nw_org_donate_m, _add_nw_hokage_m,
                _add_nw_transform_m, _add_nw_ninjastars_m, _add_nw_bagclock_m, _add_nw_masterslave_m, _add_nw_ramen_m, _add_nw_discord_cdk_m,
-               _add_nw_activity_b_m, _add_nw_lottery_m]
+               _add_nw_activity_b_m, _add_nw_lottery_m,
+               _add_nw_rings_n, _add_nw_daily_n, _add_nw_pet_n, _add_nw_mystic_n, _add_nw_lab_n, _add_nw_treasure_n]
 # No generic sender, ever: 10-23 a forge (nwSend, any packet id and payload) was added by another
 # agent, probed the server with edited packets and spent 50 gold + 5 coupons. Removed 10-25.
 
@@ -4435,7 +5112,7 @@ def _fate_roulette(r):
     """TProcessorActivityManager.PerformPacket_SC_LoadInfoRet (activity id) ->
     TProcessorFateRoulette.ProcessorOnLoadInfoRet (error) -> TUnstreamizerFateRoulette:
     chances is FreeCount ("Remaining chances"), lucky_stars is GameValue (the window's
-    TF_GameValue); the wheel's balls and rewards follow (not read)."""
+    TF_GameValue); trailing balls/rewards/boxes/shop/titles/gifts/quests decoded EOF-safely."""
     out = dict(activity=r.i32())
     err = r.i32()
     if err:
@@ -4446,6 +5123,53 @@ def _fate_roulette(r):
     out.update(score=r.u32(), shop_points=r.u32(), lucky_stars=r.i32(), chances=r.u32(),
                score_price=r.u32(), auto_price=r.u32(), status=r.i32(), gold_spent=r.u32(),
                reward_index=r.u32())
+    try:
+        out["balls"] = [r.i32() for _ in range(r.i16())]
+        out["game_rewards"] = [dict(score=r.u32(), count=r.u32()) for _ in range(r.i16())]
+        out["boxes"] = [dict(status=r.i32(), price=r.u32(),
+                             items=[dict(type=r.u32(), id=r.u32(), qty=r.u32()) for _ in range(r.u16())])
+                        for _ in range(r.i16())]
+        out["shop"] = [dict(limit=r.u32(), price=r.u32(), hot=r.u32(),
+                            items=[dict(type=r.u32(), id=r.u32(), qty=r.u32()) for _ in range(r.u16())])
+                       for _ in range(r.i16())]
+        out["show_items"] = [dict(new_type=r.u32(), new_id=r.u32(), type=r.u32(), id=r.u32(), qty=r.u32())
+                             for _ in range(r.i16())]
+        out["titles"] = [r.u32() for _ in range(r.i16())]
+        out["gifts"] = [dict(status=r.i32(), price=r.u32(),
+                             items=[dict(type=r.u32(), id=r.u32(), qty=r.u32()) for _ in range(r.i16())])
+                        for _ in range(r.i16())]
+        out["task_score"] = r.u32()
+        out["task_max"] = r.u32()
+        out["task_boxes"] = [r.i32() for _ in range(r.i16())]
+        out["quests"] = [dict(id=r.i32(), step=r.u32(), reset=r.u32(), process=r.u32(), status=r.i32())
+                         for _ in range(r.i16())]
+    except (struct.error, IndexError):
+        pass
+    return out
+
+
+def _capsule_toys(r):
+    """TUnstreamizerCapsuleToys.UnstreamizationPerform (egg_smash, event 59)."""
+    out, ok = _event_head(r)
+    if not ok:
+        return out
+    out["desc"] = [_str(r) for _ in range(r.i16())]
+    out.update(shop_points=r.u32(), total_gold=r.u32(), fresh_time=r.u32(), fresh_cost=r.u32(),
+               play_price=r.u32(), auto_price=r.u32(), free=r.u32())
+    out["all_items"] = [dict(new_type=r.u32(), type=r.u32(), id=r.u32(), qty=r.u32()) for _ in range(r.i16())]
+    out["sale_items"] = [dict(type=r.u32(), status=r.i32()) for _ in range(r.i16())]
+    out["eggs"] = [r.i32() for _ in range(r.i16())]
+    out["consume_gifts"] = [dict(price=r.i32(), status=r.i32(),
+                                 items=[dict(type=r.u32(), id=r.u32(), qty=r.u32()) for _ in range(r.u16())])
+                            for _ in range(r.i16())]
+    out["shop"] = [dict(limit=r.u32(), price=r.u32(), hot=r.u32(),
+                        items=[dict(type=r.u32(), id=r.u32(), qty=r.u32()) for _ in range(r.u16())])
+                   for _ in range(r.i16())]
+    out["show_items"] = [dict(new_type=r.u32(), new_id=r.u32(), type=r.u32(), id=r.u32(), qty=r.u32())
+                         for _ in range(r.i16())]
+    out.update(badge_count=r.u32(), badge_cost=r.u32(), shear_index=r.i32(), last_shear=r.u32(), cur_sock=r.u32())
+    out["bars"] = [dict(price=r.u32(), count=r.u32()) for _ in range(r.i16())]
+    out["socks"] = [r.u32() for _ in range(r.i16())]
     return out
 
 
@@ -6142,7 +6866,12 @@ DECODERS.update({
     "SC_GuaGuaLe_LoadInfoRet": _happy_scratch,
     "SC_FerrisWheel_LoadInfoRet": _ferris_wheel,
     "SC_AncientTreasure_LoadInfoRet": _ancient_treasure,
+    "SC_CapsuleToys_LoadInfoRet": _capsule_toys,
     "SC_CatWomen_LoadInfoRet": _cats_giveback,
+    "SC_COMMON_ChangeStatusRet": lambda r: dict(
+        entries=[dict(pos=r.u32(), type=r.u32(), status=r.u32()) for _ in range(r.i16())]),
+    "SC_OrganizationWar_CommandRet": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, cmd=r.u32(), status=r.i32()))(r.u32()),
     "SC_DailyWelfare_LoadInfo_Ret": _daily_welfare,
     "SC_DailyGetBackRecordRet": _retrieve,
     "SC_DailyGetBackGroupRewardRet": lambda r: _error_or(r.u32(), ok=True),
@@ -6613,7 +7342,7 @@ def _get_tap_locked():
                 _tap.s.close()
             except Exception:
                 pass
-        _tap, _tap_down_until = None, now + 30
+        _tap, _tap_down_until = None, now + 4
         return None
 
 
@@ -6632,6 +7361,96 @@ def reset_tap():
 def live():
     """True when the hooked client is feeding messages."""
     return _get_tap() is not None
+
+
+_rings_cache = (0.0, None)
+
+
+def _parse_rings(raw):
+    if not isinstance(raw, str) or raw.startswith("ERR:"):
+        return None
+    out = {"da": {}, "tt": None, "act": [], "fn": [], "ev": {}}
+    for part in raw.split(";"):
+        if "=" not in part:
+            continue
+        k, v = part.split("=", 1)
+        if k == "da":
+            for item in v.split(","):
+                if ":" in item:
+                    a, b = item.split(":", 1)
+                    try:
+                        out["da"][int(a)] = int(b)
+                    except ValueError:
+                        pass
+        elif k == "tt":
+            vals = v.split(",")
+            if len(vals) == 3:
+                try:
+                    out["tt"] = dict(open=vals[0] in ("true", "1"), rest=int(vals[1]), points=int(vals[2]))
+                except ValueError:
+                    pass
+        elif k in ("act", "fn"):
+            out[k] = [c == "1" for c in v]
+        elif k == "ev":
+            for item in v.split(","):
+                ps = item.split(":")
+                if len(ps) == 3:
+                    try:
+                        eid = int(ps[0])
+                        prev = out["ev"].get(eid, (False, False))
+                        out["ev"][eid] = (prev[0] or ps[1] == "1", prev[1] or ps[2] == "1")
+                    except ValueError:
+                        pass
+    return out
+
+
+def rings(ttl=1.0):
+    """Live golden-ring / visibility / DA / TT snapshot from TProcessorLobby.nwRings(), cached `ttl` s."""
+    global _rings_cache
+    now = time.time()
+    if now - _rings_cache[0] < ttl and _rings_cache[1] is not None:
+        return _rings_cache[1]
+    import direct
+    try:
+        if not direct.available("__nwRings"):
+            return None
+        raw = direct.call("__nwRings")
+    except Exception:
+        return None
+    parsed = _parse_rings(raw)
+    if parsed is not None:
+        _rings_cache = (now, parsed)
+    return parsed
+
+
+def ring_act(idx, ttl=1.0):
+    r = rings(ttl)
+    if r is None or not r.get("act") or idx < 0 or idx >= len(r["act"]):
+        return None
+    return r["act"][idx]
+
+
+def ring_fn(idx, ttl=1.0):
+    r = rings(ttl)
+    if r is None or not r.get("fn") or idx < 0 or idx >= len(r["fn"]):
+        return None
+    return r["fn"][idx]
+
+
+def event_lit(ev_id, ttl=1.0):
+    r = rings(ttl)
+    if r is None or "ev" not in r:
+        return None
+    e = r["ev"].get(int(ev_id))
+    return None if e is None else e[1]
+
+
+def event_vis(ev_id, ttl=1.0):
+    r = rings(ttl)
+    if r is None or "ev" not in r:
+        return None
+    e = r["ev"].get(int(ev_id))
+    return None if e is None else e[0]
 
 
 def _pid(name):

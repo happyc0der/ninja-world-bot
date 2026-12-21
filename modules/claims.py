@@ -188,27 +188,24 @@ def arena_chest(bot, log, st):
 
 def _due():
     """{"salary", "svip", "chest"} -> True when the server says it's claimable, from the login
-    messages (docs/speed-polling.md); None without the tap. On 10-22 "salary received" was logged
-    30 times while the server said "taken" all afternoon, and the arena chest pushed "ready" at
-    19:30 but OCR said "not ready" three times."""
+    messages (DB-backed via state.latest so brief tap blips don't force UI clicks); None if unseen."""
+    import state
     import statehook as S
     day = S.day_start()
-    rank = S.latest("SC_MilitaryRank_MilitaryRankInfoRet")
-    vip = S.latest("SC_ConsumeVip_InfoRet")
-    arena = max((d for d in (S.latest("SC_Arena_Update"), S.latest("SC_Enter_Arena")) if d),
+    rank = S.latest("SC_MilitaryRank_MilitaryRankInfoRet") or state.latest("SC_MilitaryRank_MilitaryRankInfoRet")
+    vip = S.latest("SC_ConsumeVip_InfoRet") or state.latest("SC_ConsumeVip_InfoRet")
+    arena = max((d for d in (S.latest("SC_Arena_Update") or state.latest("SC_Arena_Update"),
+                             S.latest("SC_Enter_Arena") or state.latest("SC_Enter_Arena")) if d),
                 key=lambda d: d["_t"], default=None)
     if not (rank and vip and arena) or "salary_ready" not in rank:
         return None
     st = _state()
     salary = ((rank["_t"] < day or rank["salary_ready"])
-              and not S.latest("SC_MilitaryRank_ReceiveSalaryRet", since=max(rank["_t"], day))
+              and not (S.latest("SC_MilitaryRank_ReceiveSalaryRet", since=max(rank["_t"], day))
+                       or state.latest("SC_MilitaryRank_ReceiveSalaryRet", since=max(rank["_t"], day)))
               and time.time() >= st.get("salary_retry_at", 0))
     svip = (vip["_t"] < day or vip.get("daily_award")) and not st.get("svip")
-    # box_type 1 = a chest to receive, 2 = received (11-29: 2 after the 10:48 claim). The server's own
-    # word, as long as that update came after our last claim (a stale 1 kept a locked chest "due":
-    # 11-24 14 runs, 11-28/29 25 runs of "not ready"; the clock guess was also an hour early, since
-    # the chest opens at 19:30 game time = UTC-6). After a "not ready" read: an hour's wait.
-    claimed = S.latest("SC_Arena_GetReward_Ret")
+    claimed = S.latest("SC_Arena_GetReward_Ret") or state.latest("SC_Arena_GetReward_Ret")
     last = max(claimed["_t"] if claimed else 0, st.get("arena_chest_at", 0))
     chest = (arena.get("box_type") == 1 and arena["_t"] > last
              and time.time() >= st.get("chest_retry_at", 0))
@@ -216,8 +213,11 @@ def _due():
 
 
 def ready(bot):
+    import statehook
     due = _due()
-    return due is None or any(due.values())
+    if due is None:
+        return statehook.live()
+    return any(due.values())
 
 
 def run(bot):

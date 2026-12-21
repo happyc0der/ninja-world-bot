@@ -351,7 +351,8 @@ def ready(bot):
     if _between_seasons():
         return False
     if not rec or "applied" not in rec:
-        return True
+        import statehook
+        return statehook.live()
     now = dt.datetime.now(SERVER_TZ)
     ok = state.latest("SC_CrossServerWar_EliteApplyRet", since=rec["_t"])
     join = not (rec["applied"] or (ok and ok.get("applied"))) and (now.hour, now.minute) >= (5, 30) \

@@ -91,13 +91,15 @@ def urgent():
 
 
 def ready(bot):
-    """Outside its hour: only when the server's world-tree info (every login) shows a
-    comprehension still going, to settle and leave; 214 checks on 10-22 found nothing."""
+    """Outside its hour: only when the server's world-tree info (DB-backed across reloads) shows a
+    comprehension still going, to settle and leave."""
     if in_window():
         return True
-    import statehook
-    w = statehook.latest("S2C_World_Tree_Get_Info")
-    return w is None or bool(w.get("state") or w.get("begin"))
+    import state
+    w = state.latest("S2C_World_Tree_Get_Info")
+    if w is None:
+        return False
+    return bool(w.get("state") or w.get("begin"))
 
 
 def load():
@@ -490,13 +492,14 @@ def next_window(now=None):
     return best
 
 
-def idle(bot, work=None):
+def idle(bot, work=None, tick_direct=None):
     """Keshav 10-26: "either it should be fighting trials/stages or go afk in the yggdrasil". The
     bot calls this when no module has had anything to do for a while: comprehend (free: Start,
     then Stop, Rewards, Confirm; EXP, energy and Adventure Tickets) for IDLE_MIN, ended early
     before the next fixed-time window, then settle and back to town. Never Rain/Water/Buy.
     Drops Flash to 5 fps / LOW quality while comprehending (restored on exit) and avoids redundant
-    15 s full-screen WinRT OCR while the server confirms comprehension is running."""
+    15 s full-screen WinRT OCR while the server confirms comprehension is running. Zero-UI direct
+    modules run via tick_direct() inside the loop without exiting Yggdrasil."""
     import direct
     import statehook
     seconds = min(IDLE_MAX if work else IDLE_MIN, next_window() - 90)
@@ -553,13 +556,19 @@ def idle(bot, work=None):
                 exit_all = False
                 while time.time() < end:
                     time.sleep(min(15, max(1, end - time.time())))
-                    if work and time.time() - t0 > WORK_AFTER and time.time() - checked >= WORK_EVERY:
+                    if time.time() - checked >= WORK_EVERY:
                         checked = time.time()
-                        waiting = work()
-                        if waiting:
-                            log.append(f"left for {waiting}")
-                            exit_all = True
-                            break
+                        if tick_direct:
+                            try:
+                                tick_direct()
+                            except Exception:
+                                pass
+                        if work and time.time() - t0 > WORK_AFTER:
+                            waiting = work()
+                            if waiting:
+                                log.append(f"left for {waiting}")
+                                exit_all = True
+                                break
                     if statehook.latest("S2C_World_Tree_Get_Calcu_Info", since=last_look) is not None or time.time() - last_look >= 600:
                         break
                 _restore()

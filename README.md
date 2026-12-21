@@ -13,7 +13,7 @@ It drives the official Electron/Flash client through Chrome DevTools Protocol (`
   - Coupon spending is opt-in (`coupon_shop_enabled: false` by default) and capped for Daily Task Double Reward (`coupons_daily_double_reward: 6`).
   - Stale-gear selling is opt-in (`data/sell_policy.json` defaults to `{"enabled": false}`).
 - **Server-state driven (minimal stuck screens)**
-  - `statehook.py` injects a lightweight SWF packet tap + direct sender bridges (168 allowlisted callbacks verified by `direct.py`) and keeps messages across reloads in `data/state.db`.
+  - `statehook.py` injects a lightweight SWF packet tap + direct sender bridges (182 allowlisted callbacks verified by `direct.py`, including Wave N zero-UI Daily Task / Pet / Occult / Jutsu Lab / Treasure Refresh hooks and live golden-ring gating via `__nwRings()`) and keeps messages across reloads in `data/state.db`.
   - `fpsboost.py` intercepts the SWF load in memory so no game binaries on disk are modified, drops idle FPS to conserve CPU, and forces a clean reload if Flash leaks memory or freezes.
 - **90 modular tasks** covering dailies, fights, trials, events, BP upgrades, bag cleanup, and recovery:
   - *Progression & Combat:* `arena`, `crusade`, `elite`, `fights`, `fivekages`, `globalarena`, `globalarenareward`, `jbattle`, `jutsulab`, `kaguya`, `losttower`, `samsara`, `sixpaths`, `timed`, `topkages`, `tournament`, `trials`, `wings`, `worldwar`

@@ -74,12 +74,14 @@ def running():
 def done_by_server(name):
     """The server's own word that a step's free thing is taken today (its window's load reply,
     only when it came today): Happy Scratch free_status -1, Ferris Wheel free 0, Ancient Treasure
-    sign_status not 1."""
+    sign_status not 1, Smash Egg free 0, Main Level claimable False."""
     import state
     import statehook
     msg, test = {"happy_scratch": ("SC_GuaGuaLe_LoadInfoRet", lambda d: d.get("free_status") == -1),
                  "ferris_wheel": ("SC_FerrisWheel_LoadInfoRet", lambda d: d.get("free") == 0),
                  "ancient_treasure": ("SC_AncientTreasure_LoadInfoRet", lambda d: d.get("sign_status") not in (None, 1)),
+                 "egg_smash": ("SC_CapsuleToys_LoadInfoRet", lambda d: d.get("free") == 0),
+                 "main_level": ("SC_LeadLevelGifts_Info", lambda d: not d.get("claimable")),
                  }.get(name, (None, None))
     if not msg:
         return False
@@ -88,7 +90,17 @@ def done_by_server(name):
 
 
 def _off(name, run_set):
-    return run_set is not None and name in EVENT_IDS and EVENT_IDS[name] not in run_set
+    if run_set is not None and name in EVENT_IDS and EVENT_IDS[name] not in run_set:
+        return True
+    if name in EVENT_IDS:
+        import statehook
+        ev_id = EVENT_IDS[name]
+        vis = statehook.event_vis(ev_id)
+        if vis is False:
+            return True
+        if vis is True and statehook.event_lit(ev_id) is False:
+            return True
+    return False
 
 
 def _state():
@@ -225,7 +237,11 @@ def wheel_of_fate(bot, log):
         return log.append("wheel of fate: not running")
     time.sleep(2)
     img = bot.shot()
+    srv_q = statehook.latest("SC_FateRoulette_LoadInfoRet", since=opened)
+    q_by_id = {q["id"]: q.get("status") for q in (srv_q or {}).get("quests") or [] if isinstance(q, dict) and "id" in q}
     for n, y in enumerate((248, 311, 375), 1):     # quests 1-3 only: 4 and 5 are the gold ones
+        if q_by_id and q_by_id.get(n) not in (0, 1):
+            continue                               # already submitted (-1) or unknown status (0=accept, 1=submit/in-progress)
         # by the button's label: the lit Submit measured saturation 32-37 and was skipped as
         # "inactive" all day (10-23: "Attack normal stages" sat at 5/5 with Submit lit)
         for word in ("Submit", "Accept"):
@@ -606,16 +622,19 @@ STEPS = [happy_scratch, ferris_wheel, ancient_treasure, egg_smash, stamp_spree,
 
 def _egg_due(st):
     import state
-    if time.time() >= st.get("egg_next_at", 0):
+    import statehook
+    lit = statehook.event_lit(59)
+    if lit is True:
         return True
     chg = state.latest("SC_BaseActivity_ChangeStatusRet#59")
-    if not chg:
-        return False
     login = state.latest("SC_Account_CharInfoNtf") or {}
-    if login.get("_t") and abs(chg.get("_t", 0) - login["_t"]) < 15:
-        return False  # ignore login-broadcast snapshot after Flash reloads
-    last_seen = max(st.get("egg_last_smashed", 0), st.get("egg_last_chg", 0))
-    return bool(chg.get("_t", 0) > last_seen)
+    fresh_chg = bool(chg and chg.get("_t", 0) > max(st.get("egg_last_smashed", 0), st.get("egg_last_chg", 0))
+                     and not (login.get("_t") and abs(chg.get("_t", 0) - login["_t"]) < 15))
+    if fresh_chg:
+        return True
+    if lit is False or done_by_server("egg_smash"):
+        return False
+    return st.get("egg_checked_day") != server_day()
 
 
 def ready(bot):
@@ -652,11 +671,11 @@ def run(bot, only=None):
             if chg and chg.get("_t"):
                 st["egg_last_chg"] = max(st.get("egg_last_chg", 0), chg["_t"])
             if done:
+                st["egg_checked_day"] = server_day()
                 st["egg_last_smashed"] = time.time()
-                st["egg_next_at"] = time.time() + 10 * 3600
                 st["misses"].pop(name, None)
             elif any("countdown" in m.lower() for m in log[-2:]):
-                st["egg_next_at"] = time.time() + 4 * 3600
+                st["egg_checked_day"] = server_day()
             else:
                 st["misses"][name] = st["misses"].get(name, 0) + 1
         elif done:

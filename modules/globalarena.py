@@ -102,8 +102,14 @@ def ready(bot):
     has no fights (10-27/28: 'No.933: no fight', 'Global Arena not found'); globalarenareward
     takes the reward on its own days."""
     import datetime as dt
+    import state
     from bot import SERVER_TZ
-    return dt.datetime.now(SERVER_TZ).day in FIGHT_DAYS
+    if dt.datetime.now(SERVER_TZ).day not in FIGHT_DAYS:
+        return False
+    info = state.latest("SC_WorldMatch_Info", today=True)
+    if info and info.get("chances") == 0:
+        return False
+    return True
 
 
 def run(bot):

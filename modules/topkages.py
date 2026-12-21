@@ -255,6 +255,22 @@ def _challenge(bot, log, opened_at):
         opened_at = t
 
 
+def ready(bot):
+    import state
+    d = state.latest("SC_Enter_SevenKing", today=True)
+    if not d or "flags" not in d:
+        return True
+    if d["flags"] and d["flags"][0] == 0:
+        return True
+    stage = d.get("progress")
+    info = progression.table("kages").get(str(stage), {}) if stage else {}
+    if not info:
+        return False
+    if info.get("level", 0) > (progression.level() or 0):
+        return False
+    return bool(progression.can_try("kages", stage)[0])
+
+
 def run(bot):
     t = time.time()
     if not _open(bot):

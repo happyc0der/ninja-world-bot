@@ -41,6 +41,29 @@ ALLOWED = {
     "__nwLeadGiftClaim": (lambda i: isinstance(i, int) and 11000000 <= i <= 42000000, lambda t: t == 1),
     # Summoned Beast Gold Soul Refine (channeling.py strictly caps batch to main-bag 14100021 pills)
     "__nwPetTrainSoul": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 50,),
+    # Wave N: Summoned Beast silver boost (type=1 hardcoded) & scroll boost (type=2, checks 14100017 in AS3)
+    "__nwPetTrainSilver": (lambda t: isinstance(t, int) and not isinstance(t, bool) and 1 <= t <= 10,),
+    "__nwPetTrainScroll": (lambda t: isinstance(t, int) and not isinstance(t, bool) and 1 <= t <= 50,),
+    # Wave N: live highlight rings / DA / TT snapshot (read-only)
+    "__nwRings": (),
+    # Wave N: Daily Task zero-UI info / ladder reward / free-or-card refresh
+    "__nwDailyInfo": (),
+    "__nwDailyReward": (),
+    "__nwDailyRefresh": (),
+    # Wave N: Occult Techniques / Gather Spirits zero-UI harvest, free reset (FlushTimes < 3), upgrade
+    "__nwMysticCollect": (),
+    "__nwMysticReset": (),
+    "__nwMysticUpgrade": (lambda m: isinstance(m, int) and not isinstance(m, bool) and 1000001 <= m <= 8999999,),
+    # Wave N: Forbidden Jutsu Lab zero-UI info, materials, silver basic research, jade research
+    "__nwLabInfo": (),
+    "__nwLabMaterials": (),
+    "__nwLabBasicResearch": (lambda s: isinstance(s, int) and not isinstance(s, bool) and 0 <= s <= 3,),
+    "__nwLabJadeResearch": (
+        lambda s: isinstance(s, int) and not isinstance(s, bool) and 0 <= s <= 3,
+        lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 100,
+    ),
+    # Wave N: Treasure Hunt zero-UI silver refresh (CurRefreshTimes < 5 in AS3)
+    "__nwTreasureRefresh": (),
     # Spiritual Beast refresh, deploy, claim, raise (Epic 16h N/A, slots 1..3), & silver-only stat wash
     "__nwBeastLoad": (),
     "__nwBeastPut": (_u32, _u32, lambda p: isinstance(p, int) and not isinstance(p, bool) and p in (1, 2, 3, 4)),

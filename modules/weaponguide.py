@@ -51,6 +51,8 @@ def ready(bot):
     running = freebies.running()
     if (EVENT not in running) if running is not None else server_day() > ENDS:
         return False
+    if statehook.event_vis(EVENT) is False:
+        return False
     return _state().get("done") != server_day()
 
 

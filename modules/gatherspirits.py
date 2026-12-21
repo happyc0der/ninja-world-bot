@@ -389,31 +389,108 @@ def server_counts():
 
 
 def ready(bot):
+    import statehook
     st = load()
     if st.get("paid_stopped") or st["done"]:
         return False
     srv = server_counts()
-    return srv is None or srv[0] < FREE_RESETS or srv[1]
+    if srv is None:
+        return statehook.ring_act(27) is not False
+    return srv[0] < FREE_RESETS or srv[1]
+
+
+def _gather_direct(st, log):
+    """Zero-UI Gather Spirits harvest & free-reset loop via __nwMysticCollect / __nwMysticReset."""
+    import direct, statehook
+    finished = False
+    for _ in range(2 * FREE_RESETS + 3):
+        srv = server_counts()
+        if srv is not None and srv[1]:
+            t = time.time()
+            rc = direct.call("__nwMysticCollect")
+            if rc == 0:
+                r = statehook.wait_for("SC_NijiaMystic_CollectRet", t, timeout=5)
+                if r and not r.get("error"):
+                    st["harvests"] += 1
+                    save(st)
+                    time.sleep(0.25)
+                    continue
+                log.append(f"direct harvest refused ({r})")
+                return False
+            if rc != 3:
+                log.append(f"direct harvest rc={rc}")
+                return False
+        if srv is not None and srv[0] >= FREE_RESETS:
+            log.append("no free reset left (direct)")
+            finished = True
+            break
+        if st["resets"] >= FREE_RESETS:
+            log.append("no free reset left")
+            finished = True
+            break
+        before_w = statehook.wallet()
+        g0 = before_w.get("gold") if before_w else None
+        c0 = before_w.get("coupons") if before_w else None
+        t = time.time()
+        rc = direct.call("__nwMysticReset")
+        if rc == 5:
+            log.append("no free reset left (AS3 guard)")
+            finished = True
+            break
+        if rc == 3:
+            # Orbs are present on the ring: harvest them on next pass.
+            t_c = time.time()
+            if direct.call("__nwMysticCollect") == 0:
+                r_c = statehook.wait_for("SC_NijiaMystic_CollectRet", t_c, timeout=5)
+                if r_c and not r_c.get("error"):
+                    st["harvests"] += 1
+                    save(st)
+                    continue
+            return False
+        if rc != 0:
+            log.append(f"direct reset rc={rc}")
+            return False
+        r = statehook.wait_for("SC_NijiaMystic_CollectResetRet", t, timeout=5)
+        time.sleep(0.6)
+        after_w = statehook.wallet()
+        g1 = after_w.get("gold") if after_w else None
+        c1 = after_w.get("coupons") if after_w else None
+        if ((g0 is not None and g1 is not None and g1 < g0)
+                or (c0 is not None and c1 is not None and c1 < c0)):
+            st["paid_stopped"] = f"gold/coupons changed after direct reset ({g0}/{c0} -> {g1}/{c1}, {time.strftime('%m-%d %H:%M')})"
+            save(st)
+            log.append("STOP: gold/coupons changed after Reset (direct)")
+            return False
+        if not r or r.get("error"):
+            log.append(f"direct reset refused ({r})")
+            return False
+        st["resets"] += 1
+        save(st)
+    return finished
 
 
 def run(bot):
+    import direct, statehook
     st = load()
     if st.get("paid_stopped"):
         return f"stopped: {st['paid_stopped']}"
     if st["done"]:
         return f"done today ({st['harvests']} harvests, {st['resets']} resets)"
     h0, r0 = st["harvests"], st["resets"]
-    if not _open(bot, "gather"):
-        ui.to_town(bot)
-        return "Gather Spirits not found"
     log = []
-    finished = gather(bot, st, log)
+    if direct.available("__nwMysticCollect") and direct.available("__nwMysticReset"):
+        finished = _gather_direct(st, log)
+    else:
+        if not _open(bot, "gather"):
+            ui.to_town(bot)
+            return "Gather Spirits not found"
+        finished = gather(bot, st, log)
+        ui.to_town(bot)
     if finished and (st["harvests"] > h0 or st["resets"] > r0):
-        st["done"] = True              # (with nothing done at all the day may not have refreshed yet)
+        st["done"] = True
         save(st)
     log.insert(0, f"{st['harvests'] - h0} harvests, {st['resets'] - r0} resets")
-    ui.to_town(bot)
-    if st["harvests"] > h0 and not st.get("paid_stopped"):   # spirits only grow by harvesting
+    if st["harvests"] > h0 and not st.get("paid_stopped"):
         if _open(bot, "ot") and not practice(bot, log):
             log.append("no card affordable")
         ui.to_town(bot)

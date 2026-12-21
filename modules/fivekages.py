@@ -81,10 +81,15 @@ def ready(bot):
     running = freebies.running()
     if (EVENT not in running) if running is not None else time.time() > _end():
         return False
+    if statehook.event_vis(EVENT) is False:
+        return False
     d = statehook.latest("SC_WanSheng2_LoadInfoRet")
     held = sum(it["quantity"] for it in (statehook.bag() or {}).values() if it["template"] == ENERGY_SCROLL)
-    return (_work(d, _last_day()) or held > 0
-            or time.time() - _state().get("looked", 0) > LOOK_EVERY)
+    if _work(d, _last_day()) or held > 0:
+        return True
+    if statehook.event_lit(EVENT) is False and not _last_day():
+        return False
+    return time.time() - _state().get("looked", 0) > LOOK_EVERY
 
 
 CLOSE_X = (1005, 108)                  # the window's faded round X (10-30 13:55: to_town missed it and
