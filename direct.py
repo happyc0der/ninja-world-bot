@@ -46,6 +46,8 @@ ALLOWED = {
     # Only times==1 is accepted by the server for non-VIP; other values silently drop and deadlock MaxTempValue=1.
     "__nwPetTrainSilver": (lambda t: isinstance(t, int) and not isinstance(t, bool) and t == 1,),
     "__nwPetTrainScroll": (lambda t: isinstance(t, int) and not isinstance(t, bool) and t == 1,),
+    # Wave Q.2: Smash Egg free 12h board refresh (REQ_RESET=1 hardcoded, FreshTime <= GetServerTick() in AS3)
+    "__nwCapsuleFreeReset": (),
     # Wave N: live highlight rings / DA / TT snapshot (read-only)
     "__nwRings": (),
     # Wave N: Daily Task zero-UI info / ladder reward / free-or-card refresh

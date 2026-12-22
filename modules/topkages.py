@@ -168,6 +168,13 @@ def _fight_out(bot, log):
             continue
         ended_at = ended_at or time.time()
         if "morale" in text and "continue" in text:
+            if any(w in text for w in ("victory", "successful", "congratulations")) and "failed" not in text:
+                _trail(img, "fight-won-morale")
+                hit = ui.find_text(img, (250, 100, 1010, 600), "Continue")
+                if hit:
+                    bot.g.click(*hit)
+                    time.sleep(2)
+                    continue
             # "Failed: You challenge failed, our morale -50, enemy morale +50" with ChangeNinja /
             # Continue and no X (10-25 10:12: the corner was clicked every 6 s until the 8-min
             # timeout). Continue fights again at lower morale; ChangeNinja only opens the free team

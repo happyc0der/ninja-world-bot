@@ -372,11 +372,20 @@ def run(bot):
             time.sleep(0.5)                # first thing (10-25 21:00 Keshav had to press it himself)
             if in_event_scene(bot.shot()):
                 break
+        if name == "konoha_conquest_battle":
+            import statehook
+            ew = statehook.latest("SC_Enter_OrganizationWar", since=t_join)
+            if ew and ew.get("error"):
+                _joined[name] = _now().strftime("%Y-%m-%d")
+                log.append(f"not ready: {name} refused (err {ew['error']})")
+                ui.to_town(bot)
+                continue
         left = (dt.datetime.combine(_now().date(), dt.datetime.strptime(end, "%H:%M").time(),
                                     tzinfo=SERVER_TZ) - _now()).total_seconds() / 60
         skips = record_scene(bot, name, max(1, min(STAY_MIN, left + 1)))
         if skips is None:
-            log.append(f"{name}: not in the event scene after joining: will join again")
+            _inactive[name] = (time.time(), _da_status().get(TYPE_IDS.get(name)))
+            log.append(f"not ready: {name} not in event scene after joining (backing off)")
             ui.to_town(bot)
             continue
         _joined[name] = _now().strftime("%Y-%m-%d")   # only after staying: if Keshav takes over

@@ -383,6 +383,7 @@ SENDERS = {   # processor class -> [(callback name, its method)]
                                ("__nwOrgInfo", "PerformPacket_CS_UpdateOrgBaseInfoReq"),
                                ("__nwOrgCampInfo", "PerformPacket_CS_GetCampReq"),
                                ("__nwOrgDonateSilver", "nwOrgDonateSilver")],
+    "TProcessorCapsuleToys@Mount": [("__nwCapsuleFreeReset", "nwCapsuleFreeReset")],
     "TProcessorBackpack": [("__nwSellItem", "nwSellItem"), ("__nwDepotToBag", "nwDepotToBag"),
                            # Use (modules/useitems.py): silver/coupon cards, EXP scrolls on ninjas
                            ("__nwUseItem", "nwUseItem"), ("__nwUseExp", "nwUseExp"),
@@ -5080,6 +5081,39 @@ def _add_nw_wave_p(abc):
         raise ValueError(f"nwSevenKingRespect fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
 
 
+def _add_nw_capsule_reset_q(abc):
+    """Wave Q.2: TProcessorCapsuleToys.nwCapsuleFreeReset() registered on @Mount.
+    Returns 4 if FCapsuleToys null, 5 if FIsPlaying or FBeClicked, 3 if FreshTime > GetServerTick(),
+    else 0 after calling ProcessorOnGetBoxUp(REQ_RESET) (REQ_RESET=1 hardcoded, NEVER REQ_GOLD_RESET=2)."""
+    fcap = _op_arg(abc, "TProcessorCapsuleToys", "ProcessorOnResetUp", "getproperty", "FCapsuleToys")
+    fplay = _op_arg(abc, "TProcessorCapsuleToys", "ProcessorOnResetUp", "getproperty", "FIsPlaying")
+    fclick = _op_arg(abc, "TProcessorCapsuleToys", "ProcessorOnGetBoxUp", "getproperty", "FBeClicked")
+    ftime = _op_arg(abc, "TProcessorCapsuleToys", "ProcessorOnResetUp", "getproperty", "FreshTime")
+    stime = _op_arg(abc, "TProcessorCapsuleToys", "ProcessorOnResetUp", "getlex", "STimingCore")
+    gtick = _op_arg(abc, "TProcessorCapsuleToys", "ProcessorOnResetUp", "callproperty", "GetServerTick")
+    req_reset = _op_arg(abc, "TProcessorCapsuleToys", "ProcessorOnResetUp", "getlex", "REQ_RESET")
+    on_get_box = _op_arg(abc, "TProcessorCapsuleToys", "ProcessorOnResetUp", "callpropvoid", "ProcessorOnGetBoxUp")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", fcap), ("iftrue", "@has_cap"), ("pushbyte", 4), ("returnvalue",),
+        ("@has_cap",),
+        ("getlocal_0",), ("getproperty", fplay), ("iffalse", "@not_play"), ("pushbyte", 5), ("returnvalue",),
+        ("@not_play",),
+        ("getlocal_0",), ("getproperty", fclick), ("iffalse", "@not_click"), ("pushbyte", 5), ("returnvalue",),
+        ("@not_click",),
+        ("getlocal_0",), ("getproperty", fcap), ("getproperty", ftime),
+        ("getlex", stime), ("callproperty", gtick, 0),
+        ("ifnle", "@not_free"),
+        ("getlocal_0",), ("getlex", req_reset),
+        ("callpropvoid", on_get_box, 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@not_free",), ("pushbyte", 3), ("returnvalue",),
+    ])
+    mi = abc.add_method("TProcessorCapsuleToys", "nwCapsuleFreeReset", [], code, max_stack=4, like="ProcessorOnResetUp")
+    if abcfile.check_body(abc, abc.body_of[mi]):
+        raise ValueError(f"nwCapsuleFreeReset fails: {abcfile.check_body(abc, abc.body_of[mi])[:3]}")
+
+
 NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add_nw_mail_receive, _add_nw_mail_read, _add_nw_orange, _add_nw_kage, _add_nw_res, _add_nw_mem, _add_nw_star, _add_nw_fortify, _add_nw_enter_stage, _add_nw_daily_finish, _add_nw_daily_accept, _add_nw_swpn_enhance, _add_nw_bag,
                _add_nw_smithy, _add_nw_use, _add_nw_ramen, _add_nw_worldmatch_buy, _add_nw_kingwar_buy, _add_nw_enchant,
                _add_nw_friend_add, _add_nw_friend_add_by_name, _add_nw_recruit, _add_nw_shops, _add_nw_awaken, _add_nw_enlist, _add_nw_vault_take, _add_nw_org_upgrade, _add_nw_org_tech, _add_nw_guild_fruit_pick, _add_nw_pet_train_soul, _add_nw_awaken_equip, _add_nw_jade,
@@ -5090,7 +5124,7 @@ NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add
                _add_nw_transform_m, _add_nw_ninjastars_m, _add_nw_bagclock_m, _add_nw_masterslave_m, _add_nw_ramen_m, _add_nw_discord_cdk_m,
                _add_nw_activity_b_m, _add_nw_lottery_m,
                _add_nw_rings_n, _add_nw_daily_n, _add_nw_pet_n, _add_nw_mystic_n, _add_nw_lab_n, _add_nw_treasure_n,
-               _add_nw_wave_p]
+               _add_nw_wave_p, _add_nw_capsule_reset_q]
 # No generic sender, ever: 10-23 a forge (nwSend, any packet id and payload) was added by another
 # agent, probed the server with edited packets and spent 50 gold + 5 coupons. Removed 10-25.
 
@@ -6618,6 +6652,7 @@ def _str(r):
 
 DECODERS = {
     "SC_Arena_Update": _arena_update,
+    "SC_Enter_OrganizationWar": lambda r: _error_or(r.u32()),
     "SC_FightingShow_ALLFightRankRet": _fight_rank,
     "SC_Friend_InquiryFriendIDRet": _friend_inquiry,
     "SC_Christmas2_2016_LoadInfoRet": _xmas2,

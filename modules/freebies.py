@@ -139,10 +139,11 @@ def _cost_dialog(bot, before, box=(300, 150, 960, 500)):
         if not lv100.dialog(img):
             bot.g.move(1230, 630)
             time.sleep(0.3)
-            again = " ".join(t for t in _words(bot.shot(), box) if t not in before).lower()
+            img2 = bot.shot()
+            again = " ".join(t for t in _words(img2, box) if t not in before).lower()
             if not any(w in again for w in COST_WORDS):
                 return ""
-            img = bot.shot()
+            img = img2
             new = again
     img.save(f"logs/{time.strftime('%m%d-%H%M%S')}-freebies-cost-dialog.png")
     c = ui.find_text(img, box, "cancel") or next(((x, y) for x, y, _s in ui.ways_out(img)), None)
@@ -341,6 +342,7 @@ def one_hammer(img):
 
 
 def egg_smash(bot, log):
+    import direct
     import lv100
     import statehook
     t_open = time.time()
@@ -348,6 +350,26 @@ def egg_smash(bot, log):
         return log.append("egg smash: not running")
     srv = statehook.wait_for("SC_CapsuleToys_LoadInfoRet", t_open, timeout=4)
     srv_free = srv.get("free") if (srv and not srv.get("error") and "free" in srv) else None
+    refreshed = False
+    if (srv and not srv.get("error") and (srv.get("fresh_time") or 0) > 0
+            and srv["fresh_time"] <= time.time()
+            and (any(e != 0 for e in (srv.get("eggs") or [])) or statehook.event_lit(59) is True)
+            and direct.available("__nwCapsuleFreeReset")):
+        before_m = lv100.money()
+        t_rst = time.time()
+        rc_r = direct.call("__nwCapsuleFreeReset")
+        if rc_r == 0:
+            r_rst = statehook.wait_for("SC_AllActivity_Ret", t_rst, timeout=5)
+            time.sleep(1.5)
+            if lv100.guard("freebies", before_m, "egg smash free refresh"):
+                log.append("egg smash: STOP gold/coupons fell on free refresh")
+                return None
+            if r_rst and not r_rst.get("error"):
+                log.append("egg smash: free 12h board refresh (direct)")
+                refreshed = True
+                srv = dict(srv, eggs=[0] * 9)
+                if srv_free == 0:
+                    return True
     if srv_free == 0:
         log.append("egg smash: 0 free hammers (server; countdown running)")
         return "countdown"
