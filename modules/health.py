@@ -66,6 +66,20 @@ def _tap_silent_s():
         return None
 
 
+def _flash_responsive():
+    """True if Flash's AS3 runtime answers a lightweight ExternalInterface probe (__nwMem)."""
+    try:
+        import direct
+        if direct.available("__nwMem"):
+            val = direct.call("__nwMem")
+            if isinstance(val, str):
+                parts = val.split(",")
+                return len(parts) == 3 and float(parts[0]) > 0
+    except Exception:
+        pass
+    return False
+
+
 def ensure_flash_lean(high_fps=False):
     """Self-heal __nwHoldSet(1) and 15 FPS default after external reloads or disconnects."""
     try:
@@ -82,12 +96,15 @@ def ensure_flash_lean(high_fps=False):
 
 def restart_full_client(bot, why):
     """Zero-downtime clean Electron/GPU/Flash restart with FpsBoost attached BEFORE navigation."""
-    global _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload
+    global _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload, _need_restart_why, _last_passive_check
     import client, cdp, logging, statehook, window
     _log = logging.getLogger("bot").info
     t = time.time()
     ok = client.restart_client(log=_log, navigate=False)
     if not ok:
+        _need_restart_why = None
+        _dead_cpu_checks = 0
+        _last_passive_check = time.time()
         return False, time.time() - t
     # Wait for Electron's initial page target so FpsBoost attaches BEFORE navigating to the game
     pages = []
@@ -176,9 +193,12 @@ def check_passive():
         why = f"OOM guard (gpu {gpu_mb} MB, gdi {gdi})"
     elif s["cpu_pct"] < DEAD_CPU:
         import statehook as _sh
-        silent = _tap_silent_s()
-        if not _sh.live() or (silent is not None and silent > 90):
-            why = f"frozen Flash ({s['cpu_pct']}% CPU x{_dead_cpu_checks}, tap silent {int(silent) if silent is not None else 'n/a'}s)"
+        if _sh.live() and _flash_responsive():
+            _dead_cpu_checks = 0
+        else:
+            silent = _tap_silent_s()
+            if not _sh.live() or (_dead_cpu_checks >= 2 and silent is not None and silent > 180):
+                why = f"frozen Flash ({s['cpu_pct']}% CPU x{_dead_cpu_checks}, tap silent {int(silent) if silent is not None else 'n/a'}s)"
     if why:
         pass
     elif _gpu_high_checks >= 2:
@@ -197,6 +217,8 @@ def check_passive():
     elif time.time() - _last_reload > MAX_AGE_H * 3600:
         why = f"{MAX_AGE_H} h since last reload"
     if why:
+        import logging
+        logging.getLogger("bot").info("   health passive flagged: %s", why)
         _need_restart_why = why
         return None
     _need_restart_why = None
@@ -242,6 +264,7 @@ def recover(bot):
 
 def run(bot):
     global _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload, _need_restart_why, _last_passive_check
+    _need_restart_why = None
     _last_passive_check = time.time()
     perfboost.apply()  # priority, no power throttling, GPU priority (new processes after a client restart)
     ensure_flash_lean()
@@ -258,7 +281,7 @@ def run(bot):
              snap["gpu_private_mb"] if snap else "", snap["total_private_mb"] if snap else "", ""])
         if blank(bot.shot()):
             ok = reload_game(bot)
-            _pegged_checks, _gpu_high_checks, _last_reload = 0, 0, time.time()
+            _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload = 0, 0, 0, time.time()
             return f"Flash process gone, black page -> reloaded ({'ok' if ok else 'town not back'})"
         return "Flash process not found"
     gpu_mb = snap["gpu_private_mb"]
@@ -267,7 +290,7 @@ def run(bot):
     if blank(bot.shot()):
         ok, killed = recover(bot)
         after = perf.client_snapshot(2) or {}
-        _pegged_checks, _gpu_high_checks, _last_reload = 0, 0, time.time()
+        _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload = 0, 0, 0, time.time()
         why = f"black frames, plugin {'restarted' if killed else 'kept'}"
         log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
              f"reloaded: {why}", after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
@@ -282,9 +305,12 @@ def run(bot):
         why = f"OOM guard (gpu {gpu_mb} MB, gdi {gdi})"
     elif s["cpu_pct"] < DEAD_CPU:
         import statehook as _sh
-        silent = _tap_silent_s()
-        if not _sh.live() or (silent is not None and silent > 90):
-            why = f"frozen Flash ({s['cpu_pct']}% CPU x{_dead_cpu_checks}, tap silent {int(silent) if silent is not None else 'n/a'}s)"
+        if _sh.live() and _flash_responsive():
+            _dead_cpu_checks = 0
+        else:
+            silent = _tap_silent_s()
+            if not _sh.live() or (_dead_cpu_checks >= 2 and silent is not None and silent > 180):
+                why = f"frozen Flash ({s['cpu_pct']}% CPU x{_dead_cpu_checks}, tap silent {int(silent) if silent is not None else 'n/a'}s)"
     if why:
         pass
     elif _gpu_high_checks >= 2:
@@ -399,12 +425,13 @@ def _try_gc(limit_mb):
 
 def reload_game(bot, timeout=120):
     """Reload the game page and get back to town (clicks the PLAY splash if shown)."""
-    global _need_restart_why
+    global _need_restart_why, _dead_cpu_checks
     _keep_state()
     bot.g.s.send("Page.reload", ignoreCache=False)
     ok = wait_for_town(bot, timeout)
     if ok:
         _need_restart_why = None
+        _dead_cpu_checks = 0
         try:
             import direct
             if direct.available("__nwHoldSet"):

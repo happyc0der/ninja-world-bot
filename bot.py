@@ -145,6 +145,8 @@ def due(mod, st):
     last = st.get(mod.NAME, {})
     if time.time() - last.get("error_ts", 0) < 1800:
         return False  # failed in the last 30 min: don't hammer it
+    if mod.NAME == "health" and getattr(mod, "needs_restart", None) and mod.needs_restart():
+        return True
     if getattr(mod, "DAILY", False):
         return last.get("day") != server_day()
     return time.time() - last.get("ts", 0) >= mod.EVERY
@@ -778,7 +780,7 @@ def main():
                 _IDLE.tick_direct = staticmethod(_tick_direct)
                 def _idle_work():
                     from modules import health
-                    if health.needs_restart():
+                    if health.needs_restart() and due(health, st):
                         return "health"
                     return _unhooked() or next(
                         (m.NAME for m in mods if getattr(m, "ENABLED", True) and hasattr(m, "ready") and m.NAME != "health"

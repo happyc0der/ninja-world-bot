@@ -802,6 +802,12 @@ def fight_once(bot, log, skip_context=None, card_skip_after=None):
     hit = (find(img, "victory_confirm") or find(img, "confirm_text")
            or ui.find_text(img, (440, 220, 820, 400), "Confirm"))   # templates can miss at another scale
     if not hit:
+        bot.g.move(1250, 645)
+        time.sleep(0.4)
+        img = bot.shot()
+        hit = (find(img, "victory_confirm") or find(img, "confirm_text")
+               or ui.find_text(img, (440, 220, 820, 400), "Confirm"))
+    if not hit:
         snapshot(bot, img, "no-victory-confirm", log)
         return "stop"
     bot.g.click(hit[0], hit[1])

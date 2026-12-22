@@ -155,6 +155,32 @@ def _has_dust_redeem():
     return potential >= 500
 
 
+def _has_better_equip():
+    import direct
+    import state
+    if not direct.available("__nwAwakenEquip"):
+        return False
+    slots = (state.latest("S2C_Awaken_Get_OnOff_Skill_Info") or {}).get("heroes") or {}
+    bag = state.latest("S2C_Awaken_Get_Bag_Info")
+    team = statehook.team() or []
+    if not slots or not bag or not team:
+        return False
+    with open(SKILLS, encoding="utf-8") as _f:
+        skills = json.load(_f)["skills"]
+    have = {i: c for i, c in (bag.get("pieces") or []) if str(i) in skills and c > 0}
+    if not have:
+        return False
+    for h in team:
+        hero = h["hero"]
+        for typ, idx in ((3, 0), (4, 1)):
+            cur = slots.get(hero, (0, 0))[idx]
+            cands = [i for i in have if skills[str(i)]["type"] == typ]
+            best = max(cands, key=lambda i: _rank(hero, i, skills), default=None)
+            if best is not None and (not cur or _rank(hero, best, skills) > _rank(hero, cur, skills)):
+                return True
+    return False
+
+
 def _decompose_and_redeem(log, done, ensure_ui=None):
     """Decompose surplus q2 Basic pieces/skills into dust, then redeem Divine Tree Card (500 dust)."""
     import direct
@@ -213,11 +239,11 @@ def _decompose_and_redeem(log, done, ensure_ui=None):
 def ready(bot):
     if lv100.stopped(NAME):
         return False
+    if _has_upgrade() or _has_dust_redeem() or _has_better_equip():
+        return True
     st = _state()
     if time.time() < st.get("next", 0):
         return False
-    if _has_upgrade() or _has_dust_redeem():
-        return True
     statues = _statues()
     if statues is None:
         return not st.get("opened")          # once a day without data, to get it
@@ -351,11 +377,14 @@ def _skill_bag(skills):
     return None if bag is None else {i: c for i, c in bag["pieces"] if str(i) in skills and c > 0}
 
 
-def _switch(hero, skill, off):
+def _switch(hero, skill, off, ensure_ui=None):
     """One equip (off=0) or take-off (off=1) through the panel's own click; the reply's error or None."""
     import direct
     t = time.time()
     rc = direct.call("__nwAwakenEquip", hero, skill, off)
+    if rc == 4 and ensure_ui and ensure_ui():
+        t = time.time()
+        rc = direct.call("__nwAwakenEquip", hero, skill, off)
     if rc != 0:
         return f"nwAwakenEquip {rc}"
     r = statehook.wait_for("S2C_Awaken_OnOff_Skill_Info", t, timeout=6)
@@ -365,7 +394,7 @@ def _switch(hero, skill, off):
     return None
 
 
-def _equip(log, done):
+def _equip(log, done, ensure_ui=None):
     """Each formation ninja's two awakening slots (Type 3 special, Type 4 normal) get the best skill
     in the awaken bag for its role, when strictly better than the one worn (the old one is taken off
     first), through the panel's own clicks (statehook nwAwakenEquip), one at a time, each confirmed
@@ -390,11 +419,11 @@ def _equip(log, done):
                 continue
             who = h.get("name") or names.get(hero, {}).get("name") or hero
             if cur:
-                err = _switch(hero, cur, 1)
+                err = _switch(hero, cur, 1, ensure_ui=ensure_ui)
                 if err:
                     log.append(f"{who}: taking off {skills.get(str(cur), {}).get('name', cur)} refused ({err}): stopped")
                     return
-            err = _switch(hero, best, 0)
+            err = _switch(hero, best, 0, ensure_ui=ensure_ui)
             if err:
                 log.append(f"{who}: {skills[str(best)]['name']} refused ({err}): stopped")
                 return
@@ -502,7 +531,7 @@ def _run_direct(bot, st, log, done):
                 opened = True
             return opened
         _synthesize(log, done, ensure_ui=_ensure_ui)
-        _equip(log, done)
+        _equip(log, done, ensure_ui=_ensure_ui)
         _decompose_and_redeem(log, done, ensure_ui=_ensure_ui)
         nf = [s["next_free"] for s in (statues or {}).values() if s["next_free"] > time.time()]
         st["next"] = (min([*nf, time.time() + 3600]) if _wants(statues, time.time()) else min(nf)) if nf else time.time() + 3600

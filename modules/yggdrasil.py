@@ -147,10 +147,13 @@ def look(bot):
         return "finished", g, img
     if "list of drops" in text:
         return "list", g, img
-    if "silver owned" in text or "selected doll" in text or "congratulations" in text:
-        return "board", g, img
     if "adventure type" in text:
         return "types", g, img
+    if ("silver owned" in text or "selected doll" in text or "congratulations" in text
+            or "chance to win" in text or "choose a doll" in text or "sakura will use" in text
+            or "confirm to quit" in text
+            or "doll adventure" in ocr.read(img, TITLE_BOX).lower()):
+        return "board", g, img
     for t, x, y in g:
         if BOTTOM[0] <= x <= BOTTOM[2] and BOTTOM[1] <= y <= BOTTOM[3]:
             if t.lower() == "stop":

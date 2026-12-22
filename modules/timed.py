@@ -245,7 +245,7 @@ def record_scene(bot, name, minutes):
     d = os.path.join(HERE, "logs", "events", name)
     os.makedirs(d, exist_ok=True)
     end = time.time() + minutes * 60
-    last_frame, skips, last_check, outside, ticked = 0, 0, 0, None, False
+    last_frame, skips, last_check, outside, ticked, saw_event = 0, 0, 0, None, False, False
     while time.time() < end:
         try:
             img = bot.shot()
@@ -257,10 +257,13 @@ def record_scene(bot, name, minutes):
         # standing in town is not being in the event (10-25 22:00 the Join was clicked under a
         # Marriage window and the whole Rebels Attack was "recorded" from town): give up after
         # 20 s so run() joins again
-        if ui.in_town(img) and not in_event_scene(img):
+        in_ev = in_event_scene(img)
+        if in_ev or skips:
+            saw_event = True
+        if ui.in_town(img) and not in_ev:
             outside = outside or time.time()
             if time.time() - outside > 20:
-                return None
+                return skips if saw_event else None
         else:
             outside = None
         if time.time() - last_frame > 30:
@@ -271,9 +274,11 @@ def record_scene(bot, name, minutes):
             if not _loading_resources(img):
                 ab = auto_battle(bot, img)
                 if ab is True or (ab is None and auto_enter(bot, img)):
+                    saw_event = True
                     ticked = _box_ticked(bot.shot())
                     continue
-            ticked = ticked or _box_ticked(img)
+            if in_ev:
+                ticked = ticked or _box_ticked(img)
             time.sleep(0.5)
             continue
         did = ui.battle_step(bot, f"event_{name}", img)
