@@ -63,6 +63,10 @@ def _state():
     return st
 
 
+def _ok(rc):
+    return rc is True or (type(rc) is int and rc == 0)
+
+
 def ready(bot):
     if lv100.stopped(NAME):
         return False
@@ -70,7 +74,10 @@ def ready(bot):
     if not st.get("fought"):
         return True
     if st.get("walled") and progression.ladder_wall(NAME)[1][0]:
-        return True                          # the wall fell today (12-03: the once-a-day run met the wall at 00:51; BP passed it by ~02:00, but no fight until the next day)
+        import state
+        info = state.latest("SC_SixFairyMan_CustomsInitili_Ret", today=True)
+        if not (info and (info.get("losses") or 0) >= 5):
+            return True                          # the wall fell today and daily attempts remain
     return lv100.count(PILL) > 0 and time.time() >= st.get("next", 0)
 
 
@@ -120,7 +127,7 @@ def _challenge(img):
 
 
 def _fights(bot, info, log):
-    losses = (info or {}).get("losses") or 0
+    losses = 0
     won, reopened = 0, 0
     for _ in range(12):
         img = bot.shot()
@@ -305,7 +312,7 @@ def _noncombat_direct(log):
         if info and info.get("reward_state") == 0:
             before, t = lv100.money(), time.time()
             rc = direct.call("__nwSixFairyClaim")
-            r = statehook.wait_for("SC_SixFairyMan_GetReward_Ret", t, timeout=6) if rc == 0 else None
+            r = statehook.wait_for("SC_SixFairyMan_GetReward_Ret", t, timeout=6) if _ok(rc) else None
             if lv100.guard(NAME, before, "Claim All (direct)"):
                 raise RuntimeError("money moved on Claim All (direct)")
             got = sum(c for _, item, c in (r or {}).get("awards") or [] if item == PILL)

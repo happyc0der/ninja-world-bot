@@ -102,7 +102,7 @@ def run(bot):
             if have < 1:
                 why = "no scrolls left"
                 break
-            batch = 1 if not probed else min(50, have, PER_RUN - done)
+            batch = 1
             before, t = lv100.money(), time.time()
             rc = direct.call("__nwPetTrainScroll", batch)
             if rc != 0:

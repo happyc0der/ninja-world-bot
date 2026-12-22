@@ -31,7 +31,7 @@ import statehook
 import ui
 
 NAME = "topkages"
-DAILY = True
+EVERY = 60 * 60
 
 PRACTICE = (347, 465)
 SOUL_BOX = (60, 95, 125, 112)         # Kage's Soul Owned, first row (Kazekage, pink)

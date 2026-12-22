@@ -145,17 +145,24 @@ def chest_ready(img):
 
 
 def arena_chest(bot, log, st):
-    import direct, lv100, statehook
+    import direct, lv100, state, statehook
     # checked every run (no day flag): yesterday's chest can still be waiting after midnight
     if direct.available("__nwArenaReward") and not lv100.stopped(NAME):
+        arena = max((d for d in (statehook.latest("SC_Arena_Update") or state.latest("SC_Arena_Update"),
+                                 statehook.latest("SC_Enter_Arena") or state.latest("SC_Enter_Arena")) if d),
+                    key=lambda d: d["_t"], default=None)
+        srv_box_ready = bool(arena and arena.get("box_type") == 1)
         before = lv100.money()
         t = time.time()
         rc = direct.call("__nwArenaReward")
         if rc == 2:
-            st["chest_retry_at"] = time.time() + 3600
-            log.append("arena chest: not ready (server BoxType != 1, direct)")
-            return
-        if _ok(rc):
+            if srv_box_ready:
+                log.append("arena chest: direct returned 2 while server box_type==1; trying UI")
+            else:
+                st["chest_retry_at"] = time.time() + 3600
+                log.append("arena chest: not ready (server BoxType != 1, direct)")
+                return
+        elif _ok(rc):
             r = statehook.wait_for("SC_Arena_GetReward_Ret", t, timeout=5)
             if lv100.guard(NAME, before, "arena chest"):
                 log.append("STOP: gold/coupons fell on arena chest")

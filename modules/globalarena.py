@@ -24,7 +24,7 @@ import vision
 from modules import arena
 
 NAME = "globalarena"
-DAILY = True
+EVERY = 3600
 
 CHANCE_BOX = (1085, 137, 1250, 158)     # "Challenges Chance : 20"
 RANK_BOX = (1085, 80, 1250, 100)        # "Current Rank : 933"
@@ -130,6 +130,9 @@ def run(bot):
             chances = _number(ocr.read(img, CHANCE_BOX).split(":")[-1])
         if mine is None:
             mine = _number(ocr.read(img, RANK_BOX).split(":")[-1])
+        if chances is None:
+            log.append("Global Arena scene not found (chances unreadable)")
+            break
         if not chances:
             log.append(f"no challenges left ({chances})")
             break

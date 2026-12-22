@@ -39,6 +39,8 @@ _pegged_checks = 0
 _gpu_high_checks = 0
 _dead_cpu_checks = 0
 _last_reload = time.time()   # the bot's start counts as fresh: no reload the moment it starts
+_need_restart_why = None
+_last_passive_check = 0.0
 REATTACH_HOOK = None         # set by bot.py to re-attach FpsBoost before navigating after client restart
 
 GPU_FRESHEN_MB = int(config.get("resources.gpu_freshen_mb", 400))
@@ -128,8 +130,78 @@ def restart_full_client(bot, why):
     _pegged_checks = 0
     _gpu_high_checks = 0
     _dead_cpu_checks = 0
+    _need_restart_why = None
     _last_reload = time.time()
+    _last_passive_check = _last_reload
     return town, time.time() - t
+
+
+def needs_restart():
+    """Reason string if check_passive() flagged a needed reload/restart, else None."""
+    return _need_restart_why
+
+
+def check_passive():
+    """Lightweight health check safe to call inside Yggdrasil idle (no ensure_flash_lean so 5 FPS
+    stays active). Returns a status string when healthy/GC-freed, or None when not yet due or
+    when a restart/reload is needed (setting _need_restart_why)."""
+    global _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _need_restart_why, _last_passive_check
+    if _need_restart_why:
+        return None
+    now = time.time()
+    if now - _last_passive_check < EVERY:
+        return None
+    _last_passive_check = now
+    perfboost.apply()
+    try:
+        import state
+        state.checkpoint()
+    except Exception:
+        pass
+    snap = perf.client_snapshot(1)
+    s = ({"pid": snap["flash_pid"], "private_mb": snap["flash_private_mb"], "cpu_pct": snap["flash_cpu_pct"]}
+         if snap and snap.get("flash_pid") else None)
+    if not s:
+        _need_restart_why = "no flash process"
+        return None
+    gpu_mb = snap["gpu_private_mb"]
+    tot_mb = snap["total_private_mb"]
+    gdi = snap["flash_gdi"]
+    o = _override()
+    _pegged_checks = _pegged_checks + 1 if (s["cpu_pct"] >= PEGGED_CPU and s["private_mb"] >= FRESHEN_MB and not o.get("no_pegged")) else 0
+    _gpu_high_checks = _gpu_high_checks + 1 if (gpu_mb >= GPU_HIGH_MB or tot_mb >= TOTAL_HIGH_MB) else 0
+    _dead_cpu_checks = _dead_cpu_checks + 1 if s["cpu_pct"] < DEAD_CPU else 0
+    why = None
+    if gpu_mb >= GPU_OOM_MB or gdi >= GDI_OOM:
+        why = f"OOM guard (gpu {gpu_mb} MB, gdi {gdi})"
+    elif s["cpu_pct"] < DEAD_CPU:
+        import statehook as _sh
+        silent = _tap_silent_s()
+        if not _sh.live() or (silent is not None and silent > 90):
+            why = f"frozen Flash ({s['cpu_pct']}% CPU x{_dead_cpu_checks}, tap silent {int(silent) if silent is not None else 'n/a'}s)"
+    if why:
+        pass
+    elif _gpu_high_checks >= 2:
+        why = f"sustained client bloat (gpu {gpu_mb} MB, total {tot_mb} MB)"
+    elif s["private_mb"] >= o.get("reload_mb", RELOAD_MB):
+        if _try_gc(o.get("reload_mb", RELOAD_MB)):
+            after_gc = perf.client_snapshot(1) or {}
+            log([time.strftime("%Y-%m-%d %H:%M:%S"), after_gc.get("flash_private_mb"), after_gc.get("flash_cpu_pct"),
+                 f"gc freed from {s['private_mb']} MB (passive)", after_gc.get("gpu_private_mb"),
+                 after_gc.get("total_private_mb"), after_gc.get("flash_gdi")])
+            _need_restart_why = None
+            return f"GC freed Flash {s['private_mb']} -> {after_gc.get('flash_private_mb')} MB (no reload)"
+        why = f"memory {s['private_mb']} MB"
+    elif _pegged_checks >= 3:
+        why = f"CPU pegged ({s['cpu_pct']}%)"
+    elif time.time() - _last_reload > MAX_AGE_H * 3600:
+        why = f"{MAX_AGE_H} h since last reload"
+    if why:
+        _need_restart_why = why
+        return None
+    _need_restart_why = None
+    log([time.strftime("%Y-%m-%d %H:%M:%S"), s["private_mb"], s["cpu_pct"], "passive", gpu_mb, tot_mb, gdi])
+    return f"flash {s['private_mb']} MB ({s['cpu_pct']}% CPU), gpu {gpu_mb} MB, total {tot_mb} MB, gdi {gdi} (passive)"
 
 
 def log(row):
@@ -169,7 +241,8 @@ def recover(bot):
 
 
 def run(bot):
-    global _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload
+    global _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload, _need_restart_why, _last_passive_check
+    _last_passive_check = time.time()
     perfboost.apply()  # priority, no power throttling, GPU priority (new processes after a client restart)
     ensure_flash_lean()
     try:
@@ -207,13 +280,11 @@ def run(bot):
     why = None
     if gpu_mb >= GPU_OOM_MB or gdi >= GDI_OOM:
         why = f"OOM guard (gpu {gpu_mb} MB, gdi {gdi})"
-    elif _dead_cpu_checks >= 2:
-        why = f"frozen Flash ({s['cpu_pct']}% CPU x{_dead_cpu_checks})"
     elif s["cpu_pct"] < DEAD_CPU:
         import statehook as _sh
         silent = _tap_silent_s()
         if not _sh.live() or (silent is not None and silent > 90):
-            why = f"frozen Flash ({s['cpu_pct']}% CPU, tap silent {silent and int(silent)}s)"
+            why = f"frozen Flash ({s['cpu_pct']}% CPU x{_dead_cpu_checks}, tap silent {int(silent) if silent is not None else 'n/a'}s)"
     if why:
         pass
     elif _gpu_high_checks >= 2:
@@ -223,6 +294,7 @@ def run(bot):
             after_gc = perf.client_snapshot(1) or {}
             log([time.strftime("%Y-%m-%d %H:%M:%S"), after_gc.get("flash_private_mb"), after_gc.get("flash_cpu_pct"),
                  f"gc freed from {s['private_mb']} MB", after_gc.get("gpu_private_mb"), after_gc.get("total_private_mb"), after_gc.get("flash_gdi")])
+            _need_restart_why = None
             return f"GC freed Flash {s['private_mb']} -> {after_gc.get('flash_private_mb')} MB (no reload)"
         why = f"memory {s['private_mb']} MB"
     elif _pegged_checks >= 3:
@@ -230,6 +302,7 @@ def run(bot):
     elif time.time() - _last_reload > MAX_AGE_H * 3600:
         why = f"{MAX_AGE_H} h since last reload"
     if not why:
+        _need_restart_why = None
         log([time.strftime("%Y-%m-%d %H:%M:%S"), s["private_mb"], s["cpu_pct"], "", gpu_mb, tot_mb, gdi])
         return f"flash {s['private_mb']} MB ({s['cpu_pct']}% CPU), gpu {gpu_mb} MB, total {tot_mb} MB, gdi {gdi}"
     from modules import crusade
@@ -326,10 +399,12 @@ def _try_gc(limit_mb):
 
 def reload_game(bot, timeout=120):
     """Reload the game page and get back to town (clicks the PLAY splash if shown)."""
+    global _need_restart_why
     _keep_state()
     bot.g.s.send("Page.reload", ignoreCache=False)
     ok = wait_for_town(bot, timeout)
     if ok:
+        _need_restart_why = None
         try:
             import direct
             if direct.available("__nwHoldSet"):

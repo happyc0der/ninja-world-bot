@@ -72,6 +72,8 @@ def ready(bot):
     st = _state()
     if not st.get("done"):
         return time.time() >= st.get("next", 0)
+    if st.get("walled") and progression.ladder_wall(NAME)[1][0] and time.time() >= st.get("next", 0):
+        return True
     return st.get("jade_off") != st.get("day") and lv100.count(BLOOD_JADE) + lv100.count(SAGE_JADE) >= 1 and time.time() >= st.get("jade_next", 0)
 
 
@@ -390,7 +392,7 @@ def _research_direct(customs, info, log):
                     _, slot = min(open_bars)
             sj_id = slot_jades[slot]
             have_sj = lv100.count(sj_id)
-            batch = 1 if not probed else min(20, have_sj + sage)
+            batch = 20 if (probed and have_sj + sage >= 20) else 1
             if batch < 1:
                 break
             want_sj = max(0, have_sj - batch)
@@ -460,12 +462,13 @@ def run(bot):
             log.append(f"STOP: {e}")
         if lv100.stopped(NAME):
             return "; ".join(log)
-        need_fights = not st.get("fights_done") and time.time() >= st.get("next", 0)
+        need_fights = (not st.get("fights_done") or st.get("walled")) and time.time() >= st.get("next", 0)
         if need_fights:
             wall, (ok, why) = progression.ladder_wall(NAME)
             if not ok:
                 log.append(f"no fight: {wall} {why}")
                 st["fights_done"] = True
+                st["walled"] = True
                 need_fights = False
         if not need_fights:
             if st.get("fights_done"):
@@ -485,13 +488,15 @@ def run(bot):
         claimed_mat = claimed_direct or bool(customs and customs.get("reward_taken") == 0 and customs.get("cur_custom"))
         if not zero_ui:
             _materials(bot, customs, log)
-        if not st.get("fights_done") and time.time() >= st.get("next", 0):
+        if (not st.get("fights_done") or st.get("walled")) and time.time() >= st.get("next", 0):
             wall, (ok, why) = progression.ladder_wall(NAME)
             if ok:
                 _fights(bot, st, customs, log)
+                st["walled"] = not progression.ladder_wall(NAME)[1][0]
             else:                            # the last fight was lost and power hasn't grown since
                 log.append(f"no fight: {wall} {why}")
                 st["fights_done"] = True
+                st["walled"] = True
             customs = statehook.latest("SC_BloodSoulPurgatory_Customs_Ret") or customs
             c2 = statehook.latest("SC_BloodSoulPurgatory_Combat_Ret", t0)
             if c2 and c2.get("cur_custom"):

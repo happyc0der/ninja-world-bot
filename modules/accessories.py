@@ -261,7 +261,8 @@ def press(bot, piece, cost):
     r = statehook.wait_for("SC_Accessory_Intensity_Req", t, timeout=5)
     if _cost_dialog(bot):
         raise Stop("a dialog asked for gold / coupons: cancelled")
-    code = struct.unpack(">I", r["_raw"][:4])[0] if r and len(r.get("_raw", b"")) >= 4 else None
+    code = 0 if (r and r.get("done") is True) else (
+        struct.unpack(">I", r["_raw"][:4])[0] if r and len(r.get("_raw", b"")) >= 4 else (r.get("error") if r else None))
     if r is None:
         # No packet at all: the button was dead. The window lists each material as n/needed and
         # greys the button at 0 (10-25: Demon Gold 0/1 - it was in the temporary bag, which the
@@ -355,7 +356,8 @@ def _press_direct(piece, cost):
     r = statehook.wait_for("SC_Accessory_Intensity_Req", t, timeout=5)
     if r is None:
         raise Stop(f"{piece['ninja']} {piece['name']} Lv.{piece['level']}: no reply to direct enhance")
-    code = struct.unpack(">I", r["_raw"][:4])[0] if len(r.get("_raw", b"")) >= 4 else r.get("error")
+    code = 0 if (r and r.get("done") is True) else (
+        struct.unpack(">I", r["_raw"][:4])[0] if r and len(r.get("_raw", b"")) >= 4 else (r.get("error") if r else None))
     if code != 0:
         raise Stop(f"{piece['ninja']} {piece['name']} Lv.{piece['level']}: server answered {code}")
     for _ in range(15):

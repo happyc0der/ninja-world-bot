@@ -134,6 +134,16 @@ def _cost_dialog(bot, before, box=(300, 150, 960, 500)):
     new = " ".join(t for t in _words(img, box) if t not in before).lower()
     if not any(w in new for w in COST_WORDS):
         return ""
+    if "free chance" in new and not ui.find_text(img, box, "cancel") and not ui.find_text(img, box, "confirm"):
+        import lv100
+        if not lv100.dialog(img):
+            bot.g.move(1230, 630)
+            time.sleep(0.3)
+            again = " ".join(t for t in _words(bot.shot(), box) if t not in before).lower()
+            if not any(w in again for w in COST_WORDS):
+                return ""
+            img = bot.shot()
+            new = again
     img.save(f"logs/{time.strftime('%m%d-%H%M%S')}-freebies-cost-dialog.png")
     c = ui.find_text(img, box, "cancel") or next(((x, y) for x, y, _s in ui.ways_out(img)), None)
     if c:
@@ -276,6 +286,7 @@ def wheel_of_fate(bot, log):
         before = _words(img, WOF_DIALOG)
         spin_t = time.time()
         bot.g.click(*btn)
+        bot.g.move(1230, 630)
         cost_hit = False
         for _w in range(14):
             time.sleep(1)
@@ -298,6 +309,7 @@ def wheel_of_fate(bot, log):
     if claim:
         before = _words(img, WOF_DIALOG)
         bot.g.click(claim[0], claim[1])
+        bot.g.move(1230, 630)
         time.sleep(3)
         if _cost_dialog(bot, before, WOF_DIALOG):
             log.append("wheel of fate: a gold dialog after Claim Reward: cancelled")
@@ -329,29 +341,65 @@ def one_hammer(img):
 
 
 def egg_smash(bot, log):
+    import lv100
+    import statehook
+    t_open = time.time()
     if not _open(bot, "ev_egg_smash", "title_egg_smash", ("smashing eggs", "free egg", "smash egg")):
         return log.append("egg smash: not running")
+    srv = statehook.wait_for("SC_CapsuleToys_LoadInfoRet", t_open, timeout=4)
+    srv_free = srv.get("free") if (srv and not srv.get("error") and "free" in srv) else None
+    if srv_free == 0:
+        log.append("egg smash: 0 free hammers (server; countdown running)")
+        return "countdown"
     time.sleep(1)
     img = bot.shot()
-    if not one_hammer(img):
+    if srv_free is None and not one_hammer(img):
         if "countdown" in ocr.read(img, (100, 150, 290, 200)).lower():
             # the free egg comes back on a timer (10-22: 10 h, its digits don't OCR)
             log.append("egg smash: free egg already used; \"Free Egg Countdown\" running")
-            return None
+            return "countdown"
         img.save(f"logs/{time.strftime('%m%d-%H%M%S')}-freebies-egg-count.png")
         log.append("egg smash: no free hammer (count isn't a clear 1; screen saved)")
         return None
-    for x, y in EGGS:                          # a smashed egg ignores the click: try the next
-        before = _words(bot.shot(), (300, 150, 960, 500))
-        bot.g.click(x, y)
-        time.sleep(4)
-        if _cost_dialog(bot, before):
-            log.append("egg smash: a gold dialog appeared: cancelled, stopped")
-            return None
-        if not one_hammer(bot.shot()):
-            log.append(f"egg smash: free hammer used on egg {EGGS.index((x, y)) + 1}")
-            _close_popups(bot)
-            return True
+    if srv and isinstance(srv.get("eggs"), list) and len(srv["eggs"]) == 9:
+        order = ([i for i in range(9) if srv["eggs"][i] == 0]
+                 + [i for i in range(9) if srv["eggs"][i] != 0])
+    else:
+        order = list(range(len(EGGS)))
+    rem = min(srv_free if srv_free is not None else 1, 3)
+    smashed = 0
+    tried = set()
+    while rem > 0:
+        hit = False
+        for i in order:
+            if i in tried:
+                continue
+            tried.add(i)
+            x, y = EGGS[i]
+            before_m = lv100.money()
+            before = _words(bot.shot(), (300, 150, 960, 500))
+            t_click = time.time()
+            bot.g.click(x, y)
+            bot.g.move(1230, 630)
+            time.sleep(3.5)
+            if _cost_dialog(bot, before):
+                log.append("egg smash: a gold dialog appeared: cancelled, stopped")
+                return True if smashed else None
+            if lv100.guard("freebies", before_m, "egg smash"):
+                log.append("egg smash: STOP gold/coupons fell")
+                return True if smashed else None
+            r_act = statehook.wait_for("SC_AllActivity_Ret", t_click, timeout=2)
+            if (r_act and not r_act.get("error")) or (srv_free is None and not one_hammer(bot.shot())):
+                smashed += 1
+                rem -= 1
+                log.append(f"egg smash: free hammer used on egg {i + 1}")
+                _close_popups(bot)
+                hit = True
+                break
+        if not hit:
+            break
+    if smashed:
+        return True
     log.append("egg smash: the hammer count didn't change after 9 eggs")
     return None
 
@@ -655,6 +703,8 @@ STEPS = [happy_scratch, ferris_wheel, ancient_treasure, egg_smash, stamp_spree,
 
 
 def _egg_due(st):
+    if time.time() < st.get("egg_retry_at", 0):
+        return False
     import state
     import statehook
     lit = statehook.event_lit(59)
@@ -677,7 +727,8 @@ def ready(bot):
     st, run_set = _state(), running()
     return any((_egg_due(st) if s.__name__ == "egg_smash" else s.__name__ not in st["done"])
                and st["misses"].get(s.__name__, 0) < MAX_MISSES
-               and not _off(s.__name__, run_set) and not done_by_server(s.__name__) for s in STEPS)
+               and not _off(s.__name__, run_set)
+               and (s.__name__ == "egg_smash" or not done_by_server(s.__name__)) for s in STEPS)
 
 
 def run(bot, only=None):
@@ -690,7 +741,7 @@ def run(bot, only=None):
         if not only and ((not _egg_due(st) if name == "egg_smash" else name in st["done"])
                          or st["misses"].get(name, 0) >= MAX_MISSES):
             continue
-        if not only and (_off(name, run_set) or done_by_server(name)):
+        if not only and (_off(name, run_set) or (name != "egg_smash" and done_by_server(name))):
             continue                                  # not running / taken: the server says so
         try:
             done = step(bot, log)
@@ -701,17 +752,23 @@ def run(bot, only=None):
             ui.to_town(bot)
         if name == "egg_smash":
             import state
+            import statehook
             chg = state.latest("SC_BaseActivity_ChangeStatusRet#59")
             if chg and chg.get("_t"):
                 st["egg_last_chg"] = max(st.get("egg_last_chg", 0), chg["_t"])
-            if done:
+            if done is True:
                 st["egg_checked_day"] = server_day()
                 st["egg_last_smashed"] = time.time()
+                st.pop("egg_retry_at", None)
                 st["misses"].pop(name, None)
-            elif any("countdown" in m.lower() for m in log[-2:]):
+            elif done == "countdown" or any("countdown" in m.lower() for m in log[-2:]):
                 st["egg_checked_day"] = server_day()
+                if statehook.event_lit(59) is True:
+                    st["egg_retry_at"] = time.time() + 1800
             else:
                 st["misses"][name] = st["misses"].get(name, 0) + 1
+                if statehook.event_lit(59) is True:
+                    st["egg_retry_at"] = time.time() + 1800
         elif done:
             st["done"].append(name)
         else:

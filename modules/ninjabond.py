@@ -245,9 +245,11 @@ def run(bot):
                 else:
                     log.append(f"bond team {tid} {key}: refused ({r})")
     finally:
+        closed_ok = False
         if opened and direct.available("__nwCloseNinjaBond"):
-            direct.call("__nwCloseNinjaBond", None)
-        if opened:
+            crc = direct.call("__nwCloseNinjaBond", None)
+            closed_ok = crc is True or (type(crc) is int and crc == 0)
+        if opened and not closed_ok and not getattr(bot, "direct_only", False):
             ui.to_town(bot)
     bp1 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
     if bp0 and bp1 and bp1 != bp0:

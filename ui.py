@@ -202,9 +202,16 @@ def to_town(bot, tries=8):
         return False
     _last_reload = time.time()
     import logging
-    logging.getLogger("bot").warning("ui.to_town failed -> reloading game")
+    import perf
     from modules import health
     health._last_reload = _last_reload
+    snap = perf.client_snapshot(1)
+    if snap and (snap.get("gpu_private_mb", 0) >= health.GPU_FRESHEN_MB
+                 or snap.get("total_private_mb", 0) >= health.TOTAL_FRESHEN_MB):
+        logging.getLogger("bot").warning("ui.to_town failed (gpu %s MB, total %s MB) -> full client restart",
+                                         snap.get("gpu_private_mb"), snap.get("total_private_mb"))
+        return health.restart_full_client(bot, f"ui.to_town fallback (gpu {snap.get('gpu_private_mb')} MB)")[0]
+    logging.getLogger("bot").warning("ui.to_town failed -> reloading game")
     return health.recover(bot)[0]
 
 

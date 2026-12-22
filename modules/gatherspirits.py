@@ -551,6 +551,12 @@ def _gather_direct(st, log):
             if rc == 0:
                 r = statehook.wait_for("SC_NijiaMystic_CollectRet", t, timeout=5)
                 if r and not r.get("error"):
+                    statehook.wait_for("SC_NijiaMystic_EffectRecordRet", t, timeout=1.5)
+                    try:
+                        import state
+                        state.sync()
+                    except Exception:
+                        pass
                     st["harvests"] += 1
                     save(st)
                     time.sleep(0.25)

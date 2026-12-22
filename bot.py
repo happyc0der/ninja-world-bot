@@ -358,7 +358,7 @@ IDLE_AFTER = 8        # seconds with no module doing anything before an idle ses
                       # until 12-03: with the lap's sleep, 47 waits of 35-60 s = 30 min in 13.8 h)
 LAST_WORK = time.time()
 # results that mean "nothing to do" (tournament/timed say so every minute): not work
-NOOP = re.compile(r"(not |no |nothing|none |done today|all .* done today|.*: not ready$|.* not running)", re.I)
+NOOP = re.compile(r"(not |no |nothing|none |done today|all .* done today|.*: not ready$|.* not running|flash \d+ MB|GC freed)", re.I)
 # a run that couldn't reach its screen (the game UI may be stuck or drawing black)
 _last_miss = [0.0]
 MISSED = re.compile(r"not found|stuck|didn't open|not in town|couldn't settle")
@@ -377,7 +377,7 @@ YGG_DIRECT_HOOKS = {
     "ramen": ("__nwRamenInfo", "__nwRamenCountReq", "__nwRamenMakeFree",
               "__nwRamenSendSelf", "__nwRamenReceive", "__nwRamenSend"),
     "friends": ("__nwFriendShareInfo", "__nwFriendSendAll", "__nwFriendClaimAll"),
-    "guildcamp": ("__nwOrgInfo", "__nwOrgCampInfo", "__nwOrgDonateSilver"),
+    "guildcamp": ("__nwOrgInfo", "__nwOrgCampInfo", "__nwOrgDonateSilver", "__nwOrgUpgrade", "__nwOrgTech"),
     "guildvault": ("__nwVaultLoad", "__nwVaultTake"),
     "treasuretree": ("__nwOrgTreeShow", "__nwOrgPickFruit", "__nwOrgInjectChakra"),
     "hokage": ("__nwHokageLoad", "__nwHokageTasks", "__nwHokageClaim"),
@@ -712,7 +712,9 @@ def main():
                 else:
                     time.sleep(1.0)
                 continue
-            if time.time() - LAST_WORK > IDLE_AFTER and safety.user_away() and                     not any(hasattr(u, "urgent") and u.urgent() for u in mods):
+            if (time.time() - LAST_WORK > IDLE_AFTER and safety.user_away()
+                    and not any(hasattr(u, "urgent") and u.urgent() for u in mods)
+                    and _IDLE.next_window() - 90 >= 180):
                 # nothing to do for a while (Keshav 10-26: "either it should be fighting
                 # trials/stages or go afk in the yggdrasil"): comprehend until the next window,
                 # through run_module (the game lock, "you're back", the log)
@@ -731,6 +733,14 @@ def main():
 
                 def _tick_direct():
                     import state, ui
+                    from modules import health
+                    try:
+                        hres = health.check_passive()
+                        if hres is not None:
+                            st["health"] = {"ts": time.time(), "day": server_day(), "result": hres}
+                            save_state(st)
+                    except Exception as he:
+                        log.warning("   ygg-direct health passive failed: %r", he)
                     for m in mods:
                         if not getattr(m, "ENABLED", True) or not _ygg_direct_ok(m):
                             continue
@@ -761,13 +771,19 @@ def main():
                         save_state(st)
 
                 _IDLE.tick_direct = staticmethod(_tick_direct)
-                _IDLE.work = staticmethod(lambda: _unhooked() or next(
-                    (m.NAME for m in mods if hasattr(m, "ready") and m.NAME != "health"
-                     and not _ygg_direct_ok(m)
-                     # a module whose last run did nothing ("not tournament time": its ready()
-                     # only counts matches) waits for the session's end (11-17 it woke one at 3 min)
-                     and not NOOP.match(str((st.get(m.NAME) or {}).get("result") or "x").strip())
-                     and due(m, st) and _ready(m, bot)), None))
+                def _idle_work():
+                    from modules import health
+                    if health.needs_restart():
+                        return "health"
+                    return _unhooked() or next(
+                        (m.NAME for m in mods if getattr(m, "ENABLED", True) and hasattr(m, "ready") and m.NAME != "health"
+                         and not _ygg_direct_ok(m)
+                         # a module whose last run did nothing ("not tournament time": its ready()
+                         # only counts matches) waits for the session's end (11-17 it woke one at 3 min)
+                         and ((st.get(m.NAME) or {}).get("day") != server_day()
+                              or not NOOP.match(str((st.get(m.NAME) or {}).get("result") or "x").strip()))
+                         and due(m, st) and _ready(m, bot)), None)
+                _IDLE.work = staticmethod(_idle_work)
                 if run_module(bot, _IDLE, st):
                     globals()["LAST_WORK"] = time.time()
                 continue

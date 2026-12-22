@@ -160,16 +160,25 @@ def beast_boost(bot, times):
     if lv100.stopped("dailytask"):
         return "boosts stopped (data/dailytask_stopped: gold/coupons moved on a boost once)"
     if direct.available("__nwPetTrainSilver") and 1 <= times <= 10:
-        before, t = lv100.money(), time.time()
-        rc = direct.call("__nwPetTrainSilver", int(times))
-        if rc == 0:
+        done = 0
+        for _ in range(int(times)):
+            before, t = lv100.money(), time.time()
+            rc = direct.call("__nwPetTrainSilver", 1)
+            if rc in (2, 5):
+                return f"{done} boosts (direct); stopped (rc={rc})"
+            if rc != 0:
+                if done:
+                    return f"{done} boosts (direct); stopped (rc={rc})"
+                break
             r = statehook.wait_for("SC_PetTrainResponse", t, timeout=6)
-            time.sleep(0.4)
-            if lv100.guard("dailytask", before, "beast boost direct", silver_max=times * 150_000):
-                return "0 boosts; STOP: gold/coupons moved on a boost"
-            if r and not r.get("error"):
-                return f"{times} boosts (direct)"
-            return f"0 boosts; boost refused ({(r or {}).get('error_text') or r or 'no reply'})"
+            time.sleep(0.25)
+            if lv100.guard("dailytask", before, "beast boost direct", silver_max=150_000):
+                return f"{done} boosts; STOP: gold/coupons moved on a boost"
+            if not r or r.get("error"):
+                return f"{done} boosts; boost refused ({(r or {}).get('error_text') or r or 'no reply'})"
+            done += 1
+        if done:
+            return f"{done} boosts (direct)"
     if not ui.open_icon(bot, "summon"):
         ui.to_town(bot)
         return "Summon not found"
@@ -647,6 +656,8 @@ def _run_server(bot, srv):
             money, t_r = _lv100.money(), time.time()
             rc = direct.call("__nwDailyReward")
             if rc != 0:
+                if rc != 3:
+                    log.append(f"points reward not sent (rc={rc})")
                 break
             r = S.wait_for("SC_DailyTask_RewardRet", t_r, timeout=5)
             time.sleep(0.25)

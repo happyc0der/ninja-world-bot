@@ -38,9 +38,23 @@ TYPE_IDS = {
     "konoha_defense": 2, "rebels_attack": 8,
 }
 PANEL_EVENTS = []  # Tournament has its own module (modules/tournament.py)
-STAY_MIN = 30          # minutes to stay in an event scene recording it
+STAY_MIN = 32          # minutes to stay in an event scene recording it (past 30-min end)
 _joined = {}           # event -> date joined (server day)
-_inactive = {}         # event -> when its Join was last seen inactive
+_inactive = {}         # event -> (ts, da_status) when its Join was last seen inactive
+
+
+def _is_inactive(name, cur_status):
+    v = _inactive.get(name)
+    if not v:
+        return False
+    wait_s = 300 if name == "konoha_conquest" else 900
+    if isinstance(v, tuple):
+        ts, old_status = v
+        if old_status != cur_status:
+            _inactive.pop(name, None)
+            return False
+        return (time.time() - ts) <= wait_s
+    return (time.time() - v) <= wait_s
 
 
 def _da_status():
@@ -93,9 +107,9 @@ def due_events(now=None):
         name, _y, start, end = e
         if not _in_window(start, end, now) or _joined.get(name) == day:
             continue
-        if time.time() - _inactive.get(name, 0) <= 300:
-            continue
         tid = TYPE_IDS.get(name)
+        if _is_inactive(name, da.get(tid)):
+            continue
         if tid in (5, 6, 7) and own is not None and tid != own and da.get(tid) != 2:
             continue
         if tid in da and da[tid] not in (1, 2):
@@ -312,7 +326,7 @@ def run(bot):
         name, _tab_y, _start, end = invite
         left = (dt.datetime.combine(_now().date(), dt.datetime.strptime(end, "%H:%M").time(),
                                     tzinfo=SERVER_TZ) - _now()).total_seconds() / 60
-        skips = record_scene(bot, name, max(1, min(STAY_MIN, left)))
+        skips = record_scene(bot, name, max(1, min(STAY_MIN, left + 1)))
         if skips is None:
             log.append(f"{name}: invite accepted but not in event scene")
             ui.to_town(bot)
@@ -335,10 +349,10 @@ def run(bot):
         time.sleep(1.5)
         img = bot.shot()
         btn_txt = ocr.read(img, JOIN_BOX).lower()
-        if not ui.active(img, JOIN_BOX, min_sat=60) or not any(
-                w in btn_txt for w in ("battle", "join", "enter", "sign")):
-            _inactive[name] = time.time()        # not today's beast / not open yet: retry in 5 min
-            log.append(f"{name}: join button not active ({btn_txt.strip()!r})")
+        if not ui.active(img, JOIN_BOX, min_sat=60) or "registered" in btn_txt or not any(
+                w in btn_txt for w in ("battle", "join", "enter", "sign", "regist")):
+            _inactive[name] = (time.time(), _da_status().get(TYPE_IDS.get(name)))
+            log.append(f"not ready: {name} join button not active ({btn_txt.strip()!r})")
             ui.to_town(bot)
             continue
         t_join = time.time()
@@ -350,8 +364,8 @@ def run(bot):
                 _joined[name] = _now().strftime("%Y-%m-%d")
                 log.append(f"{name}: signed up")
             else:
-                _inactive[name] = time.time()
-                log.append(f"{name}: signup unconfirmed ({cmd})")
+                _inactive[name] = (time.time(), _da_status().get(4))
+                log.append(f"not ready: {name} signup unconfirmed ({cmd})")
             ui.to_town(bot)
             continue
         for _ in range(16):                # into the scene as soon as it shows: Auto Battle is ticked
@@ -360,7 +374,7 @@ def run(bot):
                 break
         left = (dt.datetime.combine(_now().date(), dt.datetime.strptime(end, "%H:%M").time(),
                                     tzinfo=SERVER_TZ) - _now()).total_seconds() / 60
-        skips = record_scene(bot, name, max(1, min(STAY_MIN, left)))
+        skips = record_scene(bot, name, max(1, min(STAY_MIN, left + 1)))
         if skips is None:
             log.append(f"{name}: not in the event scene after joining: will join again")
             ui.to_town(bot)

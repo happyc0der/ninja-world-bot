@@ -118,7 +118,7 @@ def run(bot):
                     before = lv100.money()
                     t = time.time()
                     rc = direct.call("__nwMount", None, h["hero"], m["uid"][0], m["uid"][1])
-                    r = statehook.wait_for("SC_Heros_Mount", t, timeout=5) if rc == 0 else None
+                    r = statehook.wait_for("SC_Heros_Mount", t, timeout=5) if (rc is True or (type(rc) is int and rc == 0)) else None
                     if lv100.guard(NAME, before, "badge mount"):
                         return "STOP: gold/coupons fell mounting badge"
                     if r and not r.get("error"):

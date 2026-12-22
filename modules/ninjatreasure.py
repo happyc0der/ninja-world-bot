@@ -78,9 +78,16 @@ def run(bot):
         return "Ninja Treasure: no info reply"
     done = []
     if info.get("next_time", 0) <= int(time.time()) + 15:
+        wait = info.get("next_time", 0) - time.time()
+        if 0 < wait <= 15:
+            time.sleep(wait + 1.0)
         before = lv100.money()
         t = time.time()
         rc = direct.call("__nwLotteryFree", 1)
+        if rc == 3:
+            time.sleep(2.0)
+            t = time.time()
+            rc = direct.call("__nwLotteryFree", 1)
         if _ok(rc):
             r = statehook.wait_for("SC_Lottery_FreeLotteryRet", t, timeout=5)
             if lv100.guard(NAME, before, "Ninja Treasure free draw"):

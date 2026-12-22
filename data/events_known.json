@@ -4,7 +4,7 @@
   "0": "auto: ninjatreasure (Ninja Treasure / Lottery via SC_Lottery_OpenActiveRet: free cooldown draws on Lucky Draw tab and earned free Secret Treasure draws; GoldLuckyDraw never touched)",
   "28": "auto: freebies (Happy Scratch: 50 free points a day)",
   "55": "auto: freebies (Gold Ferris Wheel: free coupon spin)",
-  "59": "auto: freebies (Smash Egg: a free egg every 12 h)",
+  "59": "auto: freebies (Smash Egg: free egg hammer on 12h timer + free 12h board refresh; paid eggs/shop untouched)",
   "61": "auto: freebies (Ancient Treasure: daily check-in)",
   "71": "auto: freebies (Stamp Spree: daily check-in)",
   "76": "auto: wheeloffate (Wheel of Fate: 3 free chances + daily quests)",
@@ -49,6 +49,10 @@
   "38": "paid: Ninja Rally / NinjaMeeting (heroes cost gold; items paid in a rebate Score from gold spent), checked 11-24",
   "54": "paid: Cloud Buy (group-buy shares for gold; no free path), checked 11-24",
   "58": "paid: Gold Digger (top-up rebate; its gift needs a top-up), checked 11-24",
+  "88": "paid: Hero Level Gifts (recharge/gold level gift pack)",
+  "89": "paid: DayRechargeGift (daily top-up gift)",
+  "90": "auto: freebies (Main Ninja Level Gifts: free normal level chests via __nwLeadGiftClaim; top-up column locked out)",
+  "1001": "info: Momentary Sakura (web/banner event, nothing to take in game)",
   "2026": "auto: freebies (Christmas Carnival 12/4-12/23: Xmas Check-In daily) + xmasmatch (Christmas Match 12/9-12/23: takes the free daily tasks 1 stages x5, 2 arena x5, 3 trial x1, 6 fortify x10, finishes them, opens hearts only while free, badges into the shop); Late Check-In, Xmas Sale, Open All, Reset, tasks 5/11 and the top-up gift are gold; tabs opening 12/14 and 12/19 to check"
  },
  "town": {

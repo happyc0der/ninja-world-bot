@@ -472,21 +472,41 @@ IDLE_MIN = 10 * 60          # (old fixed session length, kept for callers)
 # 11-17 Keshav: "came out of yggdrasil did nothing for 1-2 minutes then went back in, this effectively
 # wastes time": a session now lasts until a module has real work (the bot's work() check, server
 # state), at most IDLE_MAX, and always ends before the next fixed-time window
-IDLE_MAX = 30 * 60
+IDLE_MAX = 2 * 3600
 WORK_EVERY = 60             # seconds between work() checks while comprehending
 WORK_AFTER = 3 * 60         # no check in a session's first minutes (Start/settle cost ~1 min)
 
 
 def next_window(now=None):
     """Seconds until the next fixed-time window opens (Tournament, the timed events, Yggdrasil's
-    own hour), so an idle session never sits across one."""
+    own hour), skipping wrong-clan beasts, already-joined events, and done windows today."""
     from modules import timed, tournament
     now = now or dt.datetime.now(SERVER_TZ)
-    starts = [s for s, _e in tournament.WINDOWS] + [e[2] for e in timed.EVENTS] + [WINDOW[0]]
+    day = now.strftime("%Y-%m-%d")
+    da = timed._da_status()
+    own = timed._own_beast()
+    ygg_done = bool(load().get("done"))
+    tt_left = tournament._left()
+    cands = []
+    for s, e in tournament.WINDOWS:
+        skip = (tt_left == 0) or (
+            dt.time.fromisoformat(s) <= now.time() <= dt.time.fromisoformat(e)
+            and not tournament.ready(None)
+        )
+        cands.append((s, skip))
+    for name, _y, s, _e in timed.EVENTS:
+        tid = timed.TYPE_IDS.get(name)
+        if tid in (5, 6, 7) and own is not None and tid != own and da.get(tid) != 2:
+            continue
+        skip = (timed._joined.get(name) == day) or (
+            da.get(tid) == 3 and dt.time.fromisoformat(s) <= now.time()
+        )
+        cands.append((s, skip))
+    cands.append((WINDOW[0], ygg_done))
     best = 24 * 3600
-    for s in starts:
+    for s, skip_today in cands:
         t = dt.datetime.combine(now.date(), dt.time.fromisoformat(s), tzinfo=SERVER_TZ)
-        if t <= now:
+        if t <= now or skip_today:
             t += dt.timedelta(days=1)
         best = min(best, (t - now).total_seconds())
     return best

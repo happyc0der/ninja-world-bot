@@ -139,7 +139,12 @@ def _claim_direct():
     import direct
     import statehook
     at = claim_at()
-    if not direct.available("__nwOnlineClaim") or at in (None, "done") or time.time() < at:
+    if not direct.available("__nwOnlineClaim") or at in (None, "done"):
+        return None
+    rem = at - time.time()
+    if 0 < rem <= 6.0:
+        time.sleep(rem + 0.25)
+    if time.time() < at:
         return None
     t = time.time()
     direct.call("__nwOnlineClaim")

@@ -384,6 +384,15 @@ def run(bot):
                     t["status"] = 1
         _bag_fortify_task6(d, log)
         d = _reload(bot) or d                    # the hearts the finishes gave
+        finished_after = False
+        for t in d["tasks"]:
+            need = FREE_TASKS.get(t["id"])
+            if need and t["status"] == 1 and t["process"] >= need:
+                if _send(7, t["id"], log, f"finish task {t['id']}"):
+                    log.append(f"task {t['id']} finished ({t['process']}/{need})")
+                    finished_after = True
+        if finished_after:
+            d = _reload(bot) or d
         # 3. open hearts while the server gives free opens (the client's own click; gold checked),
         # by the pair rules with every picture seen remembered
         opened, pairs, cells = 0, 0, list(d["cells"])

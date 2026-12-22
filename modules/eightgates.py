@@ -253,9 +253,14 @@ def ready(bot):
     used = m["guides_used"] if m["_t"] >= statehook.day_start() else 0
     award = state.latest("S2C_Eight_Inner_Gates_Blast_Award", since=m["_t"])
     vigor = award["vigor"] if award and "vigor" in award else m["vigor"]
-    _max_cost, max_guides = _guide_cap()
-    next_node = max(m["last_opened"] + 1, 10000001)
-    return used < max_guides or vigor >= statehook.GATE_NEED(next_node)
+    max_cost, max_guides = _guide_cap()
+    silver = (statehook.wallet() or {}).get("silver") or 0
+    last_opened = int(m.get("last_opened") or 0)
+    floor = 450_000_000 if (0 < last_opened < 10000025) else 550_000_000
+    can_guide = (used < max_guides and used < len(GENTLE_COST)
+                 and GENTLE_COST[used] <= max_cost and silver - GENTLE_COST[used] >= floor)
+    next_node = max(last_opened + 1, 10000001)
+    return can_guide or vigor >= statehook.GATE_NEED(next_node)
 
 
 def _run_direct(bot):

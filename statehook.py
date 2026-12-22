@@ -1083,11 +1083,25 @@ def _add_nw_vault_take(abc):
 
 
 def _add_nw_org_upgrade(abc):
-    """TProcessorOrganization.nwOrgUpgrade(act_type:uint): 4 = UI not loaded this load, else 0 after
-    sending CS_Organization_UpGradeReq [u32 act_type] (same bytes as TUIOrgActivityUpgrade.OnBtnOkClick).
-    Uses Guild Assets (OrgMoney) only; no gold/silver path. direct.ALLOWED restricts act_type to (1, 2, 4)
-    (main guild / camp)."""
-    loaded = _op_arg(abc, "TProcessorOrganization", "Mount", "getlex", "FIsResourcesLoadCompleted")
+    """TProcessorOrganization.nwOrgUpgrade(act_type:uint): sends CS_Organization_UpGradeReq
+    [u32 act_type] (same bytes as TUIOrgActivityUpgrade.OnBtnOkClick). Guards
+    PerformPacket_SC_Organization_UpGradeRet UI calls on FProcessorWindowOrganizationMain so it
+    works zero-UI (FOrgBaseData is initialized in iinit). Uses Guild Assets (OrgMoney) only;
+    no gold/silver path. direct.ALLOWED restricts act_type to (1, 2, 4) (main guild / camp)."""
+    b_ug = abc.body_of[abc.find_method("TProcessorOrganization", "PerformPacket_SC_Organization_UpGradeRet")]
+    fwin_main = _op_arg(abc, "TProcessorOrganization", "PerformPacket_SC_Organization_UpGradeRet",
+                        "getproperty", "FProcessorWindowOrganizationMain")
+    ins_ug = list(abcfile.decode(b_ug["code"]))
+    idx_ug = next(i for i in range(1, len(ins_ug))
+                  if ins_ug[i][2] == "getproperty" and ins_ug[i][3][0] == fwin_main
+                  and ins_ug[i - 1][2] == "getlocal_0")
+    off_ug = ins_ug[idx_ug - 1][0]
+    g_ug, _l = abcfile.assemble([
+        ("getlocal_0",), ("getproperty", fwin_main), ("iftrue", "@ok"), ("returnvoid",), ("@ok",),
+    ])
+    abcfile.insert_code(b_ug, off_ug, g_ug)
+    if abcfile.check_body(abc, b_ug):
+        raise ValueError(f"PerformPacket_SC_Organization_UpGradeRet guard failed: {abcfile.check_body(abc, b_ug)[:3]}")
 
     def m(op, short):
         return _op_arg(abc, "TUIOrgActivityUpgrade", "OnBtnOkClick", op, short)
@@ -1096,8 +1110,6 @@ def _add_nw_org_upgrade(abc):
            if a and n in ("callproperty", "callpropvoid", "coerce")}
     code, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
         ("getproperty", m("getproperty", "PACKETID_CS_Organization_UpGradeReq")),
         ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
@@ -1116,11 +1128,41 @@ def _add_nw_org_upgrade(abc):
 
 
 def _add_nw_org_tech(abc):
-    """TProcessorOrganization.nwOrgTech(skill_type:uint): 4 = UI not loaded this load, else 0 after
-    sending CS_Organization_UpGradeGuildTechReq [u32 skill_type] (same bytes as
-    TProcessorWindowOrganizationActivity.ProcessorOnBtnLearnClick). Uses Guild Feats (OrgExploit)
-    only; no gold/silver path. direct.ALLOWED restricts skill_type to 1..5."""
-    loaded = _op_arg(abc, "TProcessorOrganization", "Mount", "getlex", "FIsResourcesLoadCompleted")
+    """TProcessorOrganization.nwOrgTech(skill_type:uint): sends CS_Organization_UpGradeGuildTechReq
+    [u32 skill_type] (same bytes as TProcessorWindowOrganizationActivity.ProcessorOnBtnLearnClick).
+    Guards PerformPacket_SC_Organization_UpGradeGuildTechRet UI calls on window refs while still
+    firing FUpdateHerosPower / FOnUserTotalFightingPowerReq callbacks zero-UI. Uses Guild Feats
+    (OrgExploit) only; no gold/silver path. direct.ALLOWED restricts skill_type to 1..5."""
+    b_tc = abc.body_of[abc.find_method("TProcessorOrganization", "PerformPacket_SC_Organization_UpGradeGuildTechRet")]
+    fwin_act = _op_arg(abc, "TProcessorOrganization", "PerformPacket_SC_Organization_UpGradeGuildTechRet",
+                       "getproperty", "FProcessorWindowOrganizationActivity")
+    fwin_main = _op_arg(abc, "TProcessorOrganization", "PerformPacket_SC_Organization_UpGradeGuildTechRet",
+                        "getproperty", "FProcessorWindowOrganizationMain")
+    fupd_pwr = _op_arg(abc, "TProcessorOrganization", "PerformPacket_SC_Organization_UpGradeGuildTechRet",
+                       "getproperty", "FUpdateHerosPower")
+    fon_bp = _op_arg(abc, "TProcessorOrganization", "PerformPacket_SC_Organization_UpGradeGuildTechRet",
+                     "getproperty", "FOnUserTotalFightingPowerReq")
+    ins_tc = list(abcfile.decode(b_tc["code"]))
+    idx_tc = next(i for i in range(1, len(ins_tc))
+                  if ins_tc[i][2] == "getproperty" and ins_tc[i][3][0] == fwin_act
+                  and ins_tc[i - 1][2] == "getlocal_0")
+    off_tc = ins_tc[idx_tc - 1][0]
+    g_tc, _l = abcfile.assemble([
+        ("getlocal_0",), ("getproperty", fwin_act), ("iffalse", "@no_ui"),
+        ("getlocal_0",), ("getproperty", fwin_main), ("iftrue", "@ok"),
+        ("@no_ui",),
+        ("getlocal_0",), ("getproperty", fupd_pwr), ("pushnull",), ("ifeq", "@no_hp"),
+        ("getlocal_0",), ("getlocal_0",), ("callpropvoid", fupd_pwr, 1),
+        ("@no_hp",),
+        ("getlocal_0",), ("getproperty", fon_bp), ("pushnull",), ("ifeq", "@no_bp"),
+        ("getlocal_0",), ("getlocal_0",), ("callpropvoid", fon_bp, 1),
+        ("@no_bp",),
+        ("returnvoid",),
+        ("@ok",),
+    ])
+    abcfile.insert_code(b_tc, off_tc, g_tc)
+    if abcfile.check_body(abc, b_tc):
+        raise ValueError(f"PerformPacket_SC_Organization_UpGradeGuildTechRet guard failed: {abcfile.check_body(abc, b_tc)[:3]}")
 
     def m(op, short):
         return _op_arg(abc, "TProcessorWindowOrganizationActivity", "ProcessorOnBtnLearnClick", op, short)
@@ -1129,8 +1171,6 @@ def _add_nw_org_tech(abc):
            if a and n in ("callproperty", "callpropvoid", "coerce")}
     code, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlex", loaded), ("iftrue", "@loaded"), ("pushbyte", 4), ("returnvalue",),
-        ("@loaded",),
         ("getlex", m("getlex", "SNetworkCore")), ("getlex", m("getlex", "CONST_NETWORK")),
         ("getproperty", m("getproperty", "PACKETID_CS_Organization_UpGradeGuildTechReq")),
         ("callproperty", ins["PacketAcquire"][0], 1), ("coerce", ins["TPacket"][0]),
@@ -3408,9 +3448,6 @@ def _add_nw_claims_m(abc):
         return _op_arg(abc, "TProcessorWindowArena", "OnGetReward", op, short)
     code_ar, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlocal_0",), ("getproperty", fa_dat), ("getproperty", box_mn),
-        ("pushbyte", 1), ("ifeq", "@ready"), ("pushbyte", 2), ("returnvalue",),
-        ("@ready",),
         ("getlex", ma("getlex", "SNetworkCore")), ("getlex", ma("getlex", "CONST_NETWORK")),
         ("getproperty", ma("getproperty", "PACKETID_CS_Arena_GetReward_Req")),
         ("callproperty", ma("callproperty", "PacketAcquire"), 1), ("setlocal_1",),
@@ -4253,11 +4290,21 @@ def _add_nw_daily_n(abc):
     fdt = md("PerformPacket_SC_DailyTask_RewardRetResponse", "getproperty", "FDailytask")
     fbin = md("PerformPacket_SC_DailyTask_RewardRetResponse", "getproperty", "FDailyAwardBin")
     fchar = md("DailyQusetInfoReq", "getproperty", "FCharacter")
+    sres = md("ResourcesPerform_UIDispatch", "getlex", "SResourcesCore")
+    rbin = md("ResourcesPerform_UIDispatch", "getproperty", "ResourceBin")
+    cdbv = md("ResourcesPerform_UIDispatch", "getlex", "CONST_DATEBASEVO")
+    rda = md("ResourcesPerform_UIDispatch", "getproperty", "RESOURCEID_DailyAward")
+    gbin = md("ResourcesPerform_UIDispatch", "callproperty", "GetBinsByResourceID")
     tda = mp("getlex", "TDailyAward")
     code_rew, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
         ("getlocal_0",), ("getproperty", fdt), ("dup",), ("iffalse", "@ret4_pop"), ("setlocal_1",),
-        ("getlocal_0",), ("getproperty", fbin), ("dup",), ("iffalse", "@ret4_pop"), ("setlocal_2",),
+        ("getlocal_0",), ("getproperty", fbin), ("dup",), ("iftrue", "@have_bin"),
+        ("pop",),
+        ("getlex", sres), ("getproperty", rbin),
+        ("getlex", cdbv), ("getproperty", rda),
+        ("callproperty", gbin, 1), ("dup",), ("iffalse", "@ret4_pop"),
+        ("@have_bin",), ("setlocal_2",),
         ("getlocal_0",), ("getproperty", fchar), ("getproperty", mp("getproperty", "MainHero")),
         ("getproperty", mp("getproperty", "Level")), ("convert_u",), ("setlocal", 5),
         ("getlocal_2",), ("getproperty", mp("getproperty", "Count")), ("convert_u",), ("setlocal", 4),
@@ -4352,8 +4399,7 @@ def _add_nw_pet_n(abc):
 
     code_s, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlocal_1",), ("pushbyte", 1), ("iflt", "@bad"),
-        ("getlocal_1",), ("pushbyte", 10), ("ifgt", "@bad"),
+        ("getlocal_1",), ("pushbyte", 1), ("ifne", "@bad"),
         ("getlex", slog), ("getproperty", char_p), ("getproperty", mtv), ("iffalse", "@ok"),
         ("pushbyte", 5), ("returnvalue",),
         ("@ok",),
@@ -4368,8 +4414,7 @@ def _add_nw_pet_n(abc):
 
     code_c, _l = abcfile.assemble([
         ("getlocal_0",), ("pushscope",),
-        ("getlocal_1",), ("pushbyte", 1), ("iflt", "@bad"),
-        ("getlocal_1",), ("pushbyte", 50), ("ifgt", "@bad"),
+        ("getlocal_1",), ("pushbyte", 1), ("ifne", "@bad"),
         ("getlex", slog), ("getproperty", char_p), ("getproperty", mtv), ("iftrue", "@busy"),
         ("getlex", slog), ("getproperty", char_p), ("getproperty", abc.qname("", "Appliances")),
         ("pushint", abc.int_const(14100017)),

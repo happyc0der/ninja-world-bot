@@ -31,14 +31,23 @@ GIFTS = (930, 410, 1259, 570)        # the gift chips at the bottom right and th
 STATE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "wheeloffate_state.json")
 
 
-def _off_since():
-    """When the event was last found not running today, or None."""
+def _state():
+    """Today's persisted wheeloffate state dict."""
     from bot import server_day
     try:
         st = json.load(open(STATE, encoding="utf-8"))
     except (OSError, ValueError):
-        return None
-    return st.get("off") if st.get("day") == server_day() else None
+        st = {}
+    return st if st.get("day") == server_day() else {"day": server_day()}
+
+
+def _save(st):
+    json.dump(st, open(STATE, "w", encoding="utf-8"))
+
+
+def _off_since():
+    """When the event was last found not running today, or None."""
+    return _state().get("off")
 
 
 def ready(bot):
@@ -64,17 +73,24 @@ def ready(bot):
             return False
         if statehook.event_lit(ev_id) is False and chances == 0 and (stars or 0) == 0 and not actionable_q:
             return False
-    off = _off_since()
+    st = _state()
+    done_ts = st.get("done_ts")
+    if done_ts and statehook.event_lit(ev_id) is False:
+        chg = state.latest("SC_BaseActivity_ChangeStatusRet#76")
+        if (not d or d.get("_t", 0) <= done_ts) and (not chg or chg.get("_t", 0) <= done_ts):
+            return False
+    off = st.get("off")
     return off is None or bool(d and d["_t"] > off)
 
 
 def run(bot):
     from modules import freebies
     log = []
-    freebies.wheel_of_fate(bot, log)          # opens the window; leaves it open
+    st = _state()
+    wof_done = freebies.wheel_of_fate(bot, log)          # opens the window; leaves it open
     if log and log[0].endswith("not running"):
-        from bot import server_day
-        json.dump({"day": server_day(), "off": time.time()}, open(STATE, "w", encoding="utf-8"))
+        st["off"] = time.time()
+        _save(st)
         ui.to_town(bot)
         return log[0]
     import re
@@ -102,5 +118,12 @@ def run(bot):
         log.append(f"gift: {t.strip()}")
         if any(("receive" in t2.lower()) and abs(b2[1] - y1) < 5 for t2, b2 in ocr.groups(bot.shot(), GIFTS)):
             break                              # still offered: the click didn't take it
+    ch_now = srv.get("chances") if (srv and srv.get("_t", 0) >= day and not srv.get("error")) else None
+    stars_now = srv.get("lucky_stars") or 0
+    act_q = any(q.get("status") in (0, 1) for q in (srv.get("quests") or []) if isinstance(q, dict) and q.get("id") in (1, 2, 3))
+    if (wof_done is True and stars_now == 0) or (
+            not any("gold dialog" in m for m in log) and ch_now == 0 and stars_now == 0 and not act_q):
+        st["done_ts"] = time.time()
+        _save(st)
     ui.to_town(bot)
     return "; ".join(log) or "nothing new"
