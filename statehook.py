@@ -4232,6 +4232,30 @@ def _add_nw_rings_n(abc):
     if errs:
         raise ValueError(f"nwRings fails: {errs[:3]}")
 
+    # Wave Q.3: guard TProcessorTopTeam.PerformPacket_SC_Sys_Open_Ret against null
+    # FProcessorWindowTopTeamRoonList zero-UI so FTopTeamData.FunctionIsOpen still updates.
+    b_so = abc.body_of[abc.find_method("TProcessorTopTeam", "PerformPacket_SC_Sys_Open_Ret")]
+    ins_so = list(abcfile.decode(b_so["code"]))
+    idx_pc = next(i for i in range(1, len(ins_so))
+                  if ins_so[i][2] == "callpropvoid" and abc.short(ins_so[i][3][0]) == "ProcessorClose"
+                  and ins_so[i - 1][2] == "findpropstrict")
+    off_so = ins_so[idx_pc - 1][0]
+    froom = _op_arg(abc, "TProcessorTopTeam", "PerformPacket_SC_Sys_Open_Ret",
+                    "getproperty", "FProcessorWindowTopTeamRoonList")
+    fttd = _op_arg(abc, "TProcessorTopTeam", "PerformPacket_SC_Sys_Open_Ret",
+                   "getproperty", "FTopTeamData")
+    ffopen = _op_arg(abc, "TProcessorTopTeam", "PerformPacket_SC_Sys_Open_Ret",
+                     "setproperty", "FunctionIsOpen")
+    g_so, _l = abcfile.assemble([
+        ("getlocal_0",), ("getproperty", froom), ("iftrue", "@ok"),
+        ("getlocal_0",), ("getproperty", fttd), ("getlocal_3",), ("setproperty", ffopen),
+        ("returnvoid",),
+        ("@ok",),
+    ])
+    abcfile.insert_code(b_so, off_so, g_so)
+    if abcfile.check_body(abc, b_so):
+        raise ValueError(f"PerformPacket_SC_Sys_Open_Ret guard failed: {abcfile.check_body(abc, b_so)[:3]}")
+
 
 def _add_nw_daily_n(abc):
     """Wave N: TProcessorDailyQuest.{nwDailyInfo(), nwDailyReward(), nwDailyRefresh()}.
@@ -6652,6 +6676,7 @@ def _str(r):
 
 DECODERS = {
     "SC_Arena_Update": _arena_update,
+    "SC_TopTeam_Sys_Open_Ret": lambda r: {"status": r.u32()},
     "SC_Enter_OrganizationWar": lambda r: _error_or(r.u32()),
     "SC_FightingShow_ALLFightRankRet": _fight_rank,
     "SC_Friend_InquiryFriendIDRet": _friend_inquiry,
@@ -7854,7 +7879,8 @@ def _parse_rings(raw):
             vals = v.split(",")
             if len(vals) == 3:
                 try:
-                    out["tt"] = dict(open=vals[0] in ("true", "1"), rest=int(vals[1]), points=int(vals[2]))
+                    st_v = int(vals[0]) if vals[0].isdigit() else (1 if vals[0] == "true" else 0)
+                    out["tt"] = dict(open=st_v in (1, 2), status=st_v, rest=int(vals[1]), points=int(vals[2]))
                 except ValueError:
                     pass
         elif k in ("act", "fn"):

@@ -45,16 +45,25 @@ def _window_idx(now=None):
 
 
 def _tt_open():
-    """Tournament live state from __nwRings(): True/False if known, else None."""
-    import statehook
+    """Tournament live state: True/False if known, else None. Checks act[28] (set directly by
+    PerformPacket_SC_Sys_Open_Ret when status==2 and RestPlayCount>0) before FTopTeamData.FunctionIsOpen,
+    which stays 0 zero-UI on unpatched SWF loads when PerformPacket_SC_Sys_Open_Ret hits null windows."""
+    import state, statehook
     r = statehook.rings()
     if r is None:
         return None
     tt = r.get("tt")
-    if tt is not None:
-        if tt.get("open") is False or tt.get("rest") == 0:
-            return False
-    if statehook.ring_act(28) is False:
+    if tt is not None and tt.get("rest") == 0:
+        return False
+    act28 = statehook.ring_act(28)
+    if act28 is True:
+        return True
+    if act28 is False:
+        return False
+    d = state.latest("SC_TopTeam_Sys_Open_Ret", since=statehook.day_start())
+    if d and "status" in d:
+        return d["status"] in (1, 2)
+    if tt is not None and tt.get("status") in (3, 4):
         return False
     return True
 
