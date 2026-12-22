@@ -488,6 +488,11 @@ class _IDLE:
         out = yggdrasil.idle(bot, _IDLE.work, _IDLE.tick_direct) or "no time before the next window"
         return f"{fresh}; {out}" if fresh else out
 
+    @staticmethod
+    def next_window():
+        from modules import yggdrasil
+        return yggdrasil.next_window()
+
     work = None       # set by the loop: the name of a module with real work waiting, or None
     tick_direct = None
 
