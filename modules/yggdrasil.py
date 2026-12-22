@@ -137,7 +137,8 @@ def look(bot):
         return "disconnected", [], img
     if ui.in_town(img):
         return "town", [], img
-    if not in_scene(img):
+    title = ocr.read(img, TITLE_BOX).lower()
+    if not ("yggdrasil" in title or "settle rewards" in title or "doll adventure" in title):
         return None, [], img
     g = [(t.strip(), (x1 + x2) / 2, (y1 + y2) / 2) for t, (x1, y1, x2, y2) in ocr.groups(img, SCREEN)]
     text = " ".join(t.lower() for t, _, _ in g)
@@ -149,10 +150,9 @@ def look(bot):
         return "list", g, img
     if "adventure type" in text:
         return "types", g, img
-    if ("silver owned" in text or "selected doll" in text or "congratulations" in text
-            or "chance to win" in text or "choose a doll" in text or "sakura will use" in text
-            or "confirm to quit" in text
-            or "doll adventure" in ocr.read(img, TITLE_BOX).lower()):
+    if ("doll adventure" in title
+            or "silver owned" in text or "selected doll" in text or "congratulations" in text
+            or "choose a doll" in text or "sakura will use" in text or "confirm to quit" in text):
         return "board", g, img
     for t, x, y in g:
         if BOTTOM[0] <= x <= BOTTOM[2] and BOTTOM[1] <= y <= BOTTOM[3]:
@@ -358,7 +358,7 @@ def dolls(bot, st, log, games=4):
                     continue
                 bot.g.click(*DOLLS[standing[0]])
                 time.sleep(2.2)
-            elif "chance to win" in text:
+            elif "start adventure" in text or ("chance to win" in text and "silvers" not in text):
                 if not _press(bot, g, img, "Start Adventure", (560, 555, 740, 590)):
                     bot.g.click(*BOARD_START)
                     time.sleep(2.5)
@@ -499,7 +499,7 @@ def next_window(now=None):
         cands.append((s, skip))
     for name, _y, s, _e in timed.EVENTS:
         tid = timed.TYPE_IDS.get(name)
-        if tid in (5, 6, 7) and own is not None and tid != own and da.get(tid) != 2:
+        if tid in (5, 6, 7) and own is not None and tid != own:
             continue
         skip = (timed._joined.get(name) == day) or (
             da.get(tid) == 3 and dt.time.fromisoformat(s) <= now.time()

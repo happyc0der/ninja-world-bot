@@ -110,7 +110,7 @@ def due_events(now=None):
         tid = TYPE_IDS.get(name)
         if _is_inactive(name, da.get(tid)):
             continue
-        if tid in (5, 6, 7) and own is not None and tid != own and da.get(tid) != 2:
+        if tid in (5, 6, 7) and own is not None and tid != own:
             continue
         if tid in da and da[tid] not in (1, 2):
             continue

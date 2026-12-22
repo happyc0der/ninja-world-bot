@@ -710,6 +710,8 @@ def main():
                             break
                     if _code_changed(stamp):
                         break                 # restart at the top of the loop, between modules
+            if _code_changed(stamp):
+                continue
             if no_game:
                 time.sleep(5)                 # not Yggdrasil on a page with no game: the gate again
                 continue
