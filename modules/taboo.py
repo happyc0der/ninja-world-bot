@@ -159,7 +159,9 @@ def run(bot):
                     learned_set.add((hid, sid))
 
     # 4. Combat push on free daily attempt (main loop ONLY — triggers FOnInitBattle)
-    if (not getattr(_st_mod, "WORKER_DIRECT", False) and direct.available("__nwTabooFight")
+    _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
+                   or getattr(bot, "direct_only", False))
+    if (not _direct_ctx and direct.available("__nwTabooFight")
             and surplus > 0 and cur_stage == 0 and st.get("losses", 0) < MAX_LOSSES):
         nxt = FIRST_STAGE
         before = lv100.money()
@@ -174,8 +176,10 @@ def run(bot):
             log.append(f"taboo fight {nxt}: refused ({r})")
             st["losses"] = MAX_LOSSES
         else:
-            lv100.fight(bot, NAME, lambda im: ui.in_town(im))
-            ui.to_town(bot)
+            try:
+                lv100.fight(bot, NAME, ui.has_town_bar)
+            finally:
+                ui.to_town(bot)
             t2, _b2, _l2 = _load()
             if t2 and (t2.get("cur_stage") or 0) > cur_stage:
                 log.append(f"cleared Taboo stage {t2['cur_stage']}!")

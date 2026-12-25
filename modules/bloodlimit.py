@@ -135,7 +135,7 @@ def run(bot):
                 break
             before = lv100.money()
             t = time.time()
-            rc = direct.call("__nwBloodRoll", master_idx)
+            rc = direct.call("__nwBloodRoll", 0 if is_free else master_idx)
             if rc != 0:
                 log.append(f"roll refused ({rc})")
                 break
@@ -223,6 +223,82 @@ def run(bot):
                     log.append(f"equip {pick['id']} slot {pos}: refused ({r})")
         if not equipped and not equippable and not rolled:
             log.append("no equippable bloodlines yet")
+
+    # 4. Exchange Bloodline Cells (11100005) for unowned Q5 bloodlines (120 cells each, 0 gold)
+    EXCHANGE_PRIORITY = (
+        (11116001, 120, "Rinnegan"),
+        (11121001, 120, "Wood Release"),
+        (11118001, 120, "Sharingan"),
+        (11120001, 120, "Transparent Escape"),
+        (11117001, 120, "Red Eye"),
+        (11119001, 120, "Dead Bone Pulse"),
+    )
+    if d2 and direct.available("__nwBloodExchange"):
+        debris = d2.get("debris_num") or 0
+        owned_ids = {it.get("id") for it in (d2.get("bag") or []) + (d2.get("mounted") or [])}
+        if debris >= 120:
+            for ex_id, cost, label in EXCHANGE_PRIORITY:
+                if debris < cost or ex_id in owned_ids or lv100.stopped(NAME):
+                    continue
+                before = lv100.money()
+                t = time.time()
+                rc = direct.call("__nwBloodExchange", ex_id)
+                r = statehook.wait_for("FBB_S2C_Exchange_Ret", t, timeout=5) if rc == 0 else None
+                if lv100.guard(NAME, before, f"blood exchange {ex_id}"):
+                    log.append("STOP: gold/coupons fell on blood exchange")
+                    _save(st)
+                    return "; ".join(log)
+                if r and not r.get("error"):
+                    debris = r.get("debris_num") if r.get("debris_num") is not None else (debris - cost)
+                    owned_ids.add(ex_id)
+                    log.append(f"exchanged {label} (cells left {debris})")
+                    d2 = _load() or d2
+                else:
+                    log.append(f"exchange {label}: {r}")
+                    break
+
+    # 5. Devour Magnetism (11100004/11126013) + spare low-Q bloodlines into main hero's best bloodline (0 gold)
+    MAGNETISM_IDS = {11100004, 11126013}
+    if d2 and direct.available("__nwBloodDevour"):
+        main_h = next((h for h in (statehook.team() or []) if h.get("row") == 0 and (h.get("level") or 0) >= 1001), None)
+        if main_h:
+            eaters = sorted(
+                [m for m in (d2.get("mounted") or []) if m.get("hero") == main_h["hero"] and (m.get("lv") or 0) < 15],
+                key=lambda it: (it.get("qual", 0), it.get("lv", 0), it.get("exp", 0)),
+                reverse=True,
+            )
+            eater = eaters[0] if eaters else None
+            if eater:
+                bag_items = list(d2.get("bag") or [])
+                all_ri_open_full = all(
+                    sum(1 for m in (d2.get("mounted") or []) if m.get("hero") == h["hero"]) >= _open_slots(h.get("level") or 0)
+                    for h in (statehook.team() or []) if (h.get("level") or 0) >= 1001
+                )
+                fed = 0
+                for food in bag_items:
+                    fid = food.get("id") or 0
+                    is_mag = fid in MAGNETISM_IDS
+                    is_spare_junk = (all_ri_open_full and fid >= EQUIP_MIN_ID
+                                     and (food.get("qual") or 0) <= 3
+                                     and (food.get("qual") or 0) < (eater.get("qual") or 0))
+                    if not (is_mag or is_spare_junk):
+                        continue
+                    if (food["hi"], food["lo"]) == (eater["hi"], eater["lo"]):
+                        continue
+                    before = lv100.money()
+                    t = time.time()
+                    rc = direct.call("__nwBloodDevour", main_h["hero"], eater["hi"], eater["lo"], food["hi"], food["lo"])
+                    r = statehook.wait_for("FBB_S2C_Devour_Ret", t, timeout=5) if rc == 0 else None
+                    if lv100.guard(NAME, before, f"blood devour {fid}"):
+                        log.append("STOP: gold/coupons fell on blood devour")
+                        _save(st)
+                        return "; ".join(log)
+                    if r and not r.get("error"):
+                        fed += 1
+                    else:
+                        break
+                if fed:
+                    log.append(f"fed {fed} bloodline/magnetism item(s) into {eater['id']}!")
 
     st["next"] = time.time() + (3600 if rolled else 2 * 3600)
     _save(st)

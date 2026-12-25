@@ -199,7 +199,7 @@ def run(bot):
     srv = _server()
     if srv is None and direct.available("__nwSlaveInfo"):
         t_i = time.time()
-        if direct.call("__nwSlaveInfo") == 0:
+        if direct.ok(direct.call("__nwSlaveInfo")):
             statehook.wait_for("SC_Mentorship_LoadBaseDataRet", t_i, timeout=5)
             srv = _server()
     if srv and (srv[0] == 2 or srv[1] == 0 or srv[2] >= 3):
@@ -208,7 +208,7 @@ def run(bot):
                 "no catches left today" if srv[1] == 0 else "all slots full")
     if direct.available("__nwSlaveCatchList"):
         t_cl = time.time()
-        if direct.call("__nwSlaveCatchList") == 0:
+        if direct.ok(direct.call("__nwSlaveCatchList")):
             lst0 = statehook.wait_for("SC_Mentorship_CatchListRet", t_cl, timeout=5)
             if lst0 and "players" in lst0:
                 try:
@@ -220,9 +220,11 @@ def run(bot):
                 if not free0:
                     _mark_empty()
                     return f"no Free defeated opponent ({len(lst0['players'])} listed, direct)"
-                if getattr(_st_mod, "WORKER_DIRECT", False):
+                if (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
+                        or getattr(bot, "direct_only", False)):
                     return f"worker_direct: {len(free0)} Free opponent(s) waiting for town catch"
-    elif getattr(_st_mod, "WORKER_DIRECT", False):
+    elif (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
+            or getattr(bot, "direct_only", False)):
         return "worker_direct: __nwSlaveCatchList unavailable"
     if not _open(bot):
         ui.to_town(bot)

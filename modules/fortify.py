@@ -167,11 +167,31 @@ def _all_capped():
     return True
 
 
+_SILVER_WAIT = {"silver": None, "at": 0.0}
+_SILVER_WAIT_MAX_S = 3600
+
+
+def _silver_blocked():
+    import statehook
+    s0 = _SILVER_WAIT["silver"]
+    if s0 is None:
+        return False
+    if time.time() - _SILVER_WAIT["at"] >= _SILVER_WAIT_MAX_S:
+        return False
+    cur = (statehook.wallet() or {}).get("silver")
+    if cur is not None and cur > s0 + 1_000_000:
+        _SILVER_WAIT["silver"] = None
+        return False
+    return True
+
+
 def ready(bot):
     """Direct mode: the server's cooldown alone (the sidebar says "Able to fortify" only at 0, ~22
     min after each burst: 10-23 11:42-12:13 nothing ran). Clicks: the town sidebar as before.
     Nothing to do when the whole formation is at its cap (Keshav 10-25: "its going through the
     fortify menu when everything is fortified already so its wasting time")."""
+    if _silver_blocked():
+        return False
     capped = _all_capped()
     if capped:
         import state
@@ -280,6 +300,8 @@ def _run_direct_locked(bot, learn=True):
     import statehook
     if not direct.available("__nwFortify"):
         return None
+    if _silver_blocked():
+        return "direct: fortified 0 times (); silver backoff"
     t = time.time()
     direct.call("__nwSmithyCD")                    # what opening the window sends (read-only)
     for _ in range(15):
@@ -301,9 +323,15 @@ def _run_direct_locked(bot, learn=True):
     log, done, per = [], 0, {}
     # lowest piece first across the formation (10-25: a new Thunder Coat at +25 waited while every
     # +98 piece went to 99 first; the cooldown allows ~30 presses an hour)
+    items_db = statehook.items()
     work = sorted(((h, it) for h in team for it in (gear.get(h["hero"]) or {}).get("items", [])
-                   if it["kind"] == "equipment"), key=lambda hp: (hp[1]["level"], hp[0]["row"]))
+                   if it["kind"] == "equipment"),
+                  key=lambda hp: (hp[1]["level"], (items_db.get(hp[1]["template"]) or {}).get("quality") or 9, hp[0]["row"]))
+    silver_hit = None
+    silver_hits = 0
     for h, piece in work:
+        if silver_hits >= 3:
+            break
         learned = caps.get(str(h["row"]), [None])[0]
         # the cap is the main character's level, not the ninja's: Lv92 Hinata and Neji wear +98
         # pieces, and Hinata's inherited Thunder Armor went 90 -> 98 on her (10-25). A server
@@ -331,7 +359,11 @@ def _run_direct_locked(bot, learn=True):
                 log.append("no server reply: stopped (clicks next run)")
                 return _direct_result(done, per, log)
             if r.get("error"):
-                if r["error"] in (13, 15):               # silver / cooldown
+                if r["error"] == 13:                     # not enough silver: try cheaper lower-quality piece (max 3)
+                    silver_hit = r.get("error_text") or r["error"]
+                    silver_hits += 1
+                    break
+                if r["error"] == 15:                     # cooldown
                     log.append(f"server: {r.get('error_text') or r['error']}")
                     return _direct_result(done, per, log)
                 if not learn:
@@ -342,6 +374,7 @@ def _run_direct_locked(bot, learn=True):
                 cap = level
                 log.append(f"{h['name']} capped at {level} ({r.get('error_text') or r['error']})")
                 break
+            _SILVER_WAIT["silver"] = None
             cur_gold = (statehook.wallet() or {}).get("gold")
             if cur_gold is not None and gold0 is not None and cur_gold < gold0:
                 log.append(f"STOP: gold dropped during fortify ({gold0} -> {cur_gold})")
@@ -359,7 +392,14 @@ def _run_direct_locked(bot, learn=True):
             done += 1
             per[(h["name"], piece["slot_name"])] = per.get((h["name"], piece["slot_name"]), 0) + 1
             time.sleep(PACE)
-    log.append("press limit reached" if done >= MAX_CLICKS else f"formation at its caps (Lv{main})")
+    if done == 0 and silver_hit is not None:
+        _SILVER_WAIT["silver"] = (statehook.wallet() or {}).get("silver") or 0
+        _SILVER_WAIT["at"] = time.time()
+        log.append(f"server: {silver_hit}")
+    elif silver_hit is not None:
+        log.append(f"server: {silver_hit}")
+    else:
+        log.append("press limit reached" if done >= MAX_CLICKS else f"formation at its caps (Lv{main})")
     return _direct_result(done, per, log)
 
 

@@ -94,6 +94,7 @@ def fight(bot, context, back, timeout=300):
     dialog with cards owned and no gold), confirm the result panel, until `back(img)` (the feature's
     window or town) shows again. Returns "win" / "lose" / None (no result panel seen)."""
     from modules import arena, fights
+    import direct
     t, res, quiet, battle_t, card_tried = time.time(), None, None, None, False
     while time.time() - t < timeout:
         img = bot.shot()
@@ -111,7 +112,7 @@ def fight(bot, context, back, timeout=300):
         if r:
             res = res or r
             bot.g.click(*arena.result_confirm(img))
-            time.sleep(1.5)
+            time.sleep(0.6)
             continue
         if s in ("victory", "failure"):
             res = res or ("win" if s == "victory" else "lose")
@@ -119,8 +120,12 @@ def fight(bot, context, back, timeout=300):
                  or fights.find(img, "confirm_text") or ui.find_text(img, (440, 220, 820, 480), "Confirm"))
             if h:
                 bot.g.click(h[0], h[1])
-                time.sleep(1.5)
+                time.sleep(0.6)
                 continue
+        if res is not None and s not in ("battle", "victory", "failure"):
+            if (back(img) or ui.has_town_bar(img)
+                    or (direct.available("__nwBattleActive") and direct.call("__nwBattleActive") is False)):
+                break
         if time.time() - t > 8 and (back(img) or ui.in_town(img)):
             quiet = quiet or time.time()
             if time.time() - quiet > 2:

@@ -137,47 +137,113 @@ def run(bot):
         if exchanged:
             log.append(f"exchanged {exchanged} mat(s) (score32 left {sc32})")
 
+    # 2b. Zero-UI craft 1RI Hermit Epic Equip (14300198 x150 + 14300199 x50 + part x15 + 500K silver, 0 gold)
+    CRAFT_ORDER = (
+        (14230007, 14300206, "RI Hermit Boots"),
+        (14230008, 14300207, "RI Hermit Belt"),
+        (14230005, 14300204, "RI Hermit Armor"),
+        (14230006, 14300205, "RI Hermit Coat"),
+        (14230004, 14300203, "RI Hermit Headband"),
+        (14230001, 14300200, "RI Hermit Kunai"),
+    )
+    if direct.available("__nwEpicMake"):
+        for tpl, part_id, label in CRAFT_ORDER:
+            silver = (statehook.wallet() or {}).get("silver") or 0
+            if silver < 5_000_000:
+                break
+            if lv100.count(14300198) < 150 or lv100.count(14300199) < 50 or lv100.count(part_id) < 15:
+                continue
+            before = lv100.money()
+            t = time.time()
+            rc = direct.call("__nwEpicMake", tpl)
+            r = statehook.wait_for("SC_TransmigrationTrial_MakeEquip_Ret", t, timeout=6) if rc == 0 else None
+            if lv100.guard(NAME, before, f"epic make {tpl}"):
+                log.append("STOP: gold/coupons fell on epic make")
+                _save(st)
+                return "; ".join(log)
+            if r and not r.get("error"):
+                log.append(f"crafted {label}!")
+            else:
+                log.append(f"craft {label}: {r}")
+                break
+
+    # 2c. Zero-UI GodCast / S-Forge (14300198 x450 + 14300199 x150 + part x45, 0 gold, 0 silver)
+    if direct.available("__nwEpicGodCast"):
+        part_by_tpl = {14230000 + i: 14300199 + i for i in range(1, 9)}
+        owned_epic = [it for it in (statehook.bag() or {}).values() if it["template"] in part_by_tpl and not it.get("temporary")]
+        for eq in (statehook.equipment() or {}).values():
+            owned_epic.extend(it for it in (eq.get("items") or []) if it.get("template") in part_by_tpl)
+        for it in owned_epic:
+            part_id = part_by_tpl[it["template"]]
+            if lv100.count(14300198) < 450 or lv100.count(14300199) < 150 or lv100.count(part_id) < 45:
+                continue
+            before = lv100.money()
+            t = time.time()
+            rc = direct.call("__nwEpicGodCast", it["uid"][0], it["uid"][1])
+            r = statehook.wait_for("SC_TransmigrationTrial_EquipGodCast_Ret", t, timeout=6) if rc == 0 else None
+            if lv100.guard(NAME, before, f"epic godcast {it['template']}"):
+                log.append("STOP: gold/coupons fell on epic godcast")
+                _save(st)
+                return "; ".join(log)
+            if r and not r.get("error"):
+                log.append(f"S-Forged {it['template']}!")
+            else:
+                log.append(f"godcast {it['template']}: {r}")
+                break
+
     # 3. Combat stage push (main loop ONLY — triggers FOnInitBattle)
-    if not getattr(_st_mod, "WORKER_DIRECT", False) and direct.available("__nwEpicChallenge"):
-        for cid, start, cnt, req_lv in CAMPS:
-            if lv < req_lv:
-                continue
-            if st.get("losses", {}).get(str(cid), 0) >= MAX_LOSSES:
-                continue
-            c = camps.get(cid) or {}
-            cur = c.get("cur") or 0
-            last_stage = start + cnt - 1
-            while cur < last_stage and st.get("losses", {}).get(str(cid), 0) < MAX_LOSSES and not lv100.stopped(NAME):
-                nxt = start if cur == 0 else cur + 1
-                before = lv100.money()
-                t = time.time()
-                rc = direct.call("__nwEpicChallenge", nxt)
-                r = statehook.wait_for("SC_TransmigrationTrial_Challenge_Ret", t, timeout=6) if rc == 0 else None
-                if lv100.guard(NAME, before, f"epic challenge {nxt}"):
-                    log.append("STOP: gold/coupons fell on epic challenge")
-                    _save(st)
-                    return "; ".join(log)
-                if not r or r.get("error"):
-                    log.append(f"challenge {nxt}: refused ({r})")
-                    st.setdefault("losses", {})[str(cid)] = MAX_LOSSES
-                    break
-                # Wait out battle scene & return to town
-                lv100.fight(bot, NAME, lambda im: ui.in_town(im))
+    fought = False
+    _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
+                   or getattr(bot, "direct_only", False))
+    if not _direct_ctx and direct.available("__nwEpicChallenge"):
+        try:
+            for cid, start, cnt, req_lv in CAMPS:
+                if lv < req_lv:
+                    continue
+                if st.get("losses", {}).get(str(cid), 0) >= MAX_LOSSES:
+                    continue
+                c = camps.get(cid) or {}
+                cur = c.get("cur") or 0
+                last_stage = start + cnt - 1
+                while cur < last_stage and st.get("losses", {}).get(str(cid), 0) < MAX_LOSSES and not lv100.stopped(NAME):
+                    nxt = start if cur == 0 else cur + 1
+                    before = lv100.money()
+                    t = time.time()
+                    rc = direct.call("__nwEpicChallenge", nxt)
+                    r = statehook.wait_for("SC_TransmigrationTrial_Challenge_Ret", t, timeout=6) if rc == 0 else None
+                    if lv100.guard(NAME, before, f"epic challenge {nxt}"):
+                        log.append("STOP: gold/coupons fell on epic challenge")
+                        _save(st)
+                        return "; ".join(log)
+                    if not r or r.get("error"):
+                        log.append(f"challenge {nxt}: refused ({r})")
+                        st.setdefault("losses", {})[str(cid)] = MAX_LOSSES
+                        break
+                    fought = True
+                    res_pkt = statehook.wait_for("SC_SingleBattleResult", t, timeout=4)
+                    lv100.fight(bot, NAME, ui.has_town_bar)
+                    if res_pkt and not res_pkt.get("error"):
+                        if res_pkt.get("win"):
+                            log.append(f"cleared epic stage {nxt}!")
+                            cur = nxt
+                            continue
+                        losses = st.setdefault("losses", {}).get(str(cid), 0) + 1
+                        st["losses"][str(cid)] = losses
+                        log.append(f"lost epic stage {nxt} ({losses}/{MAX_LOSSES})")
+                        break
+                    d2 = _load()
+                    new_cur = ({x["camp_id"]: x for x in ((d2 or {}).get("camps") or [])}.get(cid) or {}).get("cur") or cur
+                    if new_cur > cur:
+                        log.append(f"cleared epic stage {nxt}!")
+                        cur = new_cur
+                    else:
+                        losses = st.setdefault("losses", {}).get(str(cid), 0) + 1
+                        st["losses"][str(cid)] = losses
+                        log.append(f"lost epic stage {nxt} ({losses}/{MAX_LOSSES})")
+                        break
+        finally:
+            if fought:
                 ui.to_town(bot)
-                d2 = _load()
-                if d2:
-                    c2 = {x["camp_id"]: x for x in (d2.get("camps") or [])}.get(cid) or {}
-                    new_cur = c2.get("cur") or 0
-                else:
-                    new_cur = cur
-                if new_cur > cur:
-                    log.append(f"cleared epic stage {nxt}!")
-                    cur = new_cur
-                else:
-                    losses = st.setdefault("losses", {}).get(str(cid), 0) + 1
-                    st["losses"][str(cid)] = losses
-                    log.append(f"lost epic stage {nxt} ({losses}/{MAX_LOSSES})")
-                    break
 
     st["next"] = time.time() + 2 * 3600
     _save(st)

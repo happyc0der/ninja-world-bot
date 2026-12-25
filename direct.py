@@ -259,23 +259,37 @@ ALLOWED = {
         lambda o: isinstance(o, int) and not isinstance(o, bool) and o in (1, 2, 3),
     ),
     "__nwSummonFinish": (),
-    # Wave T.2: Blood Limit (act=33, strict F2P: NEVER CallHero_Req)
+    # Wave T.2+T.3: Blood Limit (act=33, strict F2P: NEVER CallHero_Req or [0,0,0,0,0] one-key devour)
     "__nwBloodLoad": (),
     "__nwBloodRoll": (lambda i: isinstance(i, int) and not isinstance(i, bool) and 0 <= i <= 4,),
     "__nwBloodPick": (_u32, _u32),
     "__nwBloodSell": (_u32, _u32),
     "__nwBloodEquip": (_u32, lambda s: isinstance(s, int) and not isinstance(s, bool) and 0 <= s <= 7, _u32, _u32),
-    # Wave T.2: Epic Equip (act=34, strict F2P: NEVER ResetCampaign_Req)
+    "__nwBloodDevour": (_u32, _u32, _u32, _u32, _u32),
+    "__nwBloodExchange": (lambda x: isinstance(x, int) and not isinstance(x, bool) and 11101001 <= x <= 11121001,),
+    # Wave T.2+T.3: Epic Equip (act=34, strict F2P: NEVER ResetCampaign_Req)
     "__nwEpicInfo": (),
     "__nwEpicChallenge": (lambda s: isinstance(s, int) and not isinstance(s, bool) and 100001 <= s <= 120015,),
     "__nwEpicAutoFight": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 10001 <= c <= 10003,),
     "__nwEpicExchange": (lambda x: isinstance(x, int) and not isinstance(x, bool) and 100001 <= x <= 100008,),
     "__nwEpicMake": (lambda t: isinstance(t, int) and not isinstance(t, bool) and 14230001 <= t <= 14230008,),
-    # Wave T.2: Transmigration Accessory (act=37, strict F2P: NEVER ResetCampaign_Req)
+    "__nwEpicGodCast": (_u32, _u32),
+    # Wave T.2+T.3: Transmigration Accessory (act=37, strict F2P: NEVER ResetCampaign_Req)
     "__nwRIAccInfo": (),
     "__nwRIAccChallenge": (lambda s: isinstance(s, int) and not isinstance(s, bool) and 100001 <= s <= 100008,),
     "__nwRIAccAutoFight": (lambda c: isinstance(c, int) and not isinstance(c, bool) and c == 10001,),
     "__nwRIAccMake": (lambda t: isinstance(t, int) and not isinstance(t, bool) and 99000001 <= t <= 99000008,),
+    "__nwRIAccLevelup": (_u32, _u32),
+    "__nwRIAccUpgrade": (_u32, _u32),
+    # Wave T.3: Chakra Nature / Five Elements (act=50, NEVER elementId==0 400-gold reset!)
+    "__nwWuxingInfo": (),
+    "__nwWuxingAddPoint": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11000000 <= h < 12000000,
+                           lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 50),
+    "__nwWuxingLevelup": (lambda e: isinstance(e, int) and not isinstance(e, bool) and 1 <= e <= 5,
+                          lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 100),
+    "__nwWuxingActive": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11000000 <= h < 12000000,
+                         lambda e: isinstance(e, int) and not isinstance(e, bool) and 1 <= e <= 5),
+    "__nwBattleActive": (),
     # Wave T.2: Undertown / Dungeons (act=40, strict F2P: NEVER Reset/Buy)
     "__nwDungeonInfo": (),
     "__nwDungeonFight": (),
@@ -288,7 +302,8 @@ ALLOWED = {
     "__nwPlaneLoad": (),
     "__nwPlaneFight": (lambda s: isinstance(s, int) and not isinstance(s, bool) and 1 <= s <= 99999999,),
     "__nwPlaneAllClean": (),
-    "__nwPlaneExchange": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11000000 <= h < 12000000,),
+    "__nwPlaneExchange": (lambda s: isinstance(s, int) and not isinstance(s, bool) and s in (
+        21810005, 21811005, 21812005, 21813005, 21814005, 21815005, 21816005, 21817005, 21818005, 21819005),),
     # Wave T.2: Taboo (act=35, strict F2P: NEVER Add_Tms / Use_Succe)
     "__nwTabooBagInfo": (),
     "__nwTabooLearnInfo": (),
@@ -437,6 +452,9 @@ def _pair_ok(name, args):
         return False
     if name == "__nwBeastDevour":
         return (args[0], args[1]) != (args[2], args[3])
+    if name == "__nwBloodDevour":
+        return ((args[1], args[2]) != (0, 0) and (args[3], args[4]) != (0, 0)
+                and (args[1], args[2]) != (args[3], args[4]))
     if name == "__nwMagicPractice":
         return (args[2] == 1 and args[3] == 1) or (args[2] == 4 and 1 <= args[3] <= 999)
     return True
@@ -529,6 +547,11 @@ def available(name):
         return bool(tap.eval("(function(){" + _FIND % name + "return !!f})()"))
     except (TimeoutError, OSError, websocket.WebSocketException):
         return False
+
+
+def ok(rc):
+    """True when direct.call() succeeded (0 for int-returning helpers, True for void senders)."""
+    return rc is True or (type(rc) is int and rc == 0)
 
 
 def call(name, *args):

@@ -77,7 +77,8 @@ def done_by_server(name):
     sign_status not 1, Smash Egg free 0, Main Level claimable False."""
     import state
     import statehook
-    msg, test = {"happy_scratch": ("SC_GuaGuaLe_LoadInfoRet", lambda d: d.get("free_status") == -1),
+    msg, test = {"happy_scratch": ("SC_GuaGuaLe_LoadInfoRet", lambda d: d.get("free_status") == -1
+                                   and (d.get("points") or 0) < (((d.get("boxes") or [{}])[0].get("price")) or 100)),
                  "ferris_wheel": ("SC_FerrisWheel_LoadInfoRet", lambda d: d.get("free") == 0),
                  "ancient_treasure": ("SC_AncientTreasure_LoadInfoRet", lambda d: d.get("sign_status") not in (None, 1)),
                  "egg_smash": ("SC_CapsuleToys_LoadInfoRet", lambda d: d.get("free") == 0),
@@ -207,6 +208,7 @@ def happy_scratch(bot, log):
                             info = statehook.wait_for("SC_GuaGuaLe_LoadInfoRet", t2, timeout=5) or info
                 # 2. Spend earned points on Box 0 only (hard AS3 F2P guard: 0 < price <= 100, points >= price)
                 scratches = 0
+                scratch_err = False
                 if direct.available("__nwGuaGuaLeScratch0"):
                     for _ in range(5):
                         boxes = info.get("boxes") or []
@@ -218,19 +220,25 @@ def happy_scratch(bot, log):
                         before = lv100.money()
                         ts = time.time()
                         rc_s = direct.call("__nwGuaGuaLeScratch0")
-                        if rc_s != 0:
+                        if not direct.ok(rc_s):
                             break
                         r_s = statehook.wait_for("SC_AllActivity_Ret", ts, timeout=5)
                         if lv100.guard("freebies", before, "happy scratch box 0"):
                             log.append("happy scratch: STOP gold/coupons fell on scratch")
                             return None
-                        if r_s and r_s.get("error"):
+                        if not r_s or r_s.get("error"):
+                            scratch_err = True
                             break
                         scratches += 1
                         info["points"] = pts - price
                         time.sleep(0.4)
                 if scratches:
                     log.append(f"happy scratch: {scratches} Box 0 scratch(es) (direct)")
+                    t3 = time.time()
+                    if direct.ok(direct.call("__nwGuaGuaLeInfo")):
+                        info = statehook.wait_for("SC_GuaGuaLe_LoadInfoRet", t3, timeout=5) or info
+                if scratch_err and not scratches:
+                    return None
                 if info.get("free_status") != 1:
                     log.append("happy scratch: 50 points claimed today (direct)")
                     return True
@@ -240,11 +248,14 @@ def happy_scratch(bot, log):
                 return None
     if not _open(bot, "ev_happy_scratch", "title_happy_scratch", ("scratch",)):
         return log.append("happy scratch: not running")
-    label = ocr.read(bot.shot(), (505, 434, 585, 460)).lower()     # stays red once "Claimed" (10-22)
-    if "claimed" in label:
-        log.append("happy scratch: 50 points claimed today")
-        return True
-    return ui.click_if_active(bot, (514, 438, 576, 456), "happy scratch 50 points", log, wait=2) or None
+    try:
+        label = ocr.read(bot.shot(), (505, 434, 585, 460)).lower()     # stays red once "Claimed" (10-22)
+        if "claimed" in label:
+            log.append("happy scratch: 50 points claimed today")
+            return True
+        return ui.click_if_active(bot, (514, 438, 576, 456), "happy scratch 50 points", log, wait=2) or None
+    finally:
+        ui.to_town(bot)
 
 
 def tentail(bot, log):
@@ -254,7 +265,7 @@ def tentail(bot, log):
     if not (direct.available("__nwTenTailInfo") and direct.available("__nwTenTailClaim")):
         return None
     t = time.time()
-    if direct.call("__nwTenTailInfo") != 0:
+    if not direct.ok(direct.call("__nwTenTailInfo")):
         return None
     info = statehook.wait_for("SC_TenTail_LoadInfoRet", t, timeout=5)
     if not info or info.get("error"):
@@ -749,6 +760,13 @@ def main_level(bot, log):
             return True
     if not ui.to_town(bot):
         return log.append("main level: not in town")
+    try:
+        return _main_level_ui(bot, log)
+    finally:
+        ui.to_town(bot)
+
+
+def _main_level_ui(bot, log):
     img = bot.shot()                           # "Jiraiy.Main Level" under a round town icon; OCR
     hit = (ui.find_label(img, (900, 200, 1050, 232), "Main Level")     # varies ("Main Luel")
            or ui.find_label(img, (820, 170, 1100, 260), "Main Level"))
@@ -837,11 +855,22 @@ def _egg_due(st):
     return st.get("egg_checked_day") != server_day()
 
 
+def _scratch_has_points():
+    import state
+    d = state.latest("SC_GuaGuaLe_LoadInfoRet", since=statehook.day_start())
+    if not d or d.get("error"):
+        return False
+    price = ((d.get("boxes") or [{}])[0].get("price")) or 100
+    return 0 < price <= 100 and (d.get("points") or 0) >= price
+
+
 def ready(bot):
     """Something left today: a step neither done nor given up on (MAX_MISSES), whose event the server
     says is running and whose free thing it doesn't already show taken."""
     st, run_set = _state(), running()
-    return any((_egg_due(st) if s.__name__ == "egg_smash" else s.__name__ not in st["done"])
+    return any((_egg_due(st) if s.__name__ == "egg_smash"
+                else (_scratch_has_points() if s.__name__ == "happy_scratch" and s.__name__ in st["done"]
+                      else s.__name__ not in st["done"]))
                and st["misses"].get(s.__name__, 0) < MAX_MISSES
                and not _off(s.__name__, run_set)
                and (s.__name__ == "egg_smash" or not done_by_server(s.__name__)) for s in STEPS)
@@ -854,7 +883,9 @@ def run(bot, only=None):
         name = step.__name__
         if only and name not in only:
             continue
-        if not only and ((not _egg_due(st) if name == "egg_smash" else name in st["done"])
+        if not only and ((not _egg_due(st) if name == "egg_smash"
+                          else (False if (name == "happy_scratch" and _scratch_has_points())
+                                else name in st["done"]))
                          or st["misses"].get(name, 0) >= MAX_MISSES):
             continue
         if not only and (_off(name, run_set) or (name != "egg_smash" and done_by_server(name))):
@@ -887,7 +918,8 @@ def run(bot, only=None):
                 if statehook.event_lit(59) is True:
                     st["egg_retry_at"] = time.time() + 1800
         elif done:
-            st["done"].append(name)
+            if name not in st["done"]:
+                st["done"].append(name)
         else:
             st["misses"][name] = st["misses"].get(name, 0) + 1
         json.dump(st, open(STATE, "w", encoding="utf-8"))

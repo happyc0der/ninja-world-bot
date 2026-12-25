@@ -48,8 +48,13 @@ def _ways_out(img):
     return sorted(hits, key=lambda h: (h[0] > 1200 and h[1] < 50, -h[1]))
 
 
+def has_town_bar(img):
+    """True when the bottom town bar shows (even if a feature window is open over town)."""
+    return bool(vision.find(img, "town_bar", 0.8, region=(0, 560, 1259, 650)))
+
+
 def in_town(img):
-    return bool(vision.find(img, "town_bar", 0.8, region=(0, 560, 1259, 650))) and not ways_out(img)
+    return has_town_bar(img) and not ways_out(img)
 
 
 def _flash_splash(img):

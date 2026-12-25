@@ -130,55 +130,67 @@ def run(bot):
         last_floor = best_floor
 
     # 3. Combat push + Practice Platform occupy (main loop ONLY — both trigger FOnInitBattle)
-    if not getattr(_st_mod, "WORKER_DIRECT", False):
-        max_fl = _max_floor(lv)
-        if direct.available("__nwDungeonFight") and st.get("losses", 0) < MAX_LOSSES:
-            while last_floor < max_fl and st.get("losses", 0) < MAX_LOSSES and not lv100.stopped(NAME):
+    fought = False
+    _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
+                   or getattr(bot, "direct_only", False))
+    if not _direct_ctx:
+        try:
+            max_fl = _max_floor(lv)
+            if direct.available("__nwDungeonFight") and st.get("losses", 0) < MAX_LOSSES:
+                while last_floor < max_fl and st.get("losses", 0) < MAX_LOSSES and not lv100.stopped(NAME):
+                    before = lv100.money()
+                    t = time.time()
+                    rc = direct.call("__nwDungeonFight")
+                    r = statehook.wait_for("S2C_Dungeons_FightBoss", t, timeout=6) if rc == 0 else None
+                    if lv100.guard(NAME, before, "dungeon fight"):
+                        log.append("STOP: gold/coupons fell on dungeon fight")
+                        _save(st)
+                        return "; ".join(log)
+                    if not r or r.get("error"):
+                        log.append(f"dungeon fight refused ({r})")
+                        st["losses"] = MAX_LOSSES
+                        break
+                    fought = True
+                    res_pkt = statehook.wait_for("SC_SingleBattleResult", t, timeout=4)
+                    lv100.fight(bot, NAME, ui.has_town_bar)
+                    if res_pkt and not res_pkt.get("error") and not res_pkt.get("win"):
+                        st["losses"] = st.get("losses", 0) + 1
+                        log.append(f"lost Undertown floor {last_floor + 1} ({st['losses']}/{MAX_LOSSES})")
+                        break
+                    d2, _p2 = _load()
+                    new_last = (d2 or {}).get("last_floor") or last_floor
+                    best_floor = max(best_floor, (d2 or {}).get("best_floor") or best_floor)
+                    cost_count = (d2 or {}).get("cost_count") or cost_count
+                    if new_last > last_floor:
+                        log.append(f"cleared Undertown floor {new_last}!")
+                        last_floor = new_last
+                    else:
+                        st["losses"] = st.get("losses", 0) + 1
+                        log.append(f"lost Undertown floor {last_floor + 1} ({st['losses']}/{MAX_LOSSES})")
+                        break
+
+            if (direct.available("__nwDungeonOccupy") and cost_count < FREE_PLATFORMS_PER_DAY
+                    and time.time() >= st.get("occupy_until", 0) and best_floor >= 10100010):
+                tier = min(10, (best_floor - 10100000) // 10)
+                plat_id = 30100000 + tier
                 before = lv100.money()
                 t = time.time()
-                rc = direct.call("__nwDungeonFight")
-                r = statehook.wait_for("S2C_Dungeons_FightBoss", t, timeout=6) if rc == 0 else None
-                if lv100.guard(NAME, before, "dungeon fight"):
-                    log.append("STOP: gold/coupons fell on dungeon fight")
+                rc = direct.call("__nwDungeonOccupy", plat_id)
+                r = statehook.wait_for("S2C_Dungeons_Occupation_Tower", t, timeout=6) if rc == 0 else None
+                if lv100.guard(NAME, before, f"dungeon occupy {plat_id}"):
+                    log.append("STOP: gold/coupons fell on platform occupy")
                     _save(st)
                     return "; ".join(log)
-                if not r or r.get("error"):
-                    log.append(f"dungeon fight refused ({r})")
-                    st["losses"] = MAX_LOSSES
-                    break
-                lv100.fight(bot, NAME, lambda im: ui.in_town(im))
-                ui.to_town(bot)
-                d2, _p2 = _load()
-                new_last = (d2 or {}).get("last_floor") or last_floor
-                best_floor = max(best_floor, (d2 or {}).get("best_floor") or best_floor)
-                cost_count = (d2 or {}).get("cost_count") or cost_count
-                if new_last > last_floor:
-                    log.append(f"cleared Undertown floor {new_last}!")
-                    last_floor = new_last
+                if r and not r.get("error"):
+                    fought = True
+                    lv100.fight(bot, NAME, ui.has_town_bar)
+                    st["occupy_until"] = time.time() + 24 * 3600
+                    log.append(f"occupied Undertown Practice Platform {plat_id}!")
                 else:
-                    st["losses"] = st.get("losses", 0) + 1
-                    log.append(f"lost Undertown floor {last_floor + 1} ({st['losses']}/{MAX_LOSSES})")
-                    break
-
-        if (direct.available("__nwDungeonOccupy") and cost_count < FREE_PLATFORMS_PER_DAY
-                and time.time() >= st.get("occupy_until", 0) and best_floor >= 10100010):
-            tier = min(10, (best_floor - 10100000) // 10)
-            plat_id = 30100000 + tier
-            before = lv100.money()
-            t = time.time()
-            rc = direct.call("__nwDungeonOccupy", plat_id)
-            r = statehook.wait_for("S2C_Dungeons_Occupation_Tower", t, timeout=6) if rc == 0 else None
-            if lv100.guard(NAME, before, f"dungeon occupy {plat_id}"):
-                log.append("STOP: gold/coupons fell on platform occupy")
-                _save(st)
-                return "; ".join(log)
-            if r and not r.get("error"):
-                lv100.fight(bot, NAME, lambda im: ui.in_town(im))
+                    log.append(f"occupy platform {plat_id}: {r}")
+        finally:
+            if fought:
                 ui.to_town(bot)
-                st["occupy_until"] = time.time() + 24 * 3600
-                log.append(f"occupied Undertown Practice Platform {plat_id}!")
-            else:
-                log.append(f"occupy platform {plat_id}: {r}")
 
     st["next"] = time.time() + 2 * 3600
     _save(st)

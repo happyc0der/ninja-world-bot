@@ -1,12 +1,12 @@
-"""Badges / Medals (TProcessorMedal): auto-equip, enchant (0->+8), and refine (slots 1..4).
+"""Badges / Medals (TProcessorMedal): auto-equip, enchant (0->+8), and zero-UI safe refine (slots 1..4).
 
-Exact byte-verified tables (01000000.bin TRuneEnchantValue & TConfigValue 91900002/91900003):
+Exact byte-verified tables (01000000.bin TRuneEnchantValue, TRuneAdditional & TConfigValue 91900002/91900003):
 - Enchant (14111340 Badge Enchant Talisman + dup +0 same-template medals):
   {0:(100,0), 1:(150,1), 2:(200,1), 3:(250,2), 4:(300,2), 5:(350,2), 6:(400,2), 7:(450,2)}
-  Zero gold path in TProcessorMedalUpgrade.
 - Refine (14111341 Badge Refine Talisman): slots 1..4 cost [2, 3, 4, 5] per roll.
-  op=1 roll, op=2 save/replace; discard is local (no packet).
-- Strictly gated on bag counts + lv100.guard().
+  op=1 roll, op=2 save/replace; discard is local (no packet). Strictly ranks TRuneAdditional
+  and ONLY saves when a slot is empty or the new roll strictly beats the current score.
+- Zero gold paths; strictly gated on bag counts + lv100.guard().
 """
 import time
 
@@ -18,6 +18,10 @@ NAME = "badges"
 EVERY = 4 * 3600
 ENCHANT_MAT = 14111340
 REFINE_MAT = 14111341
+REFINE_COST = {1: 2, 2: 3, 3: 4, 4: 5}
+MAX_REFINE_ROLLS_PER_RUN = 20
+# Per-slot score caps based on score_refine_attr() maxes (stops rolling already-top-tier slots)
+SLOT_CAP = {1: 140, 2: 40, 3: 110, 4: 50}
 
 # cur_enchant -> (talismans_needed, dup_plus0_needed)
 ENCHANT_COST = {
@@ -30,6 +34,43 @@ ENCHANT_COST = {
     6: (400, 2),
     7: (450, 2),
 }
+
+# Slot 3 repeating TypeEffect table (IDs 76..218)
+_S3_EFFECTS = (16, 17, 20, 21, 22, 23, 26, 27, 28, 29, 34, 35, 36)
+_S3_WEIGHT = {28: 10, 29: 9, 16: 8, 20: 8, 17: 6, 21: 6, 22: 5, 23: 5, 26: 4, 27: 4, 34: 3, 35: 0, 36: 0}
+_S1_WEIGHT = {0: 8, 1: 7, 2: 8, 3: 7, 4: 6}  # Force, Agility, Chakra, Power, Speed
+_S2_EFFECTS = tuple(list(range(39, 85)) + list(range(87, 97)))
+
+
+def score_refine_attr(attr_id, slot=None):
+    """Exact TRuneAdditional score (higher = better BP). Returns (slot, tier_score, attr_id) or (0, -1, 0)."""
+    if not attr_id or attr_id <= 0:
+        return (slot or 0, 0.0)
+    if 1 <= attr_id <= 75:  # Slot 1: flat primary/Speed (15 tiers)
+        tier = (attr_id - 1) // 5
+        idx = (attr_id - 1) % 5
+        return (1, (tier + 1) * 10 + _S1_WEIGHT.get(idx, 1))
+    if 76 <= attr_id <= 218:  # Slot 3: % Combat stats (11 tiers, highest BP slot)
+        tier = (attr_id - 76) // 13
+        eff = _S3_EFFECTS[(attr_id - 76) % 13]
+        if eff in (35, 36):  # stuck at 1% trap
+            return (3, 1.0)
+        return (3, (tier + 1) * 10 + _S3_WEIGHT.get(eff, 1))
+    if 219 <= attr_id <= 386:  # Slot 2: CC/CritDmg (3 tiers)
+        tier = (attr_id - 219) // 56
+        eff = _S2_EFFECTS[(attr_id - 219) % 56]
+        if eff in (57, 58):  # stuck at 1% trap
+            return (2, 1.0)
+        bonus = 15 if eff in (43, 44) else (12 if eff in (91, 92) else (8 if eff == 40 else 3))
+        return (2, (tier + 1) * 10 + bonus)
+    if 387 <= attr_id <= 466:  # Slot 4: Status immunities
+        blk = (attr_id - 387) // 16
+        # 1% trap offsets inside each 16-row block: Wind Escape (308/309) & Block S (314/315)
+        off = (attr_id - 387) % 16
+        if off in (6, 7, 12, 13):
+            return (4, 1.0)
+        return (4, (blk + 1) * 10 + (off % 6) * 2)
+    return (slot or 0, 0.0)
 
 
 def _bag_medals():
@@ -60,6 +101,23 @@ def _can_enchant(medal, bag_medals, have_enc):
     return len(dups) >= need_dup
 
 
+def _medal_slot_attr(medal, slot):
+    """Current TRuneAdditional attr_id for 1-based `slot`, 0 if genuinely empty, or None if attributes unknown."""
+    attrs = medal.get("attributes")
+    if attrs is None:
+        return None  # fail-safe: NEVER assume empty when packet omitted attributes!
+    for row in attrs:
+        if isinstance(row, (list, tuple)) and row:
+            aid = int(row[0] or 0)
+        elif isinstance(row, dict):
+            aid = int(row.get("id") or 0)
+        else:
+            continue
+        if aid > 0 and score_refine_attr(aid)[0] == slot:
+            return aid
+    return 0
+
+
 def ready(bot):
     import direct
     if lv100.stopped(NAME) or not statehook.live():
@@ -69,13 +127,14 @@ def ready(bot):
     if not bag_m and not eq_m:
         return False
     if bag_m and direct.available("__nwMount"):
-        # Any empty medal slot on any formation ninja?
         for h in statehook.team() or []:
             used = sum(1 for hh, _ in eq_m if hh["hero"] == h["hero"])
             if used < 3:
                 return True
     have_enc = lv100.count(ENCHANT_MAT)
     if direct.available("__nwMedalUpgrade") and any(_can_enchant(m, bag_m, have_enc) for _h, m in eq_m):
+        return True
+    if eq_m and direct.available("__nwMedalRefine") and lv100.count(REFINE_MAT) >= 2:
         return True
     return False
 
@@ -94,6 +153,60 @@ def _ensure_medal_window(bot, fn, *args, used_ui=None):
             if rc != 4:
                 break
     return rc
+
+
+def _refine_medals(bot, eq_m, log):
+    """Zero-UI safe Badge Refine: prioritize empty slots, then Slot 3 & Slot 1. Saves ONLY on strict improvement."""
+    import direct
+    if not eq_m or not direct.available("__nwMedalRefine"):
+        return
+    rolls = saved = 0
+    # Highest-leverage slots first: Slot 3 (% combat), Slot 1 (flat primary/Speed), Slot 2, Slot 4
+    slot_order = (3, 1, 2, 4)
+    for h, m in eq_m:
+        for slot in slot_order:
+            cost = REFINE_COST[slot]
+            while rolls < MAX_REFINE_ROLLS_PER_RUN and not lv100.stopped(NAME):
+                if lv100.count(REFINE_MAT) < cost:
+                    break
+                cur_id = _medal_slot_attr(m, slot)
+                if cur_id is None:
+                    break  # fail-safe: attributes missing from snapshot, never overwrite blindly
+                cur_score = score_refine_attr(cur_id, slot)[1]
+                # Stop upgrading a slot once it's already high tier (saves talismans for weaker slots)
+                if cur_id > 0 and cur_score >= SLOT_CAP.get(slot, 95):
+                    break
+                before = lv100.money()
+                t = time.time()
+                rc = direct.call("__nwMedalRefine", m["uid"][0], m["uid"][1], 1, slot)
+                r = statehook.wait_for("SC_Rune_RefinedRet", t, timeout=5) if direct.ok(rc) else None
+                if lv100.guard(NAME, before, f"badge refine roll s{slot}"):
+                    log.append("STOP: gold/coupons fell refining badge")
+                    return
+                if not r or r.get("error"):
+                    break
+                rolls += 1
+                new_id = r.get("attr_id") or 0
+                new_slot, new_score = score_refine_attr(new_id, slot)
+                if new_id > 0 and new_slot == slot and (cur_id == 0 or new_score > cur_score):
+                    b2 = lv100.money()
+                    t2 = time.time()
+                    rc2 = direct.call("__nwMedalRefine", m["uid"][0], m["uid"][1], 2, slot)
+                    r2 = statehook.wait_for("SC_Rune_RefinedRet", t2, timeout=5) if direct.ok(rc2) else None
+                    if lv100.guard(NAME, b2, f"badge refine save s{slot}"):
+                        log.append("STOP: gold/coupons fell saving badge refine")
+                        return
+                    if r2 and not r2.get("error"):
+                        saved += 1
+                        cur_id = new_id
+                        # Update local snapshot (preserve sparse unordered format)
+                        attrs = [row for row in (m.get("attributes") or [])
+                                 if not (isinstance(row, (list, tuple)) and row and score_refine_attr(int(row[0] or 0))[0] == slot)]
+                        attrs.append((new_id, 0, 0))
+                        m = {**m, "attributes": attrs}
+                time.sleep(0.2)
+    if rolls:
+        log.append(f"refined badges: {rolls} roll(s), {saved} upgrade(s) saved")
 
 
 def run(bot):
@@ -118,7 +231,7 @@ def run(bot):
                     before = lv100.money()
                     t = time.time()
                     rc = direct.call("__nwMount", None, h["hero"], m["uid"][0], m["uid"][1])
-                    r = statehook.wait_for("SC_Heros_Mount", t, timeout=5) if (rc is True or (type(rc) is int and rc == 0)) else None
+                    r = statehook.wait_for("SC_Heros_Mount", t, timeout=5) if direct.ok(rc) else None
                     if lv100.guard(NAME, before, "badge mount"):
                         return "STOP: gold/coupons fell mounting badge"
                     if r and not r.get("error"):
@@ -154,6 +267,9 @@ def run(bot):
                     bag_m = _bag_medals()
                     eq_m_now = dict(((hh["hero"], tuple(mm["uid"])), mm) for hh, mm in _equipped_medals())
                     m = eq_m_now.get((h["hero"], tuple(m["uid"])), {**m, "enchant": lv0 + 1})
+
+        # 3. Safe zero-UI refine (saves ONLY on empty slot or strict score upgrade)
+        _refine_medals(bot, eq_m, log)
     finally:
         if used_ui[0]:
             ui.to_town(bot)

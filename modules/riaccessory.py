@@ -116,36 +116,96 @@ def run(bot):
                 log.append(f"craft {tpl}: {r}")
                 break
 
-    # 3. Combat push (main loop ONLY — triggers FOnInitBattle)
-    if (not getattr(_st_mod, "WORKER_DIRECT", False) and direct.available("__nwRIAccChallenge")
-            and st.get("losses", 0) < MAX_LOSSES):
-        last_stage = START_STAGE + STAGE_COUNT - 1
-        while cur < last_stage and st.get("losses", 0) < MAX_LOSSES and not lv100.stopped(NAME):
-            nxt = START_STAGE if cur == 0 else cur + 1
+    # 2b. Zero-UI Levelup & Adv. Forge (0 gold, 0 silver) on owned 99000001..99000008
+    owned_ri = [it for it in (statehook.bag() or {}).values() if 99000001 <= it["template"] <= 99000008 and not it.get("temporary")]
+    for eq in (statehook.equipment() or {}).values():
+        owned_ri.extend(it for it in (eq.get("items") or []) if 99000001 <= it.get("template", 0) <= 99000008)
+    if direct.available("__nwRIAccLevelup"):
+        for it in owned_ri:
+            idx = it["template"] - 99000000
+            part_id = 99001000 + idx
+            cur_lv = it.get("level") or 0
+            while cur_lv < 100 and not lv100.stopped(NAME):
+                c_core, c_part = (6, 2) if cur_lv < 50 else ((12, 4) if cur_lv < 70 else ((18, 6) if cur_lv < 90 else (24, 8)))
+                if lv100.count(MAT_CORE) < c_core or lv100.count(part_id) < c_part:
+                    break
+                before = lv100.money()
+                t = time.time()
+                rc = direct.call("__nwRIAccLevelup", it["uid"][0], it["uid"][1])
+                r = statehook.wait_for("SC_TransmigrationAccessory_AccessoryLevelup_Ret", t, timeout=5) if rc == 0 else None
+                if lv100.guard(NAME, before, f"riacc levelup {it['template']}"):
+                    log.append("STOP: gold/coupons fell on riacc levelup")
+                    _save(st)
+                    return "; ".join(log)
+                if not r or r.get("error"):
+                    break
+                cur_lv += 1
+                log.append(f"leveled RI1 accessory {it['template']} -> +{cur_lv}")
+    if direct.available("__nwRIAccUpgrade"):
+        for it in owned_ri:
+            idx = it["template"] - 99000000
+            part_id = 99001000 + idx
+            if lv100.count(MAT_CORE) < 300 or lv100.count(part_id) < 100:
+                continue
             before = lv100.money()
             t = time.time()
-            rc = direct.call("__nwRIAccChallenge", nxt)
-            r = statehook.wait_for("SC_TransmigrationAccessory_Challenge_Ret", t, timeout=6) if rc == 0 else None
-            if lv100.guard(NAME, before, f"riacc challenge {nxt}"):
-                log.append("STOP: gold/coupons fell on riacc challenge")
+            rc = direct.call("__nwRIAccUpgrade", it["uid"][0], it["uid"][1])
+            r = statehook.wait_for("SC_TransmigrationAccessory_AccessoryUpgrade_Ret", t, timeout=6) if rc == 0 else None
+            if lv100.guard(NAME, before, f"riacc upgrade {it['template']}"):
+                log.append("STOP: gold/coupons fell on riacc upgrade")
                 _save(st)
                 return "; ".join(log)
-            if not r or r.get("error"):
-                log.append(f"challenge {nxt}: refused ({r})")
-                st["losses"] = MAX_LOSSES
-                break
-            lv100.fight(bot, NAME, lambda im: ui.in_town(im))
-            ui.to_town(bot)
-            d2 = _load()
-            c2 = next((x for x in ((d2 or {}).get("camps") or []) if x["camp_id"] == CAMP_ID), {})
-            new_cur = c2.get("cur") or 0
-            if new_cur > cur:
-                log.append(f"cleared Ryuchi Cave stage {nxt}!")
-                cur = new_cur
+            if r and not r.get("error"):
+                log.append(f"upgraded RI1 accessory {it['template']} to Chaos!")
             else:
-                st["losses"] = st.get("losses", 0) + 1
-                log.append(f"lost Ryuchi Cave stage {nxt} ({st['losses']}/{MAX_LOSSES})")
                 break
+
+    # 3. Combat push (main loop ONLY — triggers FOnInitBattle)
+    fought = False
+    _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
+                   or getattr(bot, "direct_only", False))
+    if (not _direct_ctx and direct.available("__nwRIAccChallenge")
+            and st.get("losses", 0) < MAX_LOSSES):
+        try:
+            last_stage = START_STAGE + STAGE_COUNT - 1
+            while cur < last_stage and st.get("losses", 0) < MAX_LOSSES and not lv100.stopped(NAME):
+                nxt = START_STAGE if cur == 0 else cur + 1
+                before = lv100.money()
+                t = time.time()
+                rc = direct.call("__nwRIAccChallenge", nxt)
+                r = statehook.wait_for("SC_TransmigrationAccessory_Challenge_Ret", t, timeout=6) if rc == 0 else None
+                if lv100.guard(NAME, before, f"riacc challenge {nxt}"):
+                    log.append("STOP: gold/coupons fell on riacc challenge")
+                    _save(st)
+                    return "; ".join(log)
+                if not r or r.get("error"):
+                    log.append(f"challenge {nxt}: refused ({r})")
+                    st["losses"] = MAX_LOSSES
+                    break
+                fought = True
+                res_pkt = statehook.wait_for("SC_SingleBattleResult", t, timeout=4)
+                lv100.fight(bot, NAME, ui.has_town_bar)
+                if res_pkt and not res_pkt.get("error"):
+                    if res_pkt.get("win"):
+                        log.append(f"cleared Ryuchi Cave stage {nxt}!")
+                        cur = nxt
+                        continue
+                    st["losses"] = st.get("losses", 0) + 1
+                    log.append(f"lost Ryuchi Cave stage {nxt} ({st['losses']}/{MAX_LOSSES})")
+                    break
+                d2 = _load()
+                c2 = next((x for x in ((d2 or {}).get("camps") or []) if x["camp_id"] == CAMP_ID), {})
+                new_cur = c2.get("cur") or 0
+                if new_cur > cur:
+                    log.append(f"cleared Ryuchi Cave stage {nxt}!")
+                    cur = new_cur
+                else:
+                    st["losses"] = st.get("losses", 0) + 1
+                    log.append(f"lost Ryuchi Cave stage {nxt} ({st['losses']}/{MAX_LOSSES})")
+                    break
+        finally:
+            if fought:
+                ui.to_town(bot)
 
     st["next"] = time.time() + 2 * 3600
     _save(st)

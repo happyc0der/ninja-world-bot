@@ -12,5 +12,10 @@
  "samsara": "costs",
  "sixpaths": "costs",
  "jutsulab": "costs",
- "tournament": "costs"
+ "tournament": "costs",
+ "epicequip": "costs",
+ "riaccessory": "costs",
+ "undertown": "costs",
+ "taboo": "costs",
+ "alien": "free"
 }
