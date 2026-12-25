@@ -35,16 +35,22 @@ MAX_BUYS = 60
 
 
 def _target(have):
-    """(item kind, how many more) for the first unmet step: Feather Crystals for RI1 (<50, pre-RI1),
-    then recruit proofs for the F2P ninja plan, or None."""
+    """(item kind, how many more) for the first unmet step:
+    - Feather Crystals (14107121) whenever pre-RI1 main (<50), OR any formation companion has
+      115 <= lv < 1000 (<50), OR post-RI1 main has 1038 <= lv < 2000 (<100);
+    - otherwise recruit proofs for the F2P ninja plan (Six Paths Pain first!)."""
     if not statehook.roster():
         return None
+    import lv100
+    fc = lv100.count(FEATHER_CRYSTAL)
     lv = statehook.level() or 0
-    if 0 < lv < 1000:
-        import lv100
-        fc = lv100.count(FEATHER_CRYSTAL)
-        if fc < 50:
-            return ("feather", 50 - fc)
+    if 0 < lv < 1000 and fc < 50:
+        return ("feather", 50 - fc)
+    if 1038 <= lv < 2000 and fc < 100:
+        return ("feather", 100 - fc)
+    team = statehook.team() or []
+    if any(h.get("row", 0) > 0 and 115 <= (h.get("level") or 0) < 1000 for h in team) and fc < 50:
+        return ("feather", 50 - fc)
     for _g, parts, _ready in ninjagoals.status(have) or []:
         for kind, (n, need) in parts.items():
             if kind in EXCHANGE and n < need:

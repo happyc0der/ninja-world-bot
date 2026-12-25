@@ -202,7 +202,7 @@ def _run_module(bot, mod, st):
         if mod is not _IDLE and not (isinstance(result, str) and NOOP.match(result.strip())):
             LAST_WORK = time.time()
         missed = isinstance(result, str) and bool(MISSED.search(result)) and not DID.search(result)
-        if isinstance(result, str) and ("not found" in result or "stuck" in result):
+        if isinstance(result, str) and ("not found" in result or "stuck" in result) and not DID.search(result):
             st[mod.NAME]["error_ts"] = time.time() - 1200   # back off 10 min (the check uses 30)
             st[mod.NAME]["day"] = None
             bot.save(f"{mod.NAME}-stuck")
@@ -254,7 +254,7 @@ def _run_module(bot, mod, st):
                            and isinstance(result, str) and bool(NOOP.match(result.strip()))
                            and "not found" not in result and "stuck" not in result)
         log.info("   %s: %s", mod.NAME, result)   # 13:33-13:47, a black page: 14 min, never 3 in a row)
-        failed = isinstance(result, str) and ("not found" in result or "stuck" in result)
+        failed = isinstance(result, str) and ("not found" in result or "stuck" in result) and not DID.search(result)
         global _fail_shot
         if failed and time.time() - _fail_shot > 600:   # what covered the screen (11-04 02:26-02:53: 27 min of
             _fail_shot = time.time()                    # "not found" with no picture of why)
@@ -978,6 +978,9 @@ class DirectWorker:
                 state.sync()
                 state.ledger_sync()
                 state.WORKER_DIRECT = None
+            except StopIteration:
+                log.info("   worker stopped iteration cleanly")
+                __import__("state").WORKER_DIRECT = None
             except Exception as e:
                 log.warning("direct worker: %r", e)
                 __import__("state").WORKER_DIRECT = None
@@ -1120,7 +1123,7 @@ def _ninja_watch(st):
                         "waits for your OK).", key=f"ninja-{g['name']}", every=0)
 
 
-LEVEL_UP_MODULES = ("quiz", "fortify", "realm", "fights", "sellstale", "losttower")
+LEVEL_UP_MODULES = ("quiz", "fortify", "realm", "fights", "sellstale", "losttower", "freebies")
 
 
 def _level_watch(st, mods):

@@ -79,13 +79,22 @@ def _plan():
     if (_bag_count(14107062) + _bag_count(14107058)) >= int(config.get("plans.prep_proof_threshold", 550)):
         team = team + formationplan.prep()
     pills = [c for c in grid if c.get("pill") and c.get("quantity")]
-    rush_main = _bag_count(14107121) >= 30
+    fc = _bag_count(14107121)
+    rush_main = fc >= 30
     targets = []
     for h in team:
         p = pot.get(h["hero"]) or pot.get(str(h["hero"]))
-        if p and p.get("exp_to_cap", 0) > 0:
-            pri = 0 if (rush_main and h.get("row") == 0 and p["potency"] < 100) else 1
-            targets.append((pri, p["potency"], h["row"], h, p["exp_to_cap"]))
+        if not (p and p.get("exp_to_cap", 0) > 0):
+            continue
+        hlv = h.get("level") or 0
+        is_main = h.get("row") == 0
+        rush_this = (
+            (is_main and hlv < 1000 and rush_main and p["potency"] < 100)
+            or (is_main and 1045 <= hlv < 2000 and fc >= 70 and p["potency"] < 150)
+            or (not is_main and 118 <= hlv < 1000 and fc >= 35 and p["potency"] < 100)
+        )
+        pri = 0 if rush_this else 1
+        targets.append((pri, p["potency"], h["row"], h, p["exp_to_cap"]))
     return [(h, room) for _, _, _, h, room in sorted(targets, key=lambda t: t[:3])], pills
 
 

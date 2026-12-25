@@ -124,7 +124,7 @@ def plan():
         raw_val = value(tpl, lv)
         eff_val = raw_val
         if (can_enhance_now and owner is None and lv == 0 and raw_val
-                and _piece_tier(tpl) >= FALLBACK_MIN_TIER and slot(tpl) in PRIMARY_TALISMAN_SLOTS):
+                and _piece_tier(tpl) >= FALLBACK_MIN_TIER):
             eff_val = max(raw_val, _free_merge_value(tpl, dup_counts[tpl] - 1))
         return dict(uid=tuple(it["uid"]), template=tpl, level=lv, owner=owner,
                     name=it.get("name") or str(tpl), value=raw_val, eff_value=eff_val)
@@ -132,7 +132,8 @@ def plan():
     def _eff_ok(p, cur):
         return (can_enhance_now and p["owner"] is None and p["eff_value"] > p["value"] and cur is not None
                 and _piece_tier(cur["template"]) < _piece_tier(p["template"])
-                and str((cur["level"] or 0) + 1) not in ((table().get(str(cur["template"])) or {}).get("levels") or {}))
+                and (slot(p["template"]) not in PRIMARY_TALISMAN_SLOTS
+                     or str((cur["level"] or 0) + 1) not in ((table().get(str(cur["template"])) or {}).get("levels") or {})))
 
     def score_for(p, hid, sl, cur):
         if _eff_ok(p, cur):

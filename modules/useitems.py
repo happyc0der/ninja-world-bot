@@ -60,23 +60,24 @@ def _team():
         import formationplan
         seen = {h.get("hero") for h in pool}
         pool += [h for h in formationplan.prep() if h.get("hero") not in seen]
+    main_logic = statehook.logic_level(main_lv) or 0
     lv110 = sorted(
-        (h for h in active if (h.get("level") or 0) < 110 and (h.get("level") or 0) < main_lv),
+        (h for h in active if (h.get("level") or 0) < 110 and (statehook.logic_level(h.get("level")) or 0) < main_logic),
         key=lambda h: (LV110_ORDER.index(h["name"]) if h["name"] in LV110_ORDER else 99,
                        h.get("level") or 0, h.get("row") or 0),
     )
     if lv110:
         return main, lv110
-    cap_ri1 = min(120, main_lv)
+    cap_ri1 = min(120, main_logic)
     ri1 = []
     for name in RI1_PRIORITY:
-        cand = next((h for h in pool if h.get("name") == name and (h.get("level") or 0) < cap_ri1), None)
+        cand = next((h for h in pool if h.get("name") == name and (statehook.logic_level(h.get("level")) or 0) < cap_ri1), None)
         if cand:
             ri1.append(cand)
             break
     ri1_ids = {h.get("hero") for h in ri1}
     rest = sorted(
-        (h for h in pool if h.get("hero") not in ri1_ids and (h.get("level") or 0) < main_lv),
+        (h for h in pool if h.get("hero") not in ri1_ids and (statehook.logic_level(h.get("level")) or 0) < main_logic),
         key=lambda h: (h.get("level") or 0, h.get("row") or 0),
     )
     return main, ri1 + rest
@@ -87,7 +88,7 @@ def ready(bot):
         return False
     main, others = _team()
     return bool(_stacks(USE_TEMPLATES)
-                or (_stacks(NINJA_EXP) and others and main and (others[0].get("level") or 0) < (main.get("level") or 0))
+                or (_stacks(NINJA_EXP) and others and main and (statehook.logic_level(others[0].get("level")) or 0) < (statehook.logic_level(main.get("level")) or 0))
                 or (_stacks(MAIN_EXP) and main))
 
 

@@ -43,16 +43,17 @@ TRIAL_MAP_IDS = {15110001: "genin", 15110002: "akatsuki", 15110003: "kage", 1511
                  15110009: "ninetails"}
 TITLE_ALIASES = {"god": ("god", "sixthpath", "sixpath"),
                  "samsara": ("samsara", "transmorph"),
-                 "reanimation": ("reanimation", "animation", "nimation"),
+                 "reanimation": ("reanimation", "animation", "nimation", "animat"),
                  "ninetails": ("ninetails", "ninetail", "kurama", "9tail")}   # the window title when it isn't the trial's name
 UNLOCK_LEVEL = {"genin": 30, "akatsuki": 50, "kage": 70, "warlord": 80, "god": 90,
                 "samsara": 100, "mentor": 110, "reanimation": 120, "ninetails": 130}
 
 
 def _unlocked():
+    import statehook
     lv = progression.level() or 90
     tbl = progression.table("trials")
-    return [k for k in ROWS if tbl.get(str(TRIAL_IDS[k]), {}).get("level", UNLOCK_LEVEL[k]) <= lv]
+    return [k for k in ROWS if statehook.level_meets(lv, tbl.get(str(TRIAL_IDS[k]), {}).get("level", UNLOCK_LEVEL[k]))]
 ROW_X = 340
 LIST_UP, LIST_DOWN = (341, 125), (341, 280)   # list arrows; the list keeps its scroll between openings
 TRIAL_TITLE = (600, 150, 880, 200)      # big "<name> Trial" title
@@ -214,6 +215,15 @@ def _modes(trial, stars, log):
     if stars is not None and not stars.get(normal) and not stars.get(hard):
         log.append(f"{trial}: Normal (Hard opens once Normal is cleared)")
         return ["normal"]
+    import statehook
+    wm = statehook.latest("SC_Enter_WorldMap") or {}
+    t_row = next((t for t in (wm.get("trials") or []) if TRIAL_MAP_IDS.get(t.get("id")) == trial), None)
+    if t_row and 0 < (t_row.get("layer") or 0) < 99 and t_row.get("difficulty") == 1:
+        ok_h, why_h = progression.can_try("trials", hard, progression.table("trials").get(str(hard), {}).get("power"), retry="growth")
+        if not ok_h:
+            log.append(f"{trial}: Hard paused mid-tower (layer {t_row['layer']}, {why_h}); skipping Normal")
+            return []
+        return ["hard"]
     need = progression.table("trials").get(str(hard), {}).get("power")
     ok, why = progression.can_try("trials", hard, need, retry="growth")
     if not ok:
@@ -376,6 +386,13 @@ def _run_inner(bot):
             if res == "no stage":
                 # Battle starts nothing (10-22: Kage hard, left mid-run earlier; every run retried it
                 # and never reached Warlord or God): skip it today and go on to the next trial.
+                try:
+                    import lv100
+                    dlg = lv100.dialog(bot.shot())
+                    if dlg:
+                        lv100.cancel(bot, dlg)
+                except Exception:
+                    pass
                 st = _state()
                 st["blocked"].append(f"{trial} {mode}")
                 _save(st)

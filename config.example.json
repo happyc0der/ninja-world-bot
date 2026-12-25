@@ -23,9 +23,9 @@
     "coupon_shop_reserve": 1000
   },
   "resources": {
-    "chakra_daily_target": 20,
+    "chakra_daily_target": 60,
     "chakra_silver_floor": 50000000,
-    "beastwash_silver_floor": 100000000,
+    "beastwash_silver_floor": 50000000,
     "eightgates_max_guide_cost": 5000000,
     "max_friends": 40,
     "health_reload_mb": 900,

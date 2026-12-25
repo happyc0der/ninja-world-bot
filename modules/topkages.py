@@ -214,7 +214,7 @@ def _challenge(bot, log, opened_at):
         if stage and not info:
             log.append(f"challenge: no stage {stage} in the data (all beaten?)")
             return
-        if info.get("level", 0) > (progression.level() or 0):
+        if not statehook.level_meets(progression.level() or 0, info.get("level", 0)):
             log.append(f"challenge: {name} opens at Lv.{info['level']}")
             return
         ok, why = progression.can_try("kages", stage or "next")
@@ -280,7 +280,7 @@ def ready(bot):
     info = progression.table("kages").get(str(stage), {}) if stage else {}
     if not info:
         return False
-    if info.get("level", 0) > (progression.level() or 0):
+    if not statehook.level_meets(progression.level() or 0, info.get("level", 0)):
         return False
     return bool(progression.can_try("kages", stage)[0])
 
@@ -328,10 +328,10 @@ def run(bot):
                 log.append(f"no free practice (done today; Kazekage's Soul {s0})")
             stage = d.get("progress")
             info = progression.table("kages").get(str(stage), {}) if stage else {}
-            fight_ok = (bool(info) and info.get("level", 0) <= (progression.level() or 0)
+            fight_ok = (bool(info) and statehook.level_meets(progression.level() or 0, info.get("level", 0))
                         and bool(progression.can_try("kages", stage)[0]))
             if not fight_ok:
-                if info and info.get("level", 0) <= (progression.level() or 0):
+                if info and statehook.level_meets(progression.level() or 0, info.get("level", 0)):
                     log.append(f"challenge {info.get('name') or stage}: {progression.can_try('kages', stage)[1]}")
                 return "; ".join(log)
     t = time.time()

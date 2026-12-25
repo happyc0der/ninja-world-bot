@@ -82,13 +82,46 @@ def _worn(hero_id, slot):
 
 
 def _bag_piece(tpl):
-    """Best main-bag (non-temporary) equipment piece matching `tpl` with no mounted gems."""
+    """Best main-bag (non-temporary) equipment piece matching `tpl` (including gemmed pieces!)."""
     matches = [it for it in (statehook.bag() or {}).values()
                if it.get("template") == tpl and not it.get("temporary")
-               and it.get("category") == "equipment" and not it.get("gems")]
+               and it.get("category") == "equipment"]
     if not matches:
         return None
-    return max(matches, key=lambda it: (it.get("enchant") or 0, it.get("level") or 0))
+    return max(matches, key=lambda it: (it.get("level") or 0, it.get("enchant") or 0, len(it.get("gems") or [])))
+
+
+def _infer_weapon_tpl(plan, recipes, hero_id):
+    """When slot 0 is empty (e.g. post-RI strip), pick the best matching weapon template in bag."""
+    w_tpls = list((plan.get("weapon_of") or {}).values())
+    if not w_tpls:
+        return None
+    best_tpl, best_key = None, None
+    for wt in w_tpls:
+        bp = _bag_piece(wt)
+        if bp:
+            k = (bp.get("level") or 0, bp.get("enchant") or 0, len(bp.get("gems") or []))
+            if best_key is None or k > best_key:
+                best_tpl, best_key = wt, k
+    if best_tpl is not None:
+        return best_tpl
+    if hero_id and hero_id < 11200000:
+        return next((wt for wt in w_tpls if wt in (14200241, 14200181, 14200151)), None)
+    return None
+
+
+def _higher_tier_bag_exists(slot, cur_lv, recipes, hero_lv=None):
+    """True if bag already holds a non-temporary equipment piece for `slot` with level > `cur_lv`
+    that `hero_lv` can actually equip."""
+    for it in (statehook.bag() or {}).values():
+        if it.get("temporary") or it.get("category") != "equipment":
+            continue
+        r = recipes.get(str(it.get("template")))
+        if not r or SLOT_OF.get(r.get("slot")) != slot or (r.get("level") or 0) <= (cur_lv or 0):
+            continue
+        if hero_lv is None or statehook.level_meets(hero_lv, r.get("level") or 0):
+            return True
+    return False
 
 
 def _wallet():
@@ -146,14 +179,21 @@ def target(tier=None):
         if tier in ("demonic", "demonic_4pc", "demonic_6pc", "hunting_4pc", "hunting_armor_solo") and hlv < min_lv:
             continue
         weapon = _worn(h["hero"], 0)
-        wtpl = plan["weapon_of"].get(str(weapon["template"] % 10)) if weapon else None
+        wtpl = (plan["weapon_of"].get(str(weapon["template"] % 10)) if weapon
+                else _infer_weapon_tpl(plan, recipes, h["hero"]))
         todo = []
         for tpl in ([wtpl] if wtpl else []) + plan["armor"]:
             r = recipes.get(str(tpl))
-            old = _worn(h["hero"], SLOT_OF[r["slot"]]) if r else None
+            if not r:
+                continue
+            slot_i = SLOT_OF[r["slot"]]
+            old = _worn(h["hero"], slot_i)
             old_lv = (items.get(old["template"], {}).get("level") or 0) if old else 0
-            if r and not (old and (old["template"] == tpl or old_lv >= (r["level"] or 0))):
-                todo.append((tpl, r, old))
+            if old and (old["template"] == tpl or old_lv >= (r["level"] or 0)):
+                continue
+            if _higher_tier_bag_exists(slot_i, r.get("level") or 0, recipes, hlv):
+                continue
+            todo.append((tpl, r, old))
         if not todo:
             continue                                   # this set is complete (or already surpassed)
         lv = max(r["level"] or 0 for _t, r, _o in todo)
@@ -164,7 +204,7 @@ def target(tier=None):
                             if o and o.get("gems") and (o.get("extra_holes") or 0) != r["holes"])
         bad = ([o["name"] for _t, r, o in todo if o and o.get("gems") and (o.get("extra_holes") or 0) != r["holes"]]
                if mismatch_gems and not direct.available("__nwJadeOff") else [])
-        if hlv < lv or bad:
+        if hlv < lv and not statehook.level_meets(hlv, lv) or bad:
             blocked = blocked or (h, todo, f"{name} is Lv{h.get('level')} (needs {lv})" if not bad else
                                   f"jades in {', '.join(bad)} can't move to 6 sockets by Inherit (take them out first)")
             continue                                   # not a materials question: the next ninja
@@ -312,19 +352,29 @@ def _do(bot, state, h, tpl, r, log):
             log.append(f"materials used {used} differ from the recipe {r['materials']}: stopped")
             return False
     if old and (old.get("level") or 0) > 0:
-        jades = 1 if old.get("gems") else 0
-        if jades and (old.get("extra_holes") or 0) != r["holes"]:
-            if not _unmount_all_jades(bot, h, old, log):
-                return False
-            state["unmounted_jades"] = True
-            jades = 0
-        res, err = _send(bot, state, "__nwInherit", (old["uid"][0], old["uid"][1], new["uid"][0], new["uid"][1], jades),
-                         "SC_SmithyInheritResponse")
-        now = (statehook.bag() or {}).get(tuple(new["uid"])) or {}
-        if err or not res or res.get("result"):
-            log.append(f"Inherit {old['name']} +{old.get('level')}: refused ({err or res}), mounted at +{now.get('level', 0)}")
+        new_has_gems = bool(new.get("gems"))
+        new_better_lv = (new.get("level") or 0) >= (old.get("level") or 0)
+        if new_has_gems or new_better_lv:
+            # Bag piece already has gems or higher/equal fortify (e.g. post-RI1 remount): never overwrite with __nwInherit.
+            if old.get("gems"):
+                if not _unmount_all_jades(bot, h, old, log):
+                    return False
+                state["unmounted_jades"] = True
+            log.append(f"skip Inherit ({new.get('name', r['name'])} +{new.get('level') or 0} gems={len(new.get('gems') or [])} >= old +{old.get('level') or 0})")
         else:
-            log.append(f"Inherit {old['name']} +{old.get('level')} -> +{now.get('level')}" + (" (jades moved)" if jades else ""))
+            jades = 1 if old.get("gems") else 0
+            if jades and (old.get("extra_holes") or 0) != r["holes"]:
+                if not _unmount_all_jades(bot, h, old, log):
+                    return False
+                state["unmounted_jades"] = True
+                jades = 0
+            res, err = _send(bot, state, "__nwInherit", (old["uid"][0], old["uid"][1], new["uid"][0], new["uid"][1], jades),
+                             "SC_SmithyInheritResponse")
+            now = (statehook.bag() or {}).get(tuple(new["uid"])) or {}
+            if err or not res or res.get("result"):
+                log.append(f"Inherit {old['name']} +{old.get('level')}: refused ({err or res}), mounted at +{now.get('level', 0)}")
+            else:
+                log.append(f"Inherit {old['name']} +{old.get('level')} -> +{now.get('level')}" + (" (jades moved)" if jades else ""))
     return _mount(bot, state, h, tuple(new["uid"]), log, r["name"])
 
 

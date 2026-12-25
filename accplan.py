@@ -113,6 +113,7 @@ def swaps(worn, spare, heroes):
     worn: {(hero, minor): {"uid", "template", "level"}}; spare: [{"uid", "template", "level"}] (bag
     accessories); heroes: {hero: {"level", "weights": {stat: w}}}. A replaced piece goes back to the
     spare list, so it can move on to another ninja's weaker one."""
+    import statehook
     spare, worn, out = list(spare), dict(worn), []
     for _ in range(64):
         best = None
@@ -122,7 +123,7 @@ def swaps(worn, spare, heroes):
             if not b or vs is None:
                 continue
             for hero, h in heroes.items():
-                if (h.get("level") or 0) < (b.get("level") or 0):
+                if not statehook.level_meets(h.get("level") or 0, b.get("level") or 0):
                     continue                              # can't wear it yet
                 cur = worn.get((hero, b["minor"]))
                 vc = value(cur["template"], cur["level"]) if cur else 0

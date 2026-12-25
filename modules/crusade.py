@@ -166,11 +166,11 @@ def _invite_clones(bot):
 def plan_for(mode, log=None):
     """(plan id, name) for `mode`: the hardest plan open at our level that progression allows,
     else Valley of The End. Plans below Valley (Konoha Lv40) are never picked."""
-    import progression
+    import progression, statehook
     lv = progression.level()
     base = BASE_PLAN[mode]
     plans = sorted(((int(k), v) for k, v in progression.table("crusade").items()
-                    if v["mode"] == mode and int(k) > base and lv and v["level"] <= lv), reverse=True)
+                    if v["mode"] == mode and int(k) > base and lv and statehook.level_meets(lv, v["level"])), reverse=True)
     for pid, v in plans:
         ok, why = progression.can_try("crusade", pid)
         if ok:

@@ -220,7 +220,7 @@ def _plain_use(it, main_level):
         return True
     return (it.get("category") == "normal" and not it.get("temporary") and info.get("usable")
             and info.get("minor") not in SPECIAL_MINORS and it["template"] != UNLOCK_GIFT
-            and main_level is not None and (info.get("level") or 0) <= main_level
+            and main_level is not None and statehook.level_meets(main_level, info.get("level") or 0)
             and (it.get("quantity") or 0) > 0)
 
 
@@ -242,7 +242,7 @@ def _direct_todo():
         elif info.get("minor") == PICK_ONE_MINOR:
             out.append((it, None if str(it["template"]) in _picks() and direct_pick() else
                         "pick-one box with no saved choice (data/pick_one.json)"))
-        elif (lv is not None and (info.get("level") or 0) > lv
+        elif (lv is not None and not statehook.level_meets(lv, info.get("level") or 0)
               and not (info.get("minor") == PSYCHIC_MINOR and "fruit" in (it.get("name") or "").lower())):
             out.append((it, "level-locked"))
         elif not _plain_use(it, lv):

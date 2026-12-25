@@ -245,6 +245,23 @@ def _direct_sell(bot, tier, sell):
     if b is None:
         return None
     meta = statehook.items()
+    team_list = statehook.team() or []
+    gear = statehook.equipment() or {}
+    any_missing_acc = any(
+        sum(1 for it in (gear.get(h["hero"]) or {}).get("items", []) if it["kind"] == "accessory") < 8
+        for h in team_list
+    )
+    any_missing_eq = any(
+        sum(1 for it in (gear.get(h["hero"]) or {}).get("items", []) if it["kind"] == "equipment") < 6
+        for h in team_list
+    )
+    acc_swap_uids = set()
+    try:
+        from modules import accessories
+        acc_swap_uids = {tuple(s["uid"]) for _h, _hid, s, _c in (accessories.swap_plan() or []) if s and s.get("uid")}
+    except Exception:
+        pass
+    protected_mats = set(range(14300198, 14300208)) | {14300218} | set(range(99001001, 99001009)) | {99002009}
     items = [it for it in b.values() if not it.get("temporary")]
     acc_groups = {}
     found, log = [], []
@@ -256,24 +273,29 @@ def _direct_sell(bot, tier, sell):
                 and not any(k in name.lower() for k in KEEP_DUPLICATES)):
             acc_groups.setdefault(t, []).append(it)
     to_sell = []
-    for t, grp in acc_groups.items():
-        grp_sorted = sorted(grp, key=lambda x: (-len(x.get("gems") or []), -(x.get("enchant") or 0),
-                                                -(x.get("extra_holes") or 0), -(x.get("level") or 0), x.get("uid")))
-        for extra in grp_sorted[1:]:
-            if (extra.get("gems") or []) or (extra.get("enchant") or 0) > 0:
-                continue
-            to_sell.append(("accessories", extra, "duplicate", (meta.get(t) or {}).get("level")))
+    if not any_missing_acc:
+        for t, grp in acc_groups.items():
+            grp_sorted = sorted(grp, key=lambda x: (-len(x.get("gems") or []), -(x.get("enchant") or 0),
+                                                    -(x.get("extra_holes") or 0), -(x.get("level") or 0), x.get("uid")))
+            for extra in grp_sorted[1:]:
+                if ((extra.get("gems") or []) or (extra.get("enchant") or 0) > 0
+                        or (extra.get("level") or 0) > 0
+                        or tuple(extra["uid"]) in acc_swap_uids):
+                    continue
+                to_sell.append(("accessories", extra, "duplicate", (meta.get(t) or {}).get("level")))
     planned = _planned_templates()
-    for it in items:
-        t = it.get("template") or 0
-        m = meta.get(t) or {}
-        req_lv = m.get("level")
-        if (it.get("category") == "equipment" and m.get("major") == 2 and m.get("can_sell", True)
-                and t not in planned
-                and req_lv is not None and req_lv < tier
-                and not (it.get("gems") or []) and (it.get("enchant") or 0) == 0
-                and (m.get("quality") or 0) < 5):
-            to_sell.append(("equipment", it, f"Lv{req_lv} < {tier}", req_lv))
+    if not any_missing_eq:
+        for it in items:
+            t = it.get("template") or 0
+            m = meta.get(t) or {}
+            req_lv = m.get("level")
+            if (it.get("category") == "equipment" and m.get("major") == 2 and m.get("can_sell", True)
+                    and t not in planned and t not in protected_mats
+                    and req_lv is not None and req_lv < tier
+                    and not (it.get("gems") or []) and (it.get("enchant") or 0) == 0
+                    and (it.get("level") or 0) == 0
+                    and (m.get("quality") or 0) < 5):
+                to_sell.append(("equipment", it, f"Lv{req_lv} < {tier}", req_lv))
     bag_opened = False
     for tab, it, why, disp_lv in to_sell:
         name = (it.get("name") or str(it["template"])).strip()

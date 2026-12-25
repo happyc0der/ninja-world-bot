@@ -86,6 +86,11 @@ def done_by_server(name):
     if not msg:
         return False
     d = state.latest(msg, since=statehook.day_start())
+    if name == "main_level" and d and not d.get("error"):
+        cur_lv = statehook.level() or 0
+        nxt_lv = d.get("next_level")
+        if nxt_lv is not None and cur_lv >= nxt_lv:
+            return False                      # leveled past a chest threshold (e.g. RI1 Lv.1001..1015)!
     return bool(d and not d.get("error") and test(d))
 
 

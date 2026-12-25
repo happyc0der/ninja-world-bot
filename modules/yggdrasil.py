@@ -179,8 +179,20 @@ def _press(bot, g, img, label, box):
 
 
 def _settled(g, st):
-    """Totals from "Settle rewards" ("Total Exp obtained 969", "Energy obtained 8", "Adventure
-    Tickets obtained: 0") into the day state; returns them as a short string."""
+    """Totals from S2C_World_Tree_Get_Calcu_Info when available, else OCR of 'Settle rewards'."""
+    try:
+        import statehook
+        c = statehook.latest("S2C_World_Tree_Get_Calcu_Info", since=time.time() - 30)
+        if c and any(c.get(k) is not None for k in ("exp", "energy", "tickets")):
+            got = []
+            for key in ("exp", "energy", "tickets"):
+                val = int(c.get(key) or 0)
+                st[key] = st.get(key, 0) + val
+                if val or key in ("exp", "energy"):
+                    got.append(f"{key} {val}")
+            return ", ".join(got)
+    except Exception:
+        pass
     text = " ".join(t for t, _, _ in g)
     got = []
     for key, pat in (("exp", r"Total Exp obtained\D*(\d+)"), ("energy", r"Energy obtained\D*(\d+)"),
@@ -404,9 +416,20 @@ def dolls(bot, st, log, games=4):
 
 def leave(bot, st, log):
     """Settle, then out through "Main Scene" (the X calls the same CloseThisPanel; both refuse
-    until the comprehension is settled)."""
+    until the comprehension is settled). On disconnect, reload directly instead of ui.to_town()."""
     ok = finish(bot, st, log)
+    if "disconnected" in log:
+        from modules import health
+        rok = health.reload_game(bot)
+        log.append(f"reloaded ({'ok' if rok else 'failed'})")
+        return rok
     kind, g, img = look(bot)
+    if kind == "disconnected":
+        log.append("disconnected")
+        from modules import health
+        rok = health.reload_game(bot)
+        log.append(f"reloaded ({'ok' if rok else 'failed'})")
+        return rok
     if kind == "idle":
         _press(bot, g, img, "Main Scene", MAIN_SCENE)
     ui.to_town(bot)

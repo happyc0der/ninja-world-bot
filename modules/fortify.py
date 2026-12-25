@@ -157,9 +157,10 @@ def _all_capped():
     if not team or not gear or not w.get("level"):
         return None
     caps = _load_caps()
+    logic_lv = statehook.logic_level(w["level"])
     for h in team:
         learned = caps.get(str(h["row"]), [None])[0]
-        cap = min(c for c in (w["level"], 220, learned) if c)
+        cap = min(c for c in (logic_lv, 220, learned) if c)
         if any(it["kind"] == "equipment" and it["level"] < cap
                for it in (gear.get(h["hero"]) or {}).get("items", [])):
             return False
@@ -295,7 +296,7 @@ def _run_direct_locked(bot, learn=True):
         # than walk the Fortify window ninja by ninja (10-25 20:59: 32 s of clicks, all at cap,
         # while the Konoha Defence event waited)
         return "no gear data from the server yet: next lap"
-    gold0, main = w.get("gold"), w["level"]
+    gold0, main = w.get("gold"), statehook.logic_level(w["level"])
     caps = _load_caps()
     log, done, per = [], 0, {}
     # lowest piece first across the formation (10-25: a new Thunder Coat at +25 waited while every
@@ -341,12 +342,17 @@ def _run_direct_locked(bot, learn=True):
                 cap = level
                 log.append(f"{h['name']} capped at {level} ({r.get('error_text') or r['error']})")
                 break
-            if (statehook.wallet() or {}).get("gold") != gold0:
-                log.append("STOP: gold changed during fortify")
+            cur_gold = (statehook.wallet() or {}).get("gold")
+            if cur_gold is not None and gold0 is not None and cur_gold < gold0:
+                log.append(f"STOP: gold dropped during fortify ({gold0} -> {cur_gold})")
                 import notify
-                notify.send("Ninja World bot", "Gold changed during a direct fortify: fortify stopped. "
+                notify.send("Ninja World bot", f"Gold dropped {gold0} -> {cur_gold} during a direct fortify: fortify stopped. "
                             "Check the game.", key="fortify-gold", every=0)
+                if not learn:
+                    return _direct_result(done, per, log)
                 raise StopIteration
+            if cur_gold is not None and (gold0 is None or cur_gold > gold0):
+                gold0 = cur_gold
             if r.get("level") != level + 1:
                 log.append(f"{piece['name']}: level {level} -> {r.get('level')}")
             level = r.get("level") or level + 1
@@ -399,7 +405,8 @@ def _run_clicks(bot):
     from modules import sellstale
     if not ui.to_town(bot):
         return "town not found"
-    level = _known_level() or sellstale.char_level(bot.shot())
+    import statehook
+    level = statehook.logic_level(_known_level() or sellstale.char_level(bot.shot()))
     if not ui.open_icon(bot, "fortify", "title_fortify"):
         ui.to_town(bot)
         return "fortify window not found"

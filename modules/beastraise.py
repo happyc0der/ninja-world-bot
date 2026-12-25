@@ -114,7 +114,7 @@ def _usable_scrolls(min_rarity=0):
         if it.get("temporary") or (it.get("quantity") or 0) <= 0:
             continue
         m = items_meta.get(it.get("template")) or {}
-        if m.get("minor") != 107 or not m.get("usable") or (m.get("level") or 0) > main_lv:
+        if m.get("minor") != 107 or not m.get("usable") or not statehook.level_meets(main_lv, m.get("level") or 0):
             continue
         nm = (m.get("name") or it.get("name") or "").strip().lower()
         match = by_name.get(nm)

@@ -178,8 +178,10 @@ AREAS = [(1, "Ninja Bridge", (1005, 405)), (11, "Death Forest", (622, 425)), (21
 
 
 def area_for_level(level):
-    """The newest story area the character's level reaches (Lv93 -> Top of the World)."""
-    fit = [a for a in AREAS if a[0] <= min(level, 150)]
+    """The newest story area the character's level reaches (Lv93 -> Top of the World; 1RI Lv.1015 -> logic Lv.135)."""
+    import statehook
+    logic = statehook.logic_level(level)
+    fit = [a for a in AREAS if a[0] <= min(logic, 150)]
     return fit[-1] if fit else None
 
 
@@ -233,9 +235,10 @@ def all_passed(level):
         return None
     story_lvs = [int(lv) for lv, es in unlocks.items() if lv.isdigit()
                  and any(e.get("kind") == "story_stages" for e in es)]
-    if not story_lvs or min(level, 130) > max(story_lvs):
+    logic_lv = statehook.logic_level(level)
+    if not story_lvs or min(logic_lv, 130) > max(story_lvs):
         return False
-    cap_lv = min(level, 130)  # AREAS currently mapped through Lv.121-130 Duskland
+    cap_lv = min(logic_lv, 130)  # AREAS currently mapped through Lv.121-130 Duskland
     need = [st for lv, es in unlocks.items() if lv.isdigit() and int(lv) <= cap_lv
             for e in es if e.get("kind") == "story_stages" for st in e.get("stages", [])]
     if not need:
@@ -366,8 +369,10 @@ def map_to_latest_stage(bot, log, stage=None):
     open_world_map(bot)
     known = area_of_stage(stage) if stage else None
     if not known and level:
+        import statehook
+        logic_lv = statehook.logic_level(level)
         known = area_for_level(level)
-        if known and level > known[0] + 9:
+        if known and logic_lv > known[0] + 9:
             # past the table's newest area: a newer one only if the map shows one with a higher
             # level (11-29 Lv116: OCR read Kage Summit's label as "LV.IOI-IIO" or not at all, so
             # Thunder Gorge was clicked and 20 s lost before the fallback)
@@ -376,7 +381,9 @@ def map_to_latest_stage(bot, log, stage=None):
                 known = None
     if known and _LOCKED.get(known[1], 0) > time.time():
         if not _area_unlocked_by_server(known[1], level):
-            prev = [a for a in AREAS if a[0] <= level and a[1] != known[1]]
+            import statehook
+            logic_lv = statehook.logic_level(level)
+            prev = [a for a in AREAS if a[0] <= logic_lv and a[1] != known[1]]
             known = prev[-1] if prev else known      # its stages still locked (tried < 3 h ago)
     if known:
         area = known[2]                          # e.g. Lv93 -> Top of the World (Lv91-100)
@@ -393,9 +400,11 @@ def map_to_latest_stage(bot, log, stage=None):
         s, _ = wait_state(bot, ("choose", "quest_dialog"), 30)
     log.append(f"{known[1] if known else 'latest area'} via Maps")
     if s is None and level:
+        import statehook
+        logic_lv = statehook.logic_level(level)
         # a new area whose stages a main quest still locks (10-26 Lv.101: Kage Summit opened no
         # stage picker for 2 h, every fights run "stuck"): replay in the area before it
-        prev = [a for a in AREAS if a[0] <= level and a[2] != area]
+        prev = [a for a in AREAS if a[0] <= logic_lv and a[2] != area]
         if known and not srv_ok:
             _LOCKED[known[1]] = time.time() + 3 * 3600
         if prev:
@@ -418,9 +427,10 @@ def _area_unlocked_by_server(area_name, level):
     if not stars or not level:
         return False
     area_row = next((a for a in AREAS if a[1] == area_name), None)
-    if not area_row or level < area_row[0]:
+    logic_lv = statehook.logic_level(level)
+    if not area_row or logic_lv < area_row[0]:
         return False
-    lo, hi = area_row[0], min(area_row[0] + 9, level)
+    lo, hi = area_row[0], min(area_row[0] + 9, logic_lv)
     try:
         with open(os.path.join(HERE, "data", "level_unlocks.json"), encoding="utf-8") as f:
             unlocks = json.load(f)
@@ -443,7 +453,8 @@ def _highest_cleared_stage(level):
             unlocks = json.load(f)
     except (OSError, ValueError):
         return None
-    cleared = [st for lv, es in unlocks.items() if lv.isdigit() and int(lv) <= min(level, 130)
+    logic_lv = statehook.logic_level(level)
+    cleared = [st for lv, es in unlocks.items() if lv.isdigit() and int(lv) <= min(logic_lv, 130)
                for e in es if e.get("kind") == "story_stages" for st in e.get("stages", [])
                if stars.get(st, 0) > 0 or st in _SESSION_CLEARED]
     return max(cleared) if cleared else None
@@ -624,7 +635,10 @@ def _enter_stage(bot, log):
     quest = quests.stage_wanted() if replays_allowed() else None
     # a replay of a cleared stage goes straight in when its city is known (direct sends)
     if passed is not None and replays_allowed():
-        target = quest["stage"] if quest and (passed or not new_ok) else (
+        import statehook
+        wm_stars = (statehook.latest("SC_Enter_WorldMap") or {}).get("stage_stars") or {}
+        quest_cleared = bool(quest and wm_stars.get(quest["stage"], 0) > 0)
+        target = quest["stage"] if quest and (passed or not new_ok or quest_cleared) else (
             (one_army_stage(level) or _highest_cleared_stage(level)) if passed else None)
         if target:
             got = _enter_direct(bot, target, log)

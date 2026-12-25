@@ -21,7 +21,7 @@ import statehook
 NAME = "enchant"
 EVERY = 20 * 60
 COLORFUL = 14107010
-BAND_SPAR = {75: 14107004, 85: 14107005, 95: 14107006, 105: 14107007, 115: 14107008}     # band start level -> its own spar
+BAND_SPAR = {75: 14107004, 85: 14107005, 95: 14107006, 105: 14107007, 115: 14107008, 125: 14107009}     # band start level -> its own spar
 # spar per attempt (TEnchantValue.EnchantConsume) by the level being reached, per slot kind
 COST = {"weapon": [2, 2, 2, 3, 3, 5, 5, 6, 6, 8, 9, 12, 14, 17, 21, 24, 30, 38, 45, 53],
         "headarmor": [1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 5, 6, 7, 8, 10, 12, 14, 18, 21, 25],

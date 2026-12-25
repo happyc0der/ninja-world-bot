@@ -53,12 +53,16 @@ def ready(bot):
     if not main:
         return False
     st = _state()
+    if st.get("pending_remount"):
+        return True
     if 120 <= lv < 1000 and pot >= 100 and lv100.count(FEATHER_CRYSTAL) >= 50:
         eq_items = ((statehook.equipment() or {}).get(main["hero"]) or {}).get("items") or []
         if any(it.get("kind") == "medal" for it in eq_items):
             return False
         return direct.available("__nwReincarnate") and direct.available("__nwUnloadAll")
     if lv >= 1001 and not st.get("emblem_100100001") and direct.available("__nwEmblemUnlock"):
+        if time.time() < st.get("emblem_retry_after", 0):
+            return False
         return True
     return False
 
@@ -84,6 +88,9 @@ def _unlock_akimichi(bot, st, log, used_ui=None):
     before = lv100.money()
     rc = _ensure_emblem(bot, "__nwEmblemInfo", used_ui=used_ui)
     if rc != 0:
+        if rc == 4:
+            st["emblem_retry_after"] = time.time() + 6 * 3600
+            _save(st)
         log.append(f"emblem info not sent ({rc})")
         return
     time.sleep(1.0)
@@ -110,6 +117,42 @@ def _unlock_akimichi(bot, st, log, used_ui=None):
     log.append(f"Akimichi Clan Badge (+2% Dodge): unlock={r}, set={r2}")
 
 
+def _remount_pending(bot, st, log):
+    import direct
+    from modules import accessories, awaken, badges, swpn
+    pm = st.get("pending_remount")
+    if not pm:
+        return
+    main, _lv, _pot = _main_status()
+    if not main:
+        return
+    new_hid = main["hero"]
+    bag = statehook.bag() or {}
+    if not bag:
+        log.append("pending_remount waiting for post-reload bag snapshot")
+        return
+    mounted = 0
+    for u in (pm.get("uids") or []):
+        uid = tuple(u)
+        if uid not in bag:
+            continue
+        t = time.time()
+        rc = direct.call("__nwMount", None, new_hid, uid[0], uid[1])
+        if rc == 0:
+            r = statehook.wait_for("SC_Heros_Mount", t, timeout=6)
+            if r and not r.get("error"):
+                mounted += 1
+        time.sleep(0.2)
+    log.append(f"remounted {mounted}/{len(pm.get('uids') or [])} stripped items onto {new_hid}")
+    for mod in (swpn, accessories, badges, awaken):
+        try:
+            mod.run(bot)
+        except Exception as e:
+            log.append(f"post-RI {mod.NAME}: {e}")
+    st.pop("pending_remount", None)
+    _save(st)
+
+
 def run(bot):
     import direct
     from modules import awaken, health, potency
@@ -120,8 +163,18 @@ def run(bot):
         return "no main hero from server"
     st = _state()
     log = []
+    if st.get("pending_remount"):
+        _remount_pending(bot, st, log)
+        if lv >= 1001 and not st.get("emblem_100100001") and time.time() >= st.get("emblem_retry_after", 0) and direct.available("__nwEmblemUnlock"):
+            used_ui = [False]
+            try:
+                _unlock_akimichi(bot, st, log, used_ui=used_ui)
+            finally:
+                if used_ui[0]:
+                    ui.to_town(bot)
+        return "; ".join(log)
     if lv >= 1001:
-        if not st.get("emblem_100100001") and direct.available("__nwEmblemUnlock"):
+        if not st.get("emblem_100100001") and time.time() >= st.get("emblem_retry_after", 0) and direct.available("__nwEmblemUnlock"):
             used_ui = [False]
             try:
                 _unlock_akimichi(bot, st, log, used_ui=used_ui)
@@ -139,7 +192,12 @@ def run(bot):
         return "RI1 paused: medal/badge equipped (dismount before reincarnating)"
     used_ui = False
     try:
-        # 1. Strip equipment, talismans, accessories + awaken skills
+        # 1. Snapshot & strip equipment, talismans, accessories + awaken skills
+        st["pending_remount"] = {
+            "uids": [list(it["uid"]) for it in eq_items if it.get("uid")],
+            "saved_at": time.time(),
+        }
+        _save(st)
         rc_u = direct.call("__nwUnloadAll", hid)
         if rc_u not in (0, 1, 2, 3):
             return f"RI1 strip returned {rc_u}: aborted"
@@ -182,5 +240,6 @@ def run(bot):
         if used_ui:
             ui.to_town(bot)
     # Reload cleanly so SC_Account_CharInfoNtf refreshes hero ID and level
-    health.reload_game(bot, timeout=120)
+    if health.reload_game(bot, timeout=120):
+        _remount_pending(bot, st, log)
     return "; ".join(log)

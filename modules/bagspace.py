@@ -76,6 +76,20 @@ WATERFOG_Q4 = set(range(14300114, 14300122))    # Lv.110 q4, dominated by Purple
 VIOLET_Q4 = set(range(14300131, 14300139))      # Lv.120 q4, dominated by Demonic q5
 DEAD_Q4 = WIND | SPIRITHUNT_Q4 | WATERFOG_Q4 | VIOLET_Q4
 EXPIRED_NORMAL = {14121006}                     # June Collections: 0 active shop rows in 01000000.bin
+PROTECTED_RI_MATS = set(range(14300198, 14300208)) | {14300218} | set(range(99001001, 99001009)) | {99002009}
+
+
+def _protected_item(it):
+    """Never sell ANY enhanced, enchanted, or gemmed equip/accessory/medal/treasure."""
+    return (it.get("level") or 0) > 0 or (it.get("enchant") or 0) > 0 or bool(it.get("gems"))
+
+
+def _planned_equip_templates():
+    try:
+        from modules import sellstale
+        return set(sellstale._planned_templates() or ())
+    except Exception:
+        return set()
 
 
 def _dead_materials():
@@ -109,6 +123,21 @@ def sell_plan():
     team_list = statehook.team() or []
     worn_acc = {it["template"] for h in team_list for it in (gear.get(h["hero"]) or {}).get("items", [])
                 if it["kind"] == "accessory"}
+    any_missing_acc = any(
+        sum(1 for it in (gear.get(h["hero"]) or {}).get("items", []) if it["kind"] == "accessory") < 8
+        for h in team_list
+    )
+    any_missing_eq = any(
+        sum(1 for it in (gear.get(h["hero"]) or {}).get("items", []) if it["kind"] == "equipment") < 6
+        for h in team_list
+    )
+    acc_swap_uids = set()
+    try:
+        from modules import accessories
+        acc_swap_uids = {tuple(s["uid"]) for _h, _hid, s, _c in (accessories.swap_plan() or []) if s and s.get("uid")}
+    except Exception:
+        pass
+    planned_eq = _planned_equip_templates()
     worn_tr_tiers = [swpnplan.table().get(str(it["template"]), {}).get("tier", 0)
                      for h in team_list for it in (gear.get(h["hero"]) or {}).get("items", [])
                      if it["kind"] == "treasure"]
@@ -119,11 +148,19 @@ def sell_plan():
         if it.get("temporary"):
             continue
         cat, tpl = it.get("category"), it["template"]
+        if tpl in PROTECTED_RI_MATS or cat == "medal":
+            continue
+        if cat in ("treasure", "accessory", "equipment") and _protected_item(it):
+            continue
+        if cat == "equipment":
+            continue
         if cat == "treasure":
             t = swpnplan.table().get(str(tpl))
             if not t or t["tier"] >= 5 or tpl in need or tuple(it["uid"]) in mount:
                 continue
         elif cat == "accessory":
+            if any_missing_acc or tuple(it["uid"]) in acc_swap_uids:
+                continue
             if any(k in (it.get("name") or "").lower() for k in KEEP_DUPLICATES):
                 continue
         elif cat == "material" and tpl in dead:

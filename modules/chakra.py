@@ -76,13 +76,13 @@ def _target():
         return MAX_PER_DAY
     if SILVER_FLOOR_CFG and silver < SILVER_FLOOR_CFG:
         return MAX_PER_DAY
+    if silver < 50_000_000:
+        return MAX_PER_DAY
     if silver >= 700_000_000:
         return TARGET
-    if silver >= 400_000_000:
+    if silver >= 150_000_000:
         return min(TARGET, 120)
-    if silver >= 100_000_000:
-        return min(TARGET, 80)
-    return min(TARGET, 20)
+    return min(TARGET, 60)
 
 
 def ready(bot):
@@ -183,13 +183,16 @@ def _run_direct_locked(bot):
             break
         time.sleep(0.5)
         w = statehook.wallet() or {}
-        if w.get("gold") != g0:
+        g_now = w.get("gold")
+        if g_now is not None and g0 is not None and g_now < g0:
             import notify
-            msg = f"gold changed during a chakra practice ({g0} -> {w.get('gold')})"
+            msg = f"gold dropped during a chakra practice ({g0} -> {g_now})"
             open(STOP, "w").write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg)
             notify.send("Ninja World bot", msg + ": chakra stopped.", key="chakra-gold", every=0)
             log.append("STOP: " + msg)
             break
+        if g_now is not None and (g0 is None or g_now > g0):
+            g0 = g_now
         plays += 1
         cost = r.get("silver") or 0
         if cost:

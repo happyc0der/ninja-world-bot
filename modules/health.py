@@ -483,8 +483,15 @@ def wait_for_town(bot, timeout=120):
             if bot.find("town_bar", 0.8, region=(0, 560, 1259, 650), screen=img):
                 ensure_flash_lean()
                 return True
-            import ocr, ui
-            if "yggdrasil" in ocr.read(img, (540, 8, 720, 44)).lower() and ui._yggdrasil_out(bot, img):
+            if bot.find("disconnected", 0.85, screen=img):
+                dhit = bot.find("disconnect_confirm", 0.85, screen=img)
+                if dhit:
+                    bot.g.click(dhit[0], dhit[1])
+                time.sleep(3)
+                continue
+            from modules import yggdrasil
+            import ui
+            if yggdrasil.in_scene(img) and ui._yggdrasil_out(bot, img):
                 continue
             hit = bot.find("play_btn", 0.85, region=(400, 480, 1259, 645), screen=img)
             if not hit:

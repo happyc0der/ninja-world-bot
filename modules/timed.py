@@ -285,15 +285,16 @@ def record_scene(bot, name, minutes):
             did = ui.battle_step(bot, f"event_{name}", img)
             skips += did == "skip"
             time.sleep(0.5 if did else (2.0 if (ticked and not ui.skip_free(f"event_{name}")) else 1))
-        # Wave O: if the window ended mid-battle, finish/wait up to 45s instead of letting ui.to_town()
-        # click bogus close-X spots and trigger a silent Page.reload.
-        fin_end = time.time() + 45
+        # Wave O/T: if the window ended mid-battle, finish/wait up to 90s and dismiss event-over popup.
+        fin_end = time.time() + 90
         while time.time() < fin_end:
             try:
                 img = bot.shot()
             except Exception as e:
                 if "Timeout" not in type(e).__name__:
                     raise
+                break
+            if ui._event_over(bot, img):
                 break
             c = ui.result_confirm(img)
             if c:

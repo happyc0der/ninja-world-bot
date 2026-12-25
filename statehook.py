@@ -7885,6 +7885,28 @@ def live():
     return _get_tap() is not None
 
 
+def logic_level(lv):
+    """Mirror SWF TCharacter.GetMainHeroLogicLevel (m8732): 1RI Lv.1015 -> 135, 2RI Lv.2015 -> 185, 3RI Lv.3015 -> 235."""
+    if lv is None:
+        return None
+    lv = int(lv)
+    if lv >= 3000:
+        return 220 + (lv - 3000)
+    if lv >= 2000:
+        return 170 + (lv - 2000)
+    if lv >= 1000:
+        return 120 + (lv - 1000)
+    return lv
+
+
+def level_meets(hero_lv, req_lv):
+    """Mirror SWF FilterEquipmentRequirementLevel (m23386): req >= 1000 compares raw RI level, else logic_level."""
+    if hero_lv is None or req_lv is None:
+        return False
+    hero_lv, req_lv = int(hero_lv), int(req_lv)
+    return hero_lv >= req_lv if req_lv >= 1000 else logic_level(hero_lv) >= req_lv
+
+
 _rings_cache = (0.0, None)
 
 

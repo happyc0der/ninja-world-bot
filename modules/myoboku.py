@@ -373,13 +373,38 @@ def _train_direct(log):
     return True
 
 
+def _all_cleared_state():
+    import statehook
+    try:
+        st = json.load(open(STATE, encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return bool(st.get("all_cleared") and st.get("all_cleared_lv") == statehook.logic_level(statehook.level() or 0))
+
+
+def _mark_all_cleared():
+    import statehook
+    try:
+        st = json.load(open(STATE, encoding="utf-8"))
+    except (OSError, ValueError):
+        st = {}
+    st["all_cleared"] = True
+    st["all_cleared_lv"] = statehook.logic_level(statehook.level() or 0)
+    json.dump(st, open(STATE, "w", encoding="utf-8"))
+
+
 def run(bot):
     from bot import server_day
     ok, why = progression.can_try(NAME, FRONTIER)
-    train_only = _ran_today() and (_trainings_left() or 0) > 0 and not (
+    train_only = (_all_cleared_state() or _ran_today()) and (_trainings_left() or 0) > 0 and not (
         ok and (progression.last(NAME, FRONTIER) or {}).get("result") == "loss")
     if not ok and not _ran_today():
-        json.dump({"day": server_day()}, open(STATE, "w", encoding="utf-8"))
+        try:
+            cur_st = json.load(open(STATE, encoding="utf-8"))
+        except (OSError, ValueError):
+            cur_st = {}
+        cur_st["day"] = server_day()
+        json.dump(cur_st, open(STATE, "w", encoding="utf-8"))
         train_only = True
     if not ok and _ran_today() and not train_only:
         return f"no fight: {why}"
@@ -399,9 +424,16 @@ def run(bot):
     log = []
     if ok:
         _fight_stages(bot, bp, log)
+        if any("all cleared" in str(x).lower() for x in log):
+            _mark_all_cleared()
     else:
         log.append(f"no fight ({why})")
-    json.dump({"day": server_day()}, open(STATE, "w", encoding="utf-8"))
+    try:
+        cur_st = json.load(open(STATE, encoding="utf-8"))
+    except (OSError, ValueError):
+        cur_st = {}
+    cur_st["day"] = server_day()
+    json.dump(cur_st, open(STATE, "w", encoding="utf-8"))
     ui.to_town(bot)
     if not _train_direct(log):
         if _open(bot):

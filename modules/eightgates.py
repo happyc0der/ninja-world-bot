@@ -131,7 +131,7 @@ def _guide_cap():
         return 0, 0
     m = state.latest("S2C_Eight_Inner_Gates_Mission") or {}
     node = m.get("last_opened") or 0
-    if 0 < node < 10000025 and silver >= 100_000_000:
+    if 0 < node < 10000025 and silver >= 30_000_000:
         return 500_000, 10
     if silver < 550_000_000:
         return 0, 0
@@ -267,7 +267,7 @@ def ready(bot):
     max_cost, max_guides = _guide_cap()
     silver = (statehook.wallet() or {}).get("silver") or 0
     last_opened = int(m.get("last_opened") or 0)
-    floor = 100_000_000 if (0 < last_opened < 10000025) else 550_000_000
+    floor = 30_000_000 if (0 < last_opened < 10000025) else 550_000_000
     can_guide = (used < max_guides and used < len(GENTLE_COST)
                  and GENTLE_COST[used] <= max_cost and silver - GENTLE_COST[used] >= floor)
     next_node = max(last_opened + 1, 10000001)
@@ -302,7 +302,7 @@ def _run_direct(bot):
             break
         silver = (statehook.wallet() or {}).get("silver") or 0
         cost = GENTLE_COST[used]
-        floor = 100_000_000 if (0 < last_opened < 10000025) else 550_000_000
+        floor = 30_000_000 if (0 < last_opened < 10000025) else 550_000_000
         if silver - cost < floor:
             log.append(f"silver floor ({silver:,} - {cost:,} < {floor:,})")
             break

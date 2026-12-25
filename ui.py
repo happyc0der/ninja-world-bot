@@ -214,10 +214,12 @@ def to_town(bot, tries=8):
     import logging
     import perf
     from modules import health
+    prev_reload = health._last_reload
     health._last_reload = _last_reload
     snap = perf.client_snapshot(1)
-    if snap and (snap.get("gpu_private_mb", 0) >= health.GPU_FRESHEN_MB
-                 or snap.get("total_private_mb", 0) >= health.TOTAL_FRESHEN_MB):
+    if snap and (time.time() - prev_reload >= 180) and (
+            snap.get("gpu_private_mb", 0) >= health.GPU_FRESHEN_MB
+            or snap.get("total_private_mb", 0) >= health.TOTAL_FRESHEN_MB):
         logging.getLogger("bot").warning("ui.to_town failed (gpu %s MB, total %s MB) -> full client restart",
                                          snap.get("gpu_private_mb"), snap.get("total_private_mb"))
         ok, secs = health.restart_full_client(bot, f"ui.to_town fallback (gpu {snap.get('gpu_private_mb')} MB)")
@@ -281,7 +283,19 @@ def _yggdrasil_out(bot, img):
     character back in it (2026-10-21 every script looped here). The way out is "Main Scene";
     a "Comprehension finished" dialog in front of it is answered with its free "Rewards"."""
     import ocr
-    if "yggdrasil" not in ocr.read(img, (540, 8, 720, 44)).lower():
+    hdr = ocr.read(img, (540, 8, 720, 66)).lower()
+    if not ("yggdrasil" in hdr or "settle rewards" in hdr or "doll adventure" in hdr):
+        return False
+    if "settle rewards" in hdr or "settle rewards" in ocr.read(img, (380, 150, 900, 260)).lower():
+        cf = find_text(img, (560, 505, 700, 555), "Confirm")
+        if cf:
+            bot.g.click(*cf)
+            time.sleep(2)
+            return True
+        from modules import yggdrasil
+        kind, g, shot = yggdrasil.look(bot)
+        if kind == "settle" and yggdrasil._press(bot, g, shot, "Confirm", yggdrasil.POPUP):
+            return True
         return False
     hit = find_text(img, (560, 365, 700, 405), "Rewards")
     if "comprehension" in ocr.read(img, (500, 250, 760, 285)).lower():
@@ -578,11 +592,11 @@ def panel_label(img, label):
     the first hit is the topmost."""
     # down to the panel's fifth row (y ~475): Gacha moved there on 11-09 when Ninja Wings joined
     # the panel, and "Gacha not found in Functions" came back 17 times
-    for y in range(100, 480, 25):
+    for y in range(100, 560, 25):
         hit = find_label(img, (250, y, 1100, y + 45), label)
         if hit:
             return hit
-    return find_label(img, (250, 60, 1100, 500), label)
+    return find_label(img, (250, 60, 1100, 580), label)
 
 
 def open_function(bot, label, panel_icon="functions", panel_check="functions_panel"):
