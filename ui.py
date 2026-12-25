@@ -112,13 +112,19 @@ def to_town(bot, tries=8):
     """Close everything until the town is showing. Falls back to a page reload."""
     if getattr(bot, "direct_only", False):
         raise NeedsUI("to_town")
-    for _ in range(tries):
+    for i in range(tries):
         img = bot.shot()
         play = vision.find(img, "play_btn", 0.85, region=(400, 480, 1259, 645))
         if not play and not vision.find(img, "town_bar", 0.8, region=(0, 560, 1259, 650)) and _flash_splash(img):
             play = vision.find(img, "play_btn", 0.7) or (630, 575)
         if play:  # page was reloaded: the "PLAY" splash
             bot.g.click(play[0], play[1])
+            from modules import health
+            return health.wait_for_town(bot)
+        if vision.find(img, "disconnected", 0.85):
+            hit = vision.find(img, "disconnect_confirm", 0.85)
+            if hit:
+                bot.g.click(hit[0], hit[1])  # "Please click Ok to refresh the page"
             from modules import health
             return health.wait_for_town(bot)
         from modules import fights
@@ -130,12 +136,6 @@ def to_town(bot, tries=8):
             bot.g.click(c[0], c[1])
             time.sleep(1.5)
             continue
-        if vision.find(img, "disconnected", 0.85):
-            hit = vision.find(img, "disconnect_confirm", 0.85)
-            if hit:
-                bot.g.click(hit[0], hit[1])  # "Please click Ok to refresh the page"
-            from modules import health
-            return health.wait_for_town(bot)
         if _event_over(bot, img):                    # "Today's Konoha Conquest is over. Click Ok to
             continue                                 # back to the city" over the town (11-23 20:2x)
         if in_town(img):
@@ -181,6 +181,13 @@ def to_town(bot, tries=8):
                 bot.g.click(x, y)
                 time.sleep(1.5)
                 continue
+            if i >= 1:
+                try:
+                    bot.g.move(5, 5)
+                    time.sleep(0.15)
+                    bot.g.move(1250, 645)
+                except Exception:
+                    pass
             time.sleep(1.5)  # loading or animating
             continue
         n = len(outs)
@@ -198,7 +205,10 @@ def to_town(bot, tries=8):
         return True
     global _last_reload
     if time.time() - _last_reload < 900:      # one reload per 15 min at most; then give up and report
-        bot.shot().save(os.path.join("logs", f"{time.strftime('%m%d-%H%M%S')}-to-town-failed.png"))
+        try:
+            bot.shot().save(os.path.join("logs", f"{time.strftime('%m%d-%H%M%S')}-to-town-failed.jpg"), quality=75)
+        except Exception:
+            pass
         return False
     _last_reload = time.time()
     import logging
@@ -210,9 +220,26 @@ def to_town(bot, tries=8):
                  or snap.get("total_private_mb", 0) >= health.TOTAL_FRESHEN_MB):
         logging.getLogger("bot").warning("ui.to_town failed (gpu %s MB, total %s MB) -> full client restart",
                                          snap.get("gpu_private_mb"), snap.get("total_private_mb"))
-        return health.restart_full_client(bot, f"ui.to_town fallback (gpu {snap.get('gpu_private_mb')} MB)")[0]
+        ok, secs = health.restart_full_client(bot, f"ui.to_town fallback (gpu {snap.get('gpu_private_mb')} MB)")
+        after = perf.client_snapshot(1) or {}
+        health.log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
+                    f"ui.to_town restart ({'ok' if ok else 'failed'}, {secs:.0f}s)",
+                    after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
+        return ok
     logging.getLogger("bot").warning("ui.to_town failed -> reloading game")
-    return health.recover(bot)[0]
+    ok, killed = health.recover(bot)
+    after = perf.client_snapshot(1) or {}
+    health.log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
+                f"ui.to_town reload ({'ok' if ok else 'failed'}, killed={killed})",
+                after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
+    if not ok:
+        logging.getLogger("bot").warning("ui.to_town reload failed -> escalating to full client restart")
+        ok, secs = health.restart_full_client(bot, "ui.to_town recover failed")
+        after2 = perf.client_snapshot(1) or {}
+        health.log([time.strftime("%Y-%m-%d %H:%M:%S"), after2.get("flash_private_mb"), after2.get("flash_cpu_pct"),
+                    f"ui.to_town escalated restart ({'ok' if ok else 'failed'}, {secs:.0f}s)",
+                    after2.get("gpu_private_mb"), after2.get("total_private_mb"), after2.get("flash_gdi")])
+    return ok
 
 
 _last_reload = 0.0
@@ -257,7 +284,24 @@ def _yggdrasil_out(bot, img):
     if "yggdrasil" not in ocr.read(img, (540, 8, 720, 44)).lower():
         return False
     hit = find_text(img, (560, 365, 700, 405), "Rewards")
-    if hit and "comprehension" in ocr.read(img, (500, 250, 760, 285)).lower():
+    if "comprehension" in ocr.read(img, (500, 250, 760, 285)).lower():
+        if not hit:
+            try:
+                bot.g.move(5, 5)
+                time.sleep(0.15)
+                bot.g.move(1250, 645)
+                time.sleep(0.2)
+            except Exception:
+                pass
+            fresh = bot.shot()
+            hit = find_text(fresh, (560, 365, 700, 405), "Rewards")
+            if not hit:
+                fresh_popup = ocr.read(fresh, (380, 150, 900, 560)).lower()
+                if "comprehension" in ocr.read(fresh, (500, 250, 760, 285)).lower() and not any(
+                        w in fresh_popup for w in ("gold", "coupon", "buy", "spend", "recharge")):
+                    hit = (632, 385)
+        if not hit:
+            return False
         bot.g.click(*hit)
         time.sleep(2)
         return True

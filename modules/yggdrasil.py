@@ -141,7 +141,7 @@ def look(bot):
     if not ("yggdrasil" in title or "settle rewards" in title or "doll adventure" in title):
         return None, [], img
     g = [(t.strip(), (x1 + x2) / 2, (y1 + y2) / 2) for t, (x1, y1, x2, y2) in ocr.groups(img, SCREEN)]
-    text = " ".join(t.lower() for t, _, _ in g)
+    text = " ".join(t.lower() for t, x, y in g if not (x < 395 and y > 430))
     if "settle rewards" in text:
         return "settle", g, img
     if "comprehension finished" in text:
@@ -205,6 +205,25 @@ def finish(bot, st, log):
             ok = _press(bot, g, img, "Stop", BOTTOM)
         elif kind == "finished":
             ok = _press(bot, g, img, "Rewards", POPUP)
+            if not ok and "comprehension" in ocr.read(img, (500, 250, 760, 285)).lower():
+                try:
+                    bot.g.move(5, 5)
+                    time.sleep(0.15)
+                    bot.g.move(*NEUTRAL)
+                    time.sleep(0.2)
+                except Exception:
+                    pass
+                fresh = bot.shot()
+                fresh_hit = ui.find_text(fresh, (560, 365, 700, 405), "Rewards")
+                if fresh_hit:
+                    bot.g.click(*fresh_hit)
+                    time.sleep(2.5)
+                    ok = True
+                elif "comprehension" in ocr.read(fresh, (500, 250, 760, 285)).lower() and not any(
+                        w in ocr.read(fresh, (380, 150, 900, 560)).lower() for w in NEVER):
+                    bot.g.click(632, 385)
+                    time.sleep(2.5)
+                    ok = True
         elif kind == "settle":
             _trail(img, "settle")
             log.append(_settled(g, st))
@@ -296,9 +315,21 @@ def dolls(bot, st, log, games=4):
         st["doll_done"] = True
         save(st)
     played, tries, starts, clicked = 0, 0, 0, time.time()
+    deadline = time.time() + 480
+    last_sig, same_sig = None, 0
     for _ in range(150):
+        if time.time() > deadline:
+            break
         kind, g, img = look(bot)
-        text = " ".join(t.lower() for t, _, _ in g)
+        title = ocr.read(img, TITLE_BOX).lower()
+        text = " ".join(t.lower() for t, x, y in g if not (x < 395 and y > 430))
+        sig = (kind, text[:120], len(text))
+        if sig == last_sig and kind not in ("idle",):
+            same_sig += 1
+            if same_sig >= 6:
+                break
+        else:
+            last_sig, same_sig = sig, 0
         if kind == "idle":
             if tries or st.get("doll_done"):
                 return True
@@ -331,7 +362,7 @@ def dolls(bot, st, log, games=4):
                 save(st)
             log.append(f"doll adventure: {mode} ({'free' if mode == 'primary' and free else f'{tickets} tickets'})")
         elif kind == "board":
-            if "congratulations" in text:
+            if "congratulations" in text and ("doll adventure" in title or "silver owned" in text or "selected doll" in text):
                 won = _num(g, (480, 260, 700, 290))
                 _trail(img, "doll-result")
                 log.append(f"doll adventure: +{won} silver")
@@ -543,6 +574,7 @@ def idle(bot, work=None, tick_direct=None):
             except Exception:
                 pass
 
+    disconnected = False
     try:
         while time.time() < end:
             kind, g, img = look(bot)
@@ -551,6 +583,7 @@ def idle(bot, work=None, tick_direct=None):
                 last, since = kind, time.time()
             if kind == "disconnected":
                 log.append("disconnected")
+                disconnected = True
                 break
             elif kind == "town":
                 if started:
@@ -607,5 +640,10 @@ def idle(bot, work=None, tick_direct=None):
                 time.sleep(3)
     finally:
         _restore()
-    leave(bot, st, log)
+    if disconnected:
+        from modules import health
+        ok = health.reload_game(bot)
+        log.append(f"reloaded ({'ok' if ok else 'failed'})")
+    else:
+        leave(bot, st, log)
     return f"idle in Yggdrasil {(time.time() - t0) / 60:.0f} min ({'comprehended' if started else 'no start'})" +         ("; " + "; ".join(log) if log else "")

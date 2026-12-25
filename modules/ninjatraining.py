@@ -68,12 +68,17 @@ def ready(bot):
     st = _state()
     if st.get("day") != server_day() or st.get("won"):
         info = state.latest("SC_ChallengeCamp_Info_Ret", today=True)
+        has_rewards = False
         if info and info.get("stages"):
             stages = info["stages"][:10]
             rewards = [s for s in stages if s.get("battle") == 1 and s.get("status") != 1]
+            has_rewards = bool(rewards)
             open_s = [s for s in stages if s.get("battle") == 0]
             if not rewards and (not open_s or not open_s[0].get("attempts")):
                 return False
+        step = st.get("lost")
+        if step and not has_rewards and not progression.can_try(NAME, step)[0]:
+            return False
         return True
     step = st.get("lost")
     return bool(step and progression.can_try(NAME, step)[0])

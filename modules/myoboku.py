@@ -378,6 +378,9 @@ def run(bot):
     ok, why = progression.can_try(NAME, FRONTIER)
     train_only = _ran_today() and (_trainings_left() or 0) > 0 and not (
         ok and (progression.last(NAME, FRONTIER) or {}).get("result") == "loss")
+    if not ok and not _ran_today():
+        json.dump({"day": server_day()}, open(STATE, "w", encoding="utf-8"))
+        train_only = True
     if not ok and _ran_today() and not train_only:
         return f"no fight: {why}"
     if train_only:

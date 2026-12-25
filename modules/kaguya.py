@@ -24,7 +24,8 @@ STATE = os.path.join(HERE, "data", "kaguya_state.json")
 
 
 def _info():
-    return S.latest("SC_Dark_Bright_Get_Info") or {}
+    import state
+    return S.latest("SC_Dark_Bright_Get_Info") or state.latest("SC_Dark_Bright_Get_Info") or {}
 
 
 def ready(bot):

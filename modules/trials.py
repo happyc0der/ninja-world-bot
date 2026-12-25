@@ -160,10 +160,10 @@ def _entered():
     entered): challenged ("Challenged <entered>/1") or passed (layer 99: cleared today, no Battle
     left; 10-22 Kage/Warlord/God read 0/1 but were cleared at 02:13/10:53/11:16). {} without it."""
     import datetime as dt
-    import statehook
+    import state, statehook
     from bot import SERVER_TZ
     day_start = dt.datetime.now(SERVER_TZ).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
-    d = statehook.latest("SC_Enter_WorldMap", since=day_start) or {}   # yesterday's says nothing
+    d = statehook.latest("SC_Enter_WorldMap", since=day_start) or state.latest("SC_Enter_WorldMap", since=day_start) or {}   # yesterday's says nothing
     out = {}
     for t in d.get("trials", []):
         k = TRIAL_MAP_IDS.get(t.get("id"))
@@ -233,6 +233,11 @@ def _mark_all_done():
 
 
 def ready(bot):
+    import datetime as dt
+    from bot import SERVER_TZ
+    now_t = dt.datetime.now(SERVER_TZ).time()
+    if dt.time(2, 40) <= now_t < dt.time(3, 0):
+        return False                          # avoid starting slow trials before Yggdrasil 03:00
     if time.time() < _state().get("next", 0):
         return False
     done = _done()

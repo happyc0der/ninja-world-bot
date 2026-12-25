@@ -149,11 +149,12 @@ def latest(name, since=None, today=False):
 
 
 SOURCE = None           # the module running now (bot._run_module sets it); None = idle / Keshav
-DIRECT = None           # the direct sender the DirectWorker thread is on (bot.DirectWorker sets it)
+DIRECT = None           # the direct module running inside yggdrasil_idle (_tick_direct)
+WORKER_DIRECT = None    # the direct sender the DirectWorker thread is on (bot.DirectWorker sets it)
 
 
 def source():
-    return "+".join(s for s in (SOURCE, DIRECT and f"direct:{DIRECT}") if s) or None
+    return "+".join(s for s in (SOURCE, DIRECT and f"direct:{DIRECT}", WORKER_DIRECT and f"worker:{WORKER_DIRECT}") if s) or None
 WALLET = ("silver", "gold", "coupons", "military_orders", "military_orders_buff", "blue_soul",
           "purple_soul", "gold_soul", "orange_soul", "prestige", "integral")
 _ledger_key = None       # the tap counter the holdings were last taken at

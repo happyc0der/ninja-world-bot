@@ -6091,6 +6091,7 @@ def _slot_kind(minor):
 
 
 _inv_cache = {}
+_inv_lock = threading.Lock()
 
 
 def _inventory(since=None):
@@ -6105,12 +6106,14 @@ def _inventory(since=None):
             n = None
     import copy
     key = (since, n, id(tap))
-    if n is not None and key in _inv_cache:
-        return copy.deepcopy(_inv_cache[key])      # callers may change what they get (accessories)
+    with _inv_lock:
+        if n is not None and key in _inv_cache:
+            return copy.deepcopy(_inv_cache[key])      # callers may change what they get (accessories)
     out = _inventory_build(since)
     if n is not None:
-        _inv_cache.clear()
-        _inv_cache[key] = copy.deepcopy(out)
+        with _inv_lock:
+            _inv_cache.clear()
+            _inv_cache[key] = copy.deepcopy(out)
     return out
 
 
@@ -7763,18 +7766,36 @@ class Tap:
             raise RuntimeError("game frame context not found")
 
     def eval(self, expr):
-        with self._lock:
-            return self._eval(expr)
+        import websocket
+        try:
+            with self._lock:
+                return self._eval(expr)
+        except (TimeoutError, OSError, websocket.WebSocketException):
+            reset_tap(expected=self)
+            raise
 
     def _eval(self, expr):
+        import websocket
         for attempt in (0, 1):
             if self.ctx is None:
                 self._context()
             try:
-                r = self.s.send("Runtime.evaluate", contextId=self.ctx, expression=expr, returnByValue=True)
+                r = self.s.send("Runtime.evaluate", _timeout=10.0, contextId=self.ctx, expression=expr, returnByValue=True)
                 return r["result"].get("value")
+            except (TimeoutError, OSError, websocket.WebSocketException):
+                self.ctx = None
+                try:
+                    self.s.close()
+                except Exception:
+                    pass
+                raise
             except RuntimeError:  # context gone (page reloaded): find the new one once
                 self.ctx = None
+                try:
+                    import direct
+                    direct.invalidate_cache()
+                except Exception:
+                    pass
                 if attempt:
                     raise
 
@@ -7839,16 +7860,24 @@ def _get_tap_locked():
         return None
 
 
-def reset_tap():
-    """Close the shared Tap and clear backoff timers (after a client restart / reload)."""
+def reset_tap(expected=None):
+    """Close the shared Tap and clear backoff timers (after a client restart / reload).
+    If `expected` is given, only reset when it is still the active Tap (avoids closing a newer one)."""
     global _tap, _tap_down_until, _tap_ok_at
     with _tap_lock:
+        if expected is not None and _tap is not expected:
+            return
         if _tap is not None:
             try:
                 _tap.s.close()
             except Exception:
                 pass
         _tap, _tap_down_until, _tap_ok_at = None, 0.0, 0.0
+    try:
+        import direct
+        direct.invalidate_cache()
+    except Exception:
+        pass
 
 
 def live():
@@ -7898,7 +7927,7 @@ def _parse_rings(raw):
     return out
 
 
-def rings(ttl=1.0):
+def rings(ttl=3.0):
     """Live golden-ring / visibility / DA / TT snapshot from TProcessorLobby.nwRings(), cached `ttl` s."""
     global _rings_cache
     now = time.time()

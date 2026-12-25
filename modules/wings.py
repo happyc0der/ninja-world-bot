@@ -19,6 +19,7 @@ import struct
 import time
 
 import lv100
+import progression
 import statehook
 import ui
 
@@ -163,6 +164,11 @@ def _cave(bot, info, st, log, opened_ui=True, fought_out=None):
             break
         if os.environ.get("WINGS_ONE_FIGHT") and fights >= 1:
             break
+        ok_try, why_try = progression.can_try("wings_cave", cur_s, retry="growth")
+        if not ok_try:
+            log.append(f"cave stage {cur_s} paused ({why_try})")
+            st["cave_day"] = server_day()
+            break
         if getattr(bot, "direct_only", False):
             raise ui.NeedsUI("wings cave battle")
         before = lv100.money()
@@ -195,10 +201,12 @@ def _cave(bot, info, st, log, opened_ui=True, fought_out=None):
         if fresh:
             new_s = int(_camp(fresh).get("cur_stage") or 0)
             if new_s > cur_s:
+                progression.record("wings_cave", cur_s, "win")
                 wins += 1
                 losses = 0
                 cur_s = new_s
             else:
+                progression.record("wings_cave", cur_s, "loss")
                 losses += 1
             info = fresh
             if losses >= 2:
@@ -288,15 +296,11 @@ def run(bot):
         if price is None and info.get("coin_price"):
             price = info["coin_price"]
 
-        # 1. Firewing Cave Normal (10001)
-        if st.get("cave_day") != day and not lv100.stopped(NAME):
-            info = _cave(bot, info, st, log, opened_ui=opened_ui, fought_out=did_fight)
-
-        # 2. Free Colorful Plumes (op=2, quadruple guarded)
+        # 1. Free Colorful Plumes (op=2, quadruple guarded)
         if not lv100.stopped(NAME) and (info.get("colorful_feather") or 0) > 0:
             info = _plumes(info, log)
 
-        # 3. Daily Silver Enhance (op=1)
+        # 2. Daily Silver Enhance (op=1)
         use_direct = direct.available("__nwWingAct")
         if st.get("done") != day and not lv100.stopped(NAME) and not (not use_direct and not opened_ui):
             if price is not None and spent + price > BUDGET:
@@ -353,10 +357,21 @@ def run(bot):
                 st.update(spent=spent, price=price)
                 if left == 0 or why.startswith("next press") or (why.startswith("no reply") and done == 0):
                     st["done"] = day
+
+        # 3. Firewing Cave Normal (10001) - run after plumes & silver enhance
+        st["colorful_feather"] = int((info or {}).get("colorful_feather") or 0)
+        st["feather_ts"] = time.time()
+        _save(st)
+        if st.get("cave_day") != day and not lv100.stopped(NAME):
+            info = _cave(bot, info, st, log, opened_ui=opened_ui, fought_out=did_fight)
         st["colorful_feather"] = int((info or {}).get("colorful_feather") or 0)
         st["feather_ts"] = time.time()
         _save(st)
     finally:
+        try:
+            _save(st)
+        except Exception:
+            pass
         if opened_ui or did_fight[0]:
             ui.to_town(bot)
     bp1 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")

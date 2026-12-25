@@ -267,5 +267,5 @@ def _run_loop(bot, log, matches, last, since):
                 break
             time.sleep(POLL)
     end_left = _left()
-    played = (start_left - end_left) if (start_left is not None and end_left is not None and start_left >= end_left) else matches
+    played = max(matches, start_left - end_left) if (start_left is not None and end_left is not None and start_left >= end_left) else matches
     return f"{played} matches played; " + "; ".join(log[-6:])

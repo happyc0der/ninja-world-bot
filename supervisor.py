@@ -54,7 +54,12 @@ def _single_instance():
 
 
 def _last_activity():
-    paths = [os.path.join(LOGS, "bot.log"), os.path.join(LOGS, "clicks", "clicks.log")]
+    paths = [
+        os.path.join(LOGS, "bot.log"),
+        os.path.join(LOGS, "clicks", "clicks.log"),
+        os.path.join(LOGS, "health.csv"),
+        os.path.join(HERE, "state.json"),
+    ]
     return max((os.path.getmtime(p) for p in paths if os.path.exists(p)), default=time.time())
 
 
@@ -82,45 +87,62 @@ def _fail_loop(started_at, minutes=20, min_reloads=4):
         lines = lines[1:]
     ts_re = re.compile(r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}")
     hits = sum(1 for l in lines if ts_re.match(l) and l[:19] >= cutoff
-               and ("reloaded the game (False)" in l or "reload (False)" in l))
+               and ("reloaded the game (False)" in l or "reload (False)" in l
+                    or "town not back" in l or "wrong server" in l))
     return hits >= min_reloads
 
 
-def prune(days=7):
-    """Trail files (screenshots, json) older than `days` in logs/ subfolders; bot.log past 50 MB
-    becomes bot.log.1 (the previous .1 is replaced). logs/clicks and rec/ prune themselves."""
-    cutoff, removed = time.time() - days * 86400, 0
+def prune(days=7, in_loop=False):
+    """Trail files (screenshots, json) older than `days` (3 days for bulky event/battle dirs) in
+    logs/ subfolders; bot.log past 50 MB becomes bot.log.1 (skipped when in_loop=True)."""
+    now = time.time()
+    cutoff, removed = now - days * 86400, 0
+    fast_dirs = {"events", "crusade", "yggdrasil", "arena", "tournament", "realm"}
+    fast_cutoff = now - 3 * 86400
     for root, _, files in os.walk(LOGS):
-        if os.path.abspath(root) == os.path.abspath(LOGS) or os.path.basename(root) == "clicks":
+        if os.path.abspath(root) == os.path.abspath(LOGS):
             continue
+        rel = os.path.relpath(root, LOGS)
+        top_dir = rel.split(os.sep)[0]
+        if top_dir == "clicks":
+            old_clog = os.path.join(root, "clicks.log.old")
+            try:
+                if os.path.exists(old_clog) and os.path.getmtime(old_clog) < cutoff:
+                    os.remove(old_clog)
+                    removed += 1
+            except OSError:
+                pass
+            continue
+        dir_cutoff = fast_cutoff if top_dir in fast_dirs else cutoff
         for name in files:
             p = os.path.join(root, name)
             try:
-                if os.path.getmtime(p) < cutoff:
+                if os.path.getmtime(p) < dir_cutoff:
                     os.remove(p)
                     removed += 1
             except OSError:
                 pass
     for name in os.listdir(LOGS):              # loose trail images in logs/ itself
         p = os.path.join(LOGS, name)
-        if name.lower().endswith((".png", ".jpg")) and os.path.getmtime(p) < cutoff:
-            try:
+        try:
+            if name.lower().endswith((".png", ".jpg")) and os.path.getmtime(p) < cutoff:
                 os.remove(p)
                 removed += 1
+        except OSError:
+            pass
+    if not in_loop:
+        big = os.path.join(LOGS, "bot.log")
+        if os.path.exists(big) and os.path.getsize(big) > 50 * 2**20:
+            try:
+                os.replace(big, big + ".1")        # the bot reopens bot.log at its next start
             except OSError:
                 pass
-    big = os.path.join(LOGS, "bot.log")
-    if os.path.exists(big) and os.path.getsize(big) > 50 * 2**20:
-        try:
-            os.replace(big, big + ".1")        # the bot reopens bot.log at its next start
-        except OSError:
-            pass
-    con = os.path.join(LOGS, "bot-console.log")
-    if os.path.exists(con) and os.path.getsize(con) > 10 * 2**20:
-        try:
-            os.replace(con, con + ".1")
-        except OSError:
-            pass
+        con = os.path.join(LOGS, "bot-console.log")
+        if os.path.exists(con) and os.path.getsize(con) > 10 * 2**20:
+            try:
+                os.replace(con, con + ".1")
+            except OSError:
+                pass
     def prune_sql():
         import sqlite3
         db = os.path.join(HERE, "data", "state.db")
@@ -132,12 +154,13 @@ def prune(days=7):
             con.execute("DELETE FROM ledger WHERE t < ?", (cutoff_db,))
             con.execute("DELETE FROM loads WHERE first_seen < ?", (cutoff_db,))
             con.commit()
-            con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            mode = "PASSIVE" if in_loop else "TRUNCATE"
+            con.execute(f"PRAGMA wal_checkpoint({mode})")
             con.close()
         except Exception as e:
             say(f"state.db prune skipped: {e}")
     prune_sql()
-    say(f"pruned {removed} trail files older than {days} days")
+    say(f"pruned {removed} trail files older than {days} days (fast={3}d, in_loop={in_loop})")
 
 
 def run():
@@ -149,6 +172,7 @@ def run():
         say("stopped by --stop or by the bot itself: not starting (delete the 'stopped' file or run --install)")
         return
     say("supervisor started")
+    self_mtime = os.path.getmtime(__file__)
     crashes, pruned_day = [], None
     while True:
         day = time.strftime("%Y-%m-%d")
@@ -169,6 +193,14 @@ def run():
         say(f"bot started (pid {p.pid})")
         while p.poll() is None:
             time.sleep(20)
+            cur_day = time.strftime("%Y-%m-%d")
+            if cur_day != pruned_day:
+                prune(in_loop=True)
+                try:
+                    open(stamp, "w", encoding="utf-8").write(cur_day)
+                except OSError:
+                    pass
+                pruned_day = cur_day
             if time.time() - _last_activity() > HANG_MIN * 60:
                 say(f"no bot log or click for {HANG_MIN} min: killing the bot")
                 notify.send("Ninja World bot", f"The bot was stuck for {HANG_MIN} min; restarting it.", key="hang")
@@ -186,9 +218,16 @@ def run():
         say(f"bot exited with code {code}")
         if code == STOPPED_ITSELF:
             open(STOP_FLAG, "w").write(time.strftime("%Y-%m-%d %H:%M:%S"))
+            say("bot stopped itself (gold watch): leaving it stopped")
             notify.send("Ninja World bot", "The bot stopped itself (see logs/bot.log). It won't restart until "
                         "you run supervisor.py --install or delete the 'stopped' file.", key="stopped", every=0)
             return
+        try:
+            if os.path.getmtime(__file__) > self_mtime:
+                say("supervisor.py changed on disk: exiting for keep-alive reload")
+                return
+        except OSError:
+            pass
         if code == 0:
             time.sleep(5)
             continue

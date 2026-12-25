@@ -88,8 +88,11 @@ def ensure_flash_lean(high_fps=False):
             info = str(direct.call("__nwHoldInfo") or "")
             if info.startswith("0,"):
                 direct.call("__nwHoldSet", 1)
-        if not high_fps and direct.available("__nwSetFps"):
-            direct.call("__nwSetFps", 15)
+        if not high_fps:
+            if direct.available("__nwSetFps"):
+                direct.call("__nwSetFps", 15)
+            if direct.available("__nwSetQuality"):
+                direct.call("__nwSetQuality", "medium")
     except Exception:
         pass
 
@@ -189,7 +192,7 @@ def check_passive():
     _gpu_high_checks = _gpu_high_checks + 1 if (gpu_mb >= GPU_HIGH_MB or tot_mb >= TOTAL_HIGH_MB) else 0
     _dead_cpu_checks = _dead_cpu_checks + 1 if s["cpu_pct"] < DEAD_CPU else 0
     why = None
-    if gpu_mb >= GPU_OOM_MB or gdi >= GDI_OOM:
+    if (gpu_mb >= GPU_OOM_MB and (gpu_mb >= 2200 or time.time() - _last_reload >= 180)) or gdi >= GDI_OOM:
         why = f"OOM guard (gpu {gpu_mb} MB, gdi {gdi})"
     elif s["cpu_pct"] < DEAD_CPU:
         import statehook as _sh
@@ -301,7 +304,7 @@ def run(bot):
     _gpu_high_checks = _gpu_high_checks + 1 if (gpu_mb >= GPU_HIGH_MB or tot_mb >= TOTAL_HIGH_MB) else 0
     _dead_cpu_checks = _dead_cpu_checks + 1 if s["cpu_pct"] < DEAD_CPU else 0
     why = None
-    if gpu_mb >= GPU_OOM_MB or gdi >= GDI_OOM:
+    if (gpu_mb >= GPU_OOM_MB and (gpu_mb >= 2200 or time.time() - _last_reload >= 180)) or gdi >= GDI_OOM:
         why = f"OOM guard (gpu {gpu_mb} MB, gdi {gdi})"
     elif s["cpu_pct"] < DEAD_CPU:
         import statehook as _sh
@@ -425,13 +428,19 @@ def _try_gc(limit_mb):
 
 def reload_game(bot, timeout=120):
     """Reload the game page and get back to town (clicks the PLAY splash if shown)."""
-    global _need_restart_why, _dead_cpu_checks
+    global _need_restart_why, _dead_cpu_checks, _last_reload
     _keep_state()
     bot.g.s.send("Page.reload", ignoreCache=False)
+    try:
+        import statehook
+        statehook.reset_tap()
+    except Exception:
+        pass
     ok = wait_for_town(bot, timeout)
     if ok:
         _need_restart_why = None
         _dead_cpu_checks = 0
+        _last_reload = time.time()
         try:
             import direct
             if direct.available("__nwHoldSet"):
@@ -474,9 +483,11 @@ def wait_for_town(bot, timeout=120):
             if bot.find("town_bar", 0.8, region=(0, 560, 1259, 650), screen=img):
                 ensure_flash_lean()
                 return True
+            import ocr, ui
+            if "yggdrasil" in ocr.read(img, (540, 8, 720, 44)).lower() and ui._yggdrasil_out(bot, img):
+                continue
             hit = bot.find("play_btn", 0.85, region=(400, 480, 1259, 645), screen=img)
             if not hit:
-                import ui
                 if ui._flash_splash(img):
                     hit = bot.find("play_btn", 0.7, screen=img) or (630, 575)
             if hit:

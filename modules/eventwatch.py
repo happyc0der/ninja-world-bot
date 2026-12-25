@@ -49,6 +49,23 @@ def survey():
     lot = statehook.latest("SC_Lottery_OpenActiveRet") or state.latest("SC_Lottery_OpenActiveRet")
     if lot and lot.get("open") and (lot.get("end", 0) <= 0 or lot["end"] > time.time()):
         out.append((0, "Ninja Treasure", lot["end"], known.get("0")))
+    try:
+        rings = statehook.rings() or {}
+        seen_ids = {e for e, *_ in out}
+        for tid, info in (rings.get("ev") or {}).items():
+            vis = info[0] if isinstance(info, (tuple, list)) and len(info) >= 1 else (
+                isinstance(info, dict) and info.get("vis"))
+            if not vis:
+                continue
+            try:
+                eid = int(tid)
+            except (TypeError, ValueError):
+                continue
+            if eid not in seen_ids:
+                out.append((eid, name(eid), 0, known.get(str(eid))))
+                seen_ids.add(eid)
+    except Exception:
+        pass
     return out
 
 

@@ -425,6 +425,9 @@ def run(bot):
                 refused += 1
                 log.append(f"{here} round {i + 1}: refused ({r[5:].strip()[:50]!r})")
                 if refused >= 2:                   # (attempts used up, or a rule we don't know)
+                    if any(k in r.lower() for k in ("vital", "vit", "enough vit")):
+                        ui.to_town(bot)
+                        return f"{cleared} cleared, {replayed} replayed; low vitality ({r[5:].strip()[:40]!r}): retry later"
                     _mark_scanned(st, lv, wanted_all)
                     ui.to_town(bot)
                     return f"{cleared} cleared, {replayed} replayed; challenges refused: done for today; " + "; ".join(log[-6:])

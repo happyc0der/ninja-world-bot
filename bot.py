@@ -72,8 +72,11 @@ class Bot:
 
     def save(self, label):
         path = os.path.join(HERE, "logs", f"{time.strftime('%m%d-%H%M%S')}-{label}.jpg")
-        self.shot().save(path, quality=85)
-        return path
+        try:
+            self.shot().save(path, quality=85)
+            return path
+        except Exception:
+            return "(shot-failed)"
 
     # --- input ----------------------------------------------------------------
     def click(self, gx, gy, wait=0.8):
@@ -320,7 +323,7 @@ def _run_module(bot, mod, st):
         state.SOURCE = None
     if mod is not _IDLE and not recovered_here:
         r_str = (st.get(mod.NAME) or {}).get("result") or ""
-        if isinstance(r_str, str) and any(k in r_str for k in ("not found", "unknown screen", "didn't open")):
+        if isinstance(r_str, str) and any(k in r_str for k in ("not found", "unknown screen", "didn't open", "STOP:")):
             try:
                 import ui
                 ui.to_town(bot, tries=4)
@@ -360,7 +363,7 @@ IDLE_AFTER = 8        # seconds with no module doing anything before an idle ses
                       # until 12-03: with the lap's sleep, 47 waits of 35-60 s = 30 min in 13.8 h)
 LAST_WORK = time.time()
 # results that mean "nothing to do" (tournament/timed say so every minute): not work
-NOOP = re.compile(r"(not |no |nothing|none |done today|all .* done today|.*: not ready$|.* not running|flash \d+ MB|GC freed)", re.I)
+NOOP = re.compile(r"(not |no |nothing|none |(?:done today|all .* done today)$|.*: not ready$|.* not running|flash \d+ MB|GC freed)", re.I)
 # a run that couldn't reach its screen (the game UI may be stuck or drawing black)
 _last_miss = [0.0]
 MISSED = re.compile(r"not found|stuck|didn't open|not in town|couldn't settle")
@@ -368,8 +371,9 @@ DID = re.compile(r"won in|[1-9]\d* stages? cleared|claimed|received|bought|hande
 
 
 YGG_DIRECT_HOOKS = {
-    "useitems": ("__nwUseItem",),
-    "bag": ("__nwUseItem",),
+    "useitems": ("__nwUseItem", "__nwUseExp"),
+    "bag": ("__nwUseItem", "__nwUsePick"),
+    "jades": ("__nwUseItem",),
     "mail": ("__nwMailReceive",),
     "online": ("__nwOnlineClaim",),
     "claims": ("__nwReceiveSalary", "__nwConsumeVipDaily", "__nwArenaReward"),
@@ -391,12 +395,12 @@ YGG_DIRECT_HOOKS = {
     "proofredeem": ("__nwProofChange",),
     "couponshop": ("__nwMallBuy",),
     "arenashop": ("__nwWorldMatchBuy",),
-    "badgeshop": ("__nwTopTeamBuy",),
+    "badgeshop": ("__nwTopTeamBuy", "__nwTopTeamPoints"),
     "nwwshop": ("__nwKingWarBuy",),
-    "channeling": ("__nwPetTrainScroll",),
+    "channeling": ("__nwPetTrainScroll", "__nwPetTrainSoul"),
     "potency": ("__nwPotencyAddExp",),
     "sability": ("__nwStarPoint",),
-    "chakra": ("__nwDipOne",),
+    "chakra": ("__nwDipOne", "__nwDipInfo"),
     # Wave O: Category (a1) zero-UI direct modules (15)
     "daily": ("__nwSignToday", "__nwSignPack", "__nwSignNewGet",
               "__nwDailyWelfareClaim", "__nwDailyRetrieveFree", "__nwMailReceive"),
@@ -407,7 +411,7 @@ YGG_DIRECT_HOOKS = {
     "jutsulab": ("__nwLabInfo", "__nwLabMaterials", "__nwLabBasicResearch", "__nwLabJadeResearch"),
     "dailytask": ("__nwDailyInfo", "__nwDailyReward", "__nwDailyRefresh",
                   "__nwDailyAccept", "__nwDailyFinish", "__nwDailyAbandon", "__nwPetTrainSilver"),
-    "ninjatalent": ("__nwTalentInfo", "__nwTalentRefresh", "__nwTalentSet"),
+    "ninjatalent": ("__nwTalentInfo", "__nwTalentRefresh", "__nwTalentSet", "__nwTalentUpgrade"),
     "enchant": ("__nwEnchant",),
     "bagspace": ("__nwSellItem", "__nwDepotToBag"),
     "sellstale": ("__nwSellItem",),
@@ -416,7 +420,7 @@ YGG_DIRECT_HOOKS = {
     "janken": ("__nwTavernMoraStart", "__nwTavernMoraThrow"),
     "eventwatch": (),
     # Wave O: Category (a2) modules with surgical used_ui / direct-first fixes (12)
-    "beastraise": ("__nwBeastLoad", "__nwBeastClaim", "__nwBeastRaise", "__nwBeastPut", "__nwBeastTake"),
+    "beastraise": ("__nwBeastLoad", "__nwBeastClaim", "__nwBeastRaise", "__nwBeastPut", "__nwBeastTake", "__nwBeastDevour"),
     "beastwash": ("__nwBeastLoad", "__nwBeastWash", "__nwBeastWashConfirm"),
     "awaken": ("__nwAwakenIdolumInfo", "__nwAwakenExplore", "__nwAwakenBag", "__nwAwakenSkills"),
     "militaryrank": ("__nwRankUp", "__nwReceiveSalary"),
@@ -590,11 +594,15 @@ def main():
             direct.call("__nwHoldSet", 1)
         if direct.available("__nwSetFps"):
             direct.call("__nwSetFps", 15)
+        if direct.available("__nwSetQuality"):
+            direct.call("__nwSetQuality", "medium")
     except Exception:
         pass
-    DirectWorker().start()
+    worker = DirectWorker()
+    worker.start()
     import state                    # the tap's messages kept across reloads (docs/state-db-plan.md)
-    state.Recorder(log).start()
+    state_rec = state.Recorder(log)
+    state_rec.start()
     recorder = None if safety.NEVER_YIELD else Recorder()
     stamp = _code_stamp()
     errors = 0                                  # laps in a row that ended in the handler below
@@ -604,6 +612,21 @@ def main():
             if fps is not None:
                 fps.close()
             return
+        if safety.user_away():
+            try:
+                why_net = netwatch.check(bot, log)   # internet loss, laptop sleep, the disconnect box
+                if why_net:
+                    import client
+                    log.info("reconnecting the game: %s", why_net)
+                    if client.reopen_game(log.info):
+                        _reconnect(bot)
+                        from modules import health
+                        log.info("after reconnecting: %s", "in town" if health.wait_for_town(bot, 120)
+                                 else "town not back yet (the next lap tries again)")
+                    errors = 0
+                    continue
+            except Exception as ne:
+                log.warning("netwatch reconnect failed: %r", ne)
         import client
         if client.logged_out(log.info):
             if client.auto_login(log.info):
@@ -642,16 +665,14 @@ def main():
                     time.sleep(0.05)
                 recorder.tick(bot)
                 continue
-            why = netwatch.check(bot, log)       # internet loss, laptop sleep, the disconnect box
-            if why:
-                log.info("reconnecting the game: %s", why)
-                from modules import health
-                if client.reopen_game(log.info):
-                    _reconnect(bot)
-                    log.info("after reconnecting: %s", "in town" if health.wait_for_town(bot, 120)
-                             else "town not back yet (the next lap tries again)")
-                errors = 0
-                continue
+            if not worker.thread.is_alive():
+                log.warning("direct worker thread had died: restarting it")
+                worker = DirectWorker()
+                worker.start()
+            if not state_rec.is_alive():
+                log.warning("state recorder thread had died: restarting it")
+                state_rec = state.Recorder(log)
+                state_rec.start()
             if fps is not None and not fps.alive():   # its thread died: interception left on
                 fps.close()                            # hangs every game load (10-22 06:20-07:30)
                 import fpsboost
@@ -751,9 +772,9 @@ def main():
                     except Exception as he:
                         log.warning("   ygg-direct health passive failed: %r", he)
                     for m in mods:
-                        if not getattr(m, "ENABLED", True) or not _ygg_direct_ok(m):
+                        if not getattr(m, "ENABLED", True) or not due(m, st):
                             continue
-                        if not due(m, st) or (hasattr(m, "ready") and not _ready(m, bot)):
+                        if not _ygg_direct_ok(m) or (hasattr(m, "ready") and not _ready(m, bot)):
                             continue
                         if not safety.user_away():
                             break
@@ -786,12 +807,13 @@ def main():
                         return "health"
                     return _unhooked() or next(
                         (m.NAME for m in mods if getattr(m, "ENABLED", True) and hasattr(m, "ready") and m.NAME != "health"
+                         and due(m, st)
                          and not _ygg_direct_ok(m)
                          # a module whose last run did nothing ("not tournament time": its ready()
                          # only counts matches) waits for the session's end (11-17 it woke one at 3 min)
                          and ((st.get(m.NAME) or {}).get("day") != server_day()
                               or not NOOP.match(str((st.get(m.NAME) or {}).get("result") or "x").strip()))
-                         and due(m, st) and _ready(m, bot)), None)
+                         and _ready(m, bot)), None)
                 _IDLE.work = staticmethod(_idle_work)
                 if run_module(bot, _IDLE, st):
                     globals()["LAST_WORK"] = time.time()
@@ -839,7 +861,7 @@ def main():
                 log.error("%d failed laps in a row: exiting so the supervisor starts a fresh bot", errors)
                 if fps is not None:             # supervisor restarts it in 5 s) re-runs the
                     fps.close()                 # whole client check
-                return 0
+                return 2
             time.sleep(10)
             if errors in (3, 9, 15, 21):         # escalate: the page may hold no game frame at all
                 try:
@@ -928,14 +950,17 @@ class DirectWorker:
         log.info("direct worker started: fortify presses and chakra practices alongside the modules")
 
     def _loop(self):
+        import game
         while not self.stop.wait(self.WORKER_EVERY):
             try:
-                if not safety.user_away():
+                if not safety.user_away() or game.script_waiting():
                     continue
                 import direct
                 import state
+                if state.SOURCE in ("timed", "tournament"):
+                    continue
                 from modules import chakra, fortify
-                state.DIRECT = "fortify"
+                state.WORKER_DIRECT = "fortify"
                 if direct.available("__nwFortify") and fortify._all_capped() is False:
                     cd = fortify._cooldown()
                     if cd is None or cd <= fortify.CD_LIMIT - 120:
@@ -943,7 +968,7 @@ class DirectWorker:
                         if out and out not in ("UI", "busy") and "fortified 0 times" not in out \
                                 and not out.startswith("no gear data"):
                             log.info("   worker fortify: %s", out)
-                state.DIRECT = "chakra"
+                state.WORKER_DIRECT = "chakra"
                 if direct.available("__nwDipOne") and not os.path.exists(chakra.STOP):
                     n = chakra.plays_today()
                     if n is not None and n < chakra._target():
@@ -952,10 +977,10 @@ class DirectWorker:
                             log.info("   worker chakra: %s", out)
                 state.sync()
                 state.ledger_sync()
-                state.DIRECT = None
+                state.WORKER_DIRECT = None
             except Exception as e:
                 log.warning("direct worker: %r", e)
-                __import__("state").DIRECT = None
+                __import__("state").WORKER_DIRECT = None
 
 
 _compact_at = [0.0]

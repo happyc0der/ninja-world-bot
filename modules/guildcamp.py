@@ -393,7 +393,12 @@ def _donate_silver_direct(log):
             break
     after = silver_left()
     after_s = f"{after:,} left (server)" if after is not None else "ok"
-    log.append(f"donated {total:,}K silver (direct; {after_s})" if total else f"silver donation already used today ({after_s})")
+    if total:
+        log.append(f"donated {total:,}K silver (direct; {after_s})")
+    elif srv is None:
+        log.append("silver donation waiting for counter reset")
+    else:
+        log.append(f"silver donation already used today ({after_s})")
     return total > 0
 
 

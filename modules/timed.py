@@ -246,60 +246,76 @@ def record_scene(bot, name, minutes):
     os.makedirs(d, exist_ok=True)
     end = time.time() + minutes * 60
     last_frame, skips, last_check, outside, ticked, saw_event = 0, 0, 0, None, False, False
-    while time.time() < end:
+    try:
+        while time.time() < end:
+            try:
+                img = bot.shot()
+            except Exception as e:            # 12-02 21:29: one screenshot timed out (30 s) as Konoha Defence
+                if "Timeout" not in type(e).__name__:   # ended and the whole 30-min run logged as failed;
+                    raise                     # UserBack and everything else still end the run
+                time.sleep(2)
+                continue
+            # standing in town is not being in the event (10-25 22:00 the Join was clicked under a
+            # Marriage window and the whole Rebels Attack was "recorded" from town): give up after
+            # 20 s so run() joins again
+            in_ev = in_event_scene(img)
+            if in_ev or skips:
+                saw_event = True
+            if ui.in_town(img) and not in_ev:
+                outside = outside or time.time()
+                if time.time() - outside > 20:
+                    return skips if saw_event else None
+            else:
+                outside = None
+            if time.time() - last_frame > 300:
+                img.save(os.path.join(d, f"{time.strftime('%m%d-%H%M%S')}.jpg"), quality=80)
+                last_frame = time.time()
+            if time.time() - last_check > (5 if ticked else 2):   # the boxes only show between fights
+                last_check = time.time()
+                if not _loading_resources(img):
+                    ab = auto_battle(bot, img)
+                    if ab is True or (ab is None and auto_enter(bot, img)):
+                        saw_event = True
+                        ticked = _box_ticked(bot.shot())
+                        continue
+                if in_ev:
+                    ticked = ticked or _box_ticked(img)
+                time.sleep(0.5)
+                continue
+            did = ui.battle_step(bot, f"event_{name}", img)
+            skips += did == "skip"
+            time.sleep(0.5 if did else (2.0 if (ticked and not ui.skip_free(f"event_{name}")) else 1))
+        # Wave O: if the window ended mid-battle, finish/wait up to 45s instead of letting ui.to_town()
+        # click bogus close-X spots and trigger a silent Page.reload.
+        fin_end = time.time() + 45
+        while time.time() < fin_end:
+            try:
+                img = bot.shot()
+            except Exception as e:
+                if "Timeout" not in type(e).__name__:
+                    raise
+                break
+            c = ui.result_confirm(img)
+            if c:
+                bot.g.click(c[0], c[1])
+                time.sleep(1.2)
+                continue
+            if not (vision.find(img, "skip", 0.85) or vision.find(img, "crusade_skip", 0.85)
+                    or vision.find(img, "combat_round", 0.8, region=(520, 90, 740, 150))):
+                break
+            did = ui.battle_step(bot, f"event_{name}", img)
+            skips += did == "skip"
+            time.sleep(0.8)
+        return skips
+    finally:
         try:
-            img = bot.shot()
-        except Exception as e:            # 12-02 21:29: one screenshot timed out (30 s) as Konoha Defence
-            if "Timeout" not in type(e).__name__:   # ended and the whole 30-min run logged as failed;
-                raise                     # UserBack and everything else still end the run
-            time.sleep(2)
-            continue
-        # standing in town is not being in the event (10-25 22:00 the Join was clicked under a
-        # Marriage window and the whole Rebels Attack was "recorded" from town): give up after
-        # 20 s so run() joins again
-        in_ev = in_event_scene(img)
-        if in_ev or skips:
-            saw_event = True
-        if ui.in_town(img) and not in_ev:
-            outside = outside or time.time()
-            if time.time() - outside > 20:
-                return skips if saw_event else None
-        else:
-            outside = None
-        if time.time() - last_frame > 30:
-            img.save(os.path.join(d, f"{time.strftime('%m%d-%H%M%S')}.jpg"), quality=80)
-            last_frame = time.time()
-        if time.time() - last_check > (5 if ticked else 2):   # the boxes only show between fights
-            last_check = time.time()
-            if not _loading_resources(img):
-                ab = auto_battle(bot, img)
-                if ab is True or (ab is None and auto_enter(bot, img)):
-                    saw_event = True
-                    ticked = _box_ticked(bot.shot())
-                    continue
-            if in_ev:
-                ticked = ticked or _box_ticked(img)
-            time.sleep(0.5)
-            continue
-        did = ui.battle_step(bot, f"event_{name}", img)
-        skips += did == "skip"
-        time.sleep(0.5 if did else (2.0 if (ticked and not ui.skip_free(f"event_{name}")) else 1))
-    # Wave O: if the window ended mid-battle, finish/wait up to 45s instead of letting ui.to_town()
-    # click bogus close-X spots and trigger a silent Page.reload.
-    fin_end = time.time() + 45
-    while time.time() < fin_end:
-        try:
-            img = bot.shot()
-        except Exception as e:
-            if "Timeout" not in type(e).__name__:
-                raise
-            break
-        if not (vision.find(img, "skip", 0.85) or vision.find(img, "crusade_skip", 0.85)):
-            break
-        did = ui.battle_step(bot, f"event_{name}", img)
-        skips += did == "skip"
-        time.sleep(0.8)
-    return skips
+            bot.g.move(50, 50)
+            time.sleep(0.1)
+            bot.g.move(5, 5)
+            time.sleep(0.1)
+            bot.g.move(1250, 645)
+        except Exception:
+            pass
 
 
 def run(bot):

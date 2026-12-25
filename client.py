@@ -112,7 +112,7 @@ def wrong_server():
         return False
     page = next((t for t in pages if "/game/ninjaworld/play/" in t["url"]), pages[0])
     live = _live_url(page)
-    if not live or LOGIN in live:
+    if not live or LOGIN in live or live.startswith(("chrome-error://", "about:", "file://")):
         return False
     return not _on_target_server(live)
 

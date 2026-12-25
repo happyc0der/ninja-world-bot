@@ -41,34 +41,52 @@ class Session:
         self.ws = websocket.create_connection(target["webSocketDebuggerUrl"], timeout=30,
                                               suppress_origin=True, skip_utf8_validation=True)
         self.ids = itertools.count(1)
-        self.events = collections.deque()  # events that arrived while waiting for a reply
+        self.events = collections.deque(maxlen=4096)  # events that arrived while waiting for a reply
 
-    def send(self, method, **params):
+    def send(self, method, _timeout=30.0, **params):
         msg_id = next(self.ids)
+        deadline = time.monotonic() + _timeout
         self.ws.send(json.dumps({"id": msg_id, "method": method, "params": params}))
-        while True:
-            msg = json.loads(self.ws.recv())
-            if msg.get("id") == msg_id:
-                if "error" in msg:
-                    raise RuntimeError(f"{method}: {msg['error']}")
-                return msg["result"]
-            if "method" in msg:
-                self.events.append(msg)
+        try:
+            while True:
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    raise websocket.WebSocketTimeoutException(f"{method}: deadline exceeded")
+                self.ws.settimeout(max(0.05, rem))
+                msg = json.loads(self.ws.recv())
+                if msg.get("id") == msg_id:
+                    if "error" in msg:
+                        raise RuntimeError(f"{method}: {msg['error']}")
+                    return msg["result"]
+                if "method" in msg:
+                    self.events.append(msg)
+        finally:
+            try:
+                self.ws.settimeout(30)
+            except Exception:
+                pass
 
     def next_event(self, timeout=1.0):
         """Next queued or incoming event, or None after `timeout` seconds."""
         if self.events:
             return self.events.popleft()
-        self.ws.settimeout(timeout)
+        deadline = time.monotonic() + timeout
         try:
             while True:
+                rem = deadline - time.monotonic()
+                if rem <= 0:
+                    return None
+                self.ws.settimeout(max(0.05, rem))
                 msg = json.loads(self.ws.recv())
                 if "method" in msg:
                     return msg
         except websocket.WebSocketTimeoutException:
             return None
         finally:
-            self.ws.settimeout(30)
+            try:
+                self.ws.settimeout(30)
+            except Exception:
+                pass
 
     def screencast(self, seconds, action=None):
         """Every frame painted during `seconds` (PIL images of the whole viewport).

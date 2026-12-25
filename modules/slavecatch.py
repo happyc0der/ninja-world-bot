@@ -178,6 +178,8 @@ def ready(bot):
         identity, left, held = srv
         if identity == 2 or left == 0 or held >= 3:
             return False                              # a Slave / no catches left / slots full
+        if held >= 1 and time.time() < st.get("full_ts", 0):
+            return False                              # saw all slots full recently (max < 3 unlocked)
         # Re-check mid-day when a slave expired and slots opened (respect 2h cooldown on empty list/last check)
         if time.time() - max(st.get("looked_ts", 0), st.get("empty_ts", 0)) < 2 * 3600:
             return False
@@ -218,6 +220,15 @@ def run(bot):
             break
         slots = _empty_slots(img)
         if not slots:
+            import json
+            try:
+                _st_f = json.load(open(STATE, encoding="utf-8"))
+            except (OSError, ValueError):
+                _st_f = {}
+            if srv and srv[2]:
+                _st_f["last_full_held"] = srv[2]
+            _st_f["full_ts"] = time.time() + 6 * 3600
+            json.dump(_st_f, open(STATE, "w", encoding="utf-8"))
             log.append("all slots full")
             break
         t_list = time.time()

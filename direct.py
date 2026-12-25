@@ -419,11 +419,61 @@ def _js(v):
     return str(v)
 
 
+_AVAIL_CACHE = {"key": None, "names": set(), "ts": 0.0}
+_AVAIL_LOCK = __import__("threading").Lock()
+
+
+def _batch_available(tap):
+    import json
+    names_js = json.dumps(sorted(ALLOWED))
+    expr = (
+        "(function(){var es=document.querySelectorAll('object,embed'),ns=" + names_js + ",out=[];"
+        "for(var j=0;j<ns.length;j++){var n=ns[j];"
+        "for(var i=0;i<es.length;i++){if(typeof es[i][n]=='function'){out.push(n);break}}}"
+        "return out})()"
+    )
+    res = tap.eval(expr)
+    if isinstance(res, list):
+        return (id(tap), tap.ctx), set(res)
+    return None, None
+
+
+def invalidate_cache():
+    with _AVAIL_LOCK:
+        _AVAIL_CACHE["key"] = None
+        _AVAIL_CACHE["names"] = set()
+        _AVAIL_CACHE["ts"] = 0.0
+
+
 def available(name):
+    import websocket
     tap = statehook._get_tap()
     if tap is None or name not in ALLOWED:
         return False
-    return bool(tap.eval("(function(){" + _FIND % name + "return !!f})()"))
+    now = time.monotonic()
+    with _AVAIL_LOCK:
+        key = _AVAIL_CACHE["key"]
+        if key is not None and key == (id(tap), tap.ctx) and (now - _AVAIL_CACHE["ts"] < 60.0):
+            if name in _AVAIL_CACHE["names"]:
+                return True
+            if now - _AVAIL_CACHE["ts"] < 15.0:
+                return False
+    try:
+        new_key, found = _batch_available(tap)
+        if new_key is not None:
+            with _AVAIL_LOCK:
+                _AVAIL_CACHE["key"] = new_key
+                _AVAIL_CACHE["names"] = found
+                _AVAIL_CACHE["ts"] = now
+            return name in found
+    except (TimeoutError, OSError, websocket.WebSocketException):
+        return False
+    except Exception:
+        pass
+    try:
+        return bool(tap.eval("(function(){" + _FIND % name + "return !!f})()"))
+    except (TimeoutError, OSError, websocket.WebSocketException):
+        return False
 
 
 def call(name, *args):

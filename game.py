@@ -140,7 +140,7 @@ def _audit(img, gx, gy):
         if _audit_count >= 50:
             _audit_count = 0
             files = sorted(x for x in os.listdir(_AUDIT_DIR) if x.endswith(".jpg"))
-            for x in files[:-3000]:
+            for x in files[:-1500]:
                 os.remove(os.path.join(_AUDIT_DIR, x))
             if os.path.exists(clog) and os.path.getsize(clog) > 10 * 2**20:
                 os.replace(clog, clog + ".old")
@@ -160,11 +160,14 @@ class Game:
             _take_lock()
         self.s = cdp.Session(cdp.game_page())
         self._last_shot = None                   # (time, image) of the latest shot()
+        self._last_frame = None                  # (time, rect) cached 1.5s to cut CDP evals
         send = self.s.send
 
         def send_tracked(method, **params):      # any input or page action makes that shot stale
             if method.startswith(("Input.", "Page.")) and method != "Page.captureScreenshot":
                 self._last_shot = None
+                if method.startswith("Page."):
+                    self._last_frame = None
             return send(method, **params)
         self.s.send = send_tracked
 
@@ -178,24 +181,34 @@ class Game:
             return last[1]
         return self.shot()
 
-    def frame(self):
+    def frame(self, ttl=1.5):
         """Game iframe in viewport CSS px [x, y, w, h], plus devicePixelRatio."""
-        return self.s.eval("""(() => {
+        now = time.time()
+        last = self._last_frame
+        if last and ttl > 0 and now - last[0] < ttl:
+            return last[1]
+        rect = self.s.eval("""(() => {
           if (scrollX || scrollY) scrollTo(0, 0);  // a stray wheel scrolls the outer page and hides the game
           // A recharge button opens the site's payment overlay and hides the game: close it, unhide the game.
           if (document.querySelector('.mfp-iframe') && window.jQuery && jQuery.magnificPopup) jQuery.magnificPopup.close();
           const fb = document.querySelector('.flash-bg');
           if (fb && getComputedStyle(fb).display !== 'none') fb.style.display = 'none';
           const gf = document.querySelector('#frame-game');
-          if (gf && !document.querySelector('.mfp-iframe') && gf.style.visibility === 'hidden') {
+          if (!gf) return null;
+          if (!document.querySelector('.mfp-iframe') && gf.style.visibility === 'hidden') {
             gf.style.visibility = 'visible'; gf.style.opacity = '1';
           }
           // The frame is 100% of the window width, so window resizes shift the game by
           // fractions of a pixel and blur templates. Pin it to the size templates were cut at.
-          if (gf && gf.style.width !== '1259.33px') { gf.style.width = '1259.33px'; gf.style.maxWidth = 'none'; }
-          const r = document.querySelector('#frame-game').getBoundingClientRect();
+          if (gf.style.width !== '1259.33px') { gf.style.width = '1259.33px'; gf.style.maxWidth = 'none'; }
+          const r = gf.getBoundingClientRect();
           return [r.x, r.y, r.width, r.height, devicePixelRatio];
         })()""")
+        if rect:
+            self._last_frame = (now, rect)
+        else:
+            self._last_frame = None
+        return rect
 
     def shot(self):
         """Screenshot of just the game, 1 pixel per game coordinate.
@@ -212,7 +225,10 @@ class Game:
                 time.sleep(1.5)                  # minimized = no frames; restored behind other windows
         except Exception:
             pass
-        x, y, w, h, dpr = self.frame()
+        rect = self.frame()
+        if not rect:
+            raise RuntimeError("no #frame-game")
+        x, y, w, h, dpr = rect
         data = self.s.send("Page.captureScreenshot", format="jpeg", quality=90)["data"]  # PNG takes ~2 s, JPEG ~0.5 s; scores within 0.005
         img = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGB")
         box = tuple(round(v * dpr) for v in (x, y, x + w, y + h))
@@ -232,7 +248,10 @@ class Game:
         return out
 
     def _page_xy(self, gx, gy):
-        x, y, *_ = self.frame()
+        rect = self.frame()
+        if not rect:
+            raise RuntimeError("no #frame-game")
+        x, y, *_ = rect
         return x + gx, y + gy
 
     def move(self, gx, gy):

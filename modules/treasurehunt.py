@@ -192,6 +192,7 @@ def run(bot):
                          if d and not d.get("error"))
         return max(best["silver_refreshes_left"] - used_since, 0)
     import direct
+    did_ui_refresh = False
     for _ in range(SILVER_REFRESHES - st.get("refreshes", 0)):   # (also counted: never a 6th)
         srv_left = _srv_left()
         if srv_left is not None and srv_left <= 0:
@@ -222,6 +223,7 @@ def run(bot):
                 log.append(f"refresh (direct) -> {r.get('quality') if r else '?'}")
                 continue
         img = bot.shot()
+        did_ui_refresh = True
         if _gold_label(img) or not _silver_label(img):
             _keep_label(img, log)
             break
@@ -248,7 +250,7 @@ def run(bot):
         json.dump(st, open(STATE, "w", encoding="utf-8"))
         log.append(f"refresh -> map {_selected(after)}")
     else:
-        if st.get("refreshes", 0) >= SILVER_REFRESHES:   # stopped by the count: what does it say now?
+        if did_ui_refresh and st.get("refreshes", 0) >= SILVER_REFRESHES:   # stopped by the count: what does it say now?
             _keep_label(bot.shot(), log)
     img = bot.shot()
     if not _start_button(img):

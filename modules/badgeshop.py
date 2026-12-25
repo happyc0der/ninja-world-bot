@@ -97,8 +97,6 @@ def run(bot):
     if lv100.stopped(NAME):
         return "stopped (data/badgeshop_stopped; delete it to resume)"
     st = _state()
-    st["looked"] = time.time()
-    json.dump(st, open(STATE, "w", encoding="utf-8"))
     if not direct.available("__nwTopTeamBuy"):
         return "the badge shop sender isn't in this game load (next reload)"
     # Wave L: try zero-UI balance + buy first (UpdateNinjaPoint is null-guarded in SWF)
@@ -110,12 +108,16 @@ def run(bot):
         if rc_p == 0:
             r = statehook.wait_for("SC_TopTeam_LoadPointShopInfo_Ret", t_p, timeout=6)
     if not r:
+        if getattr(bot, "direct_only", False):
+            return "badge shop balance unavailable (direct)"
         opened_ui = True
         r = _open(bot)
     if not r:
         if opened_ui:
             ui.to_town(bot)
         return "the Tournament window or its Badge Shop didn't open"
+    st["looked"] = time.time()
+    json.dump(st, open(STATE, "w", encoding="utf-8"))
     points, bought, log = r["points"], 0, []
     qty = min(points // PRICE, 999)
     for n in (1, qty - 1):                    # one first: the price, checked
