@@ -134,11 +134,33 @@ def lotus_press():
     return best[:3] if best else None
 
 
+def band_only_press():
+    """(hero, piece, cost) for a formation piece in SETS (slots 1..5) paid 100% by its dedicated
+    band spar (0 Colorful Spar spent), lowest enchant first."""
+    best = None
+    for h in sorted(statehook.team() or [], key=lambda h: h.get("row") or 0):
+        for it in (statehook.equipment() or {}).get(h["hero"], {}).get("items", []):
+            if it["kind"] != "equipment" or it["slot"] not in (1, 2, 3, 4, 5):
+                continue
+            if not (it.get("name") or "").startswith(SETS):
+                continue
+            lvl = _piece_level(it)
+            e = it.get("enchant") or 0
+            tbl = COST_BY_BAND.get(_band(lvl), COST)
+            costs = tbl.get(KIND[it["slot"]], COST[KIND[it["slot"]]])
+            if e >= len(costs):
+                continue
+            cost = costs[e]
+            if _band_spar(lvl) >= cost and (best is None or (e, h.get("row") or 0) < (best[3], best[4])):
+                best = (h, it, cost, e, h.get("row") or 0)
+    return best[:3] if best else None
+
+
 def ready(bot):
     if os.path.exists(STOP):
         return False
     n = next_press()
-    return (bool(n) and _spar(_piece_level(n[1])) >= n[2]) or bool(lotus_press())
+    return (bool(n) and _spar(_piece_level(n[1])) >= n[2]) or bool(band_only_press()) or bool(lotus_press())
 
 
 def run(bot):
@@ -149,20 +171,39 @@ def run(bot):
         return "the Enchant sender isn't in this game load (next reload): nothing done"
     log, done, ok, failed = [], 0, 0, 0
     opened = False
-    lotus = False
+    used_band = False
+    used_lotus = False
     while done < MAX_PRESSES:
+        band_only = False
+        lotus = False
         n = next_press()
-        if n and _spar(_piece_level(n[1])) < n[2] and lotus_press():
-            n = None                                  # the milestone waits for spar; Lotus can still work
-        if not n:
-            n = lotus_press()
-            if not n:
-                log.append("every Thunder piece is at its milestone" + ("; Lotus spent" if lotus else ""))
-                break
-            lotus = True
+        if n and _spar(_piece_level(n[1])) < n[2]:
+            bp = band_only_press()
+            if bp:
+                n, band_only = bp, True
+            else:
+                lp = lotus_press()
+                if lp:
+                    n, lotus = lp, True
+        elif not n:
+            bp = band_only_press()
+            if bp:
+                n, band_only = bp, True
+            else:
+                lp = lotus_press()
+                if lp:
+                    n, lotus = lp, True
+                else:
+                    notes = []
+                    if used_band:
+                        notes.append("band spar spent")
+                    if used_lotus:
+                        notes.append("Lotus spent")
+                    log.append("every Thunder piece is at its milestone" + ("; " + ", ".join(notes) if notes else ""))
+                    break
         h, piece, cost = n
         colorful0 = _count(COLORFUL)
-        have = _count(LOTUS) if lotus else _spar(_piece_level(piece))
+        have = _count(LOTUS) if lotus else (_band_spar(_piece_level(piece)) if band_only else _spar(_piece_level(piece)))
         if have < cost:
             import state
             state.need(NAME, "item:14107010", f"Colorful Spar for {piece['name']} E{(piece.get('enchant') or 0) + 1}",
@@ -205,11 +246,16 @@ def run(bot):
         if r.get("result") not in (0, 1):
             log.append(f"{piece['name']}: refused ({statehook.error_text(r['result'])})")
             break
-        if lotus and _count(COLORFUL) != colorful0:
+        if (lotus or band_only) and _count(COLORFUL) != colorful0:
+            label = "Lotus" if lotus else "band-only"
             open(STOP, "w").write(time.strftime("%Y-%m-%d %H:%M:%S ") +
-                                  f"a Lotus press took Colorful Spar ({colorful0} -> {_count(COLORFUL)})")
-            log.append("STOP: a Lotus press took Colorful Spar")
+                                  f"a {label} press took Colorful Spar ({colorful0} -> {_count(COLORFUL)})")
+            log.append(f"STOP: a {label} press took Colorful Spar")
             break
+        if band_only:
+            used_band = True
+        if lotus:
+            used_lotus = True
         done += 1
         if r["result"] == 0:
             ok += 1

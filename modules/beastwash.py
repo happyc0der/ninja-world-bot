@@ -20,7 +20,7 @@ from bot import server_day
 NAME = "beastwash"
 EVERY = 60 * 60
 import config
-SILVER_FLOOR = int(config.get("resources.beastwash_silver_floor", 450_000_000))
+SILVER_FLOOR = int(config.get("resources.beastwash_silver_floor", 100_000_000))
 BURST_SILVER = 470_000_000
 MAX_WASHES_DAILY = 30
 BURST_WASHES_DAILY = 150
@@ -74,7 +74,7 @@ def _beast_info(template):
 
 
 def _rarity(template):
-    return int(_beast_info(template).get("rarity") or 6)
+    return int(_beast_info(template).get("rarity") or 0)
 
 
 def wash_cost(level, rarity=6):
@@ -93,12 +93,29 @@ def score_delta(cur_attrs, new_attrs, spd_cap=1973):
     return score, d_spd, save
 
 
-def _main_beast():
+def _target_beast():
+    """Highest-priority non-raising Rarity-6 deployed beast (pos 1..4, never Toad Kichi)."""
     from modules import beastraise
     beasts, _slots = beastraise._all_beasts()
     if not beasts:
         return None
-    return next((b for b in beasts if b.get("position") == 1), None)
+    eligible = [b for b in sorted(beasts, key=lambda x: x.get("position") or 99)
+                if b.get("position") in (1, 2, 3, 4) and b.get("template") not in (100001, 100003)
+                and _rarity(b.get("template")) >= 6 and not b.get("raise_slot")]
+    if not eligible:
+        return None
+    pend = next((b for b in eligible if _has_pending_wash(b)), None)
+    if pend:
+        return pend
+    for b in eligible:
+        caps = silver_caps(b.get("level") or 1, _rarity(b.get("template")))
+        if not _near_cap(b.get("wash"), caps):
+            return b
+    return None
+
+
+def _main_beast():
+    return _target_beast()
 
 
 def _daily_cap(silver):
@@ -283,5 +300,5 @@ def run(bot):
     else:
         bp_msg = ""
     bname = _beast_info(b.get("template")).get("name") or f"beast {b.get('template')}"
-    head = f"{bname}/Main Lv{b.get('level')} wash: {did_save} saved, {did_discard} discarded, {spent:,} silver"
+    head = f"{bname}/pos{b.get('position')} Lv{b.get('level')} wash: {did_save} saved, {did_discard} discarded, {spent:,} silver"
     return "; ".join(x for x in (head, bp_msg, *log) if x)

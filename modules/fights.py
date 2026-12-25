@@ -183,8 +183,14 @@ def area_for_level(level):
     return fit[-1] if fit else None
 
 
+_SESSION_CLEARED = set()
+
+
 def _tap_level():
     import statehook
+    lv = statehook.level()
+    if lv:
+        return lv
     d = statehook.latest("SC_Account_CharInfoNtf") or {}
     return d.get("level")
 
@@ -227,13 +233,15 @@ def all_passed(level):
         return None
     story_lvs = [int(lv) for lv, es in unlocks.items() if lv.isdigit()
                  and any(e.get("kind") == "story_stages" for e in es)]
-    if not story_lvs or min(level, 150) > max(story_lvs):
+    if not story_lvs or min(level, 130) > max(story_lvs):
         return False
-    need = [st for lv, es in unlocks.items() if lv.isdigit() and int(lv) <= level
+    cap_lv = min(level, 130)  # AREAS currently mapped through Lv.121-130 Duskland
+    need = [st for lv, es in unlocks.items() if lv.isdigit() and int(lv) <= cap_lv
             for e in es if e.get("kind") == "story_stages" for st in e.get("stages", [])]
     if not need:
         return False
-    return all(d["stage_stars"].get(st, 0) > 0 for st in need)
+    stars = d["stage_stars"]
+    return all((stars.get(st, 0) > 0 or st in _SESSION_CLEARED) for st in need)
 
 
 PREFER_ONE_ARMY = False       # Keshav 11-04: Vitality is the limit, not time: 3-army stages drop about 3.5x the Spirit Jade
@@ -435,9 +443,9 @@ def _highest_cleared_stage(level):
             unlocks = json.load(f)
     except (OSError, ValueError):
         return None
-    cleared = [st for lv, es in unlocks.items() if lv.isdigit() and int(lv) <= level
+    cleared = [st for lv, es in unlocks.items() if lv.isdigit() and int(lv) <= min(level, 130)
                for e in es if e.get("kind") == "story_stages" for st in e.get("stages", [])
-               if stars.get(st, 0) > 0]
+               if stars.get(st, 0) > 0 or st in _SESSION_CLEARED]
     return max(cleared) if cleared else None
 
 
@@ -742,9 +750,10 @@ def fight_once(bot, log, skip_context=None, card_skip_after=None):
     skip_context: press SKIP in the fight (e.g. "realm", where Keshav says it's free).
     card_skip_after: seconds after which a fight still going is skipped with a Skip Card
     (Trials only, Keshav 2026-10-22). Story stages pass neither: never SKIP there."""
-    for _ in range(8):
+    probes = (ENEMY, ENEMY, ENEMY, ENEMY, (1120, 440), (980, 460), (1160, 440), (1050, 470))
+    for target_xy in probes:
         bot.g.move(*SAFE_MOUSE)
-        bot.g.click(*ENEMY)
+        bot.g.click(*target_xy)
         # 1.8 s, not 3: when the click doesn't reach a group the party just stands there (10-25
         # timing pass: ENEMY -> WALK took a median 4.0 s over 764 groups; screenshots show the
         # party idle until WALK); a battle that does start shows its screen within ~1 s
@@ -838,16 +847,24 @@ def ultimate_completion(bot, img, log=None):
         time.sleep(0.25)
         cards = vision.find_all(bot.shot(), "ultimate_open", 0.8, region=(430, 480, 830, 540))
     if len(cards) == 3:
-        x, y, _ = min(cards)
-        t = time.time()
-        bot.g.click(x, y)
-        if log is not None:
+        opened_card = False
+        for idx, card in enumerate(sorted(cards)[:2]):
+            if idx and statehook.latest("SC_LOBBY_Hurdle_ReceiveChestRet", since=t):
+                opened_card = True
+                break
+            x, y, _ = card
+            t = time.time()
+            bot.g.click(x, y)
+            if statehook.wait_for("SC_LOBBY_Hurdle_ReceiveChestRet", t, timeout=2.5):
+                opened_card = True
+                time.sleep(0.6)                      # the card's flip
+                break
+            time.sleep(1.0)
+            if len(vision.find_all(bot.shot(), "ultimate_open", 0.8, region=(430, 480, 830, 540))) < 3:
+                opened_card = True
+                break
+        if opened_card and log is not None:
             log.append("ultimate completion card opened")
-        # the server answers the opened card; without the tap, the old fixed wait
-        if statehook.wait_for("SC_LOBBY_Hurdle_ReceiveChestRet", t, timeout=2.5):
-            time.sleep(0.6)                      # the card's flip
-        else:
-            time.sleep(2.5)
     bot.g.click(640, 610)                        # "Click anywhere to Return to the City"
     end = time.time() + 3
     while time.time() < end and not vision.find(bot.shot(), "town_bar", 0.8, region=(0, 560, 1259, 650)):
@@ -959,9 +976,14 @@ def _run(bot, stages=1, budget_min=6):
         if state(bot.shot()) != "stage" and not enter_stage(bot, log):
             break
         result = "won"
-        while result == "won":
+        step_cap = 0
+        while result == "won" and step_cap < 15:
+            step_cap += 1
             result = fight_once(bot, log)
             fights += result in ("won", "cleared", "post-stage")
+        if step_cap >= 15 and result == "won":
+            log.append("safety cap: 15 consecutive fights in one stage")
+            break
         if result == "stop":
             break
         quest = _entry.get("quest")
@@ -989,6 +1011,9 @@ def _run(bot, stages=1, budget_min=6):
             if now:
                 log.append(f"'{quest['name']}' {min(now['progress'], now['need'])}/{now['need']}")
         cleared += 1
+        st_id = _entry.get("stage") or (quest or {}).get("stage")
+        if st_id:
+            _SESSION_CLEARED.add(int(st_id))
         log.append(f"stage {cleared} cleared")
     out = f"{cleared} stages cleared, {fights} fights; " + "; ".join(log[-12:])
     if log and log[-1].startswith("no vitality left"):

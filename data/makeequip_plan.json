@@ -64,6 +64,22 @@
   ],
   "min_spars_per_piece": 0
  },
+ "demonic_6pc": {
+  "label": "Demonic 6pc",
+  "min_level": 120,
+  "weapon_of": {
+   "1": 14200241,
+   "2": 14200242,
+   "3": 14200243
+  },
+  "armor": [
+   14200244
+  ],
+  "sets": [
+   "$main"
+  ],
+  "min_spars_per_piece": 0
+ },
  "demonic": {
   "label": "Demonic",
   "min_level": 120,

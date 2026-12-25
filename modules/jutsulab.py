@@ -50,9 +50,21 @@ BACK = (375, 188)                           # "View Forbidden Jutsu Lab"
 BARS_X = (392, 552, 712, 872)               # Assaulter (Blood), Vanguard (Soul), Support (Spirit), All
 BASIC_DY = (70, 205)                        # Basic Research icon, from the hovered bar's x
 SILVER_PER_DAY, SILVER_PRICE = 5, 100_000
-BLOOD_JADE, SAGE_JADE = 14107073, 14107119
+BLOOD_JADE, SOUL_JADE, SPIRIT_JADE, SAGE_JADE = 14107073, 14107072, 14107074, 14107119
+SLOT_JADES = (BLOOD_JADE, SOUL_JADE, SPIRIT_JADE)
 ADV_DY, BATCH_DY = 340, 420                 # Adv. Research / Batch Research x20 icons (x as Basic)
 JADE_PRESSES = 80
+
+
+def _slot_jades_ready(cur=None):
+    import state
+    if cur is None:
+        cur = (state.latest("SC_BloodSoulPurgatory_Customs_Ret") or {}).get("cur_custom") or 0
+    total = lv100.count(SAGE_JADE)
+    for i, jid in enumerate(SLOT_JADES):
+        if cur >= LINES[i][2] or (i == 0 and cur == 0):
+            total += lv100.count(jid)
+    return total
 
 
 def _state():
@@ -74,7 +86,7 @@ def ready(bot):
         return time.time() >= st.get("next", 0)
     if st.get("walled") and progression.ladder_wall(NAME)[1][0] and time.time() >= st.get("next", 0):
         return True
-    return st.get("jade_off") != st.get("day") and lv100.count(BLOOD_JADE) + lv100.count(SAGE_JADE) >= 1 and time.time() >= st.get("jade_next", 0)
+    return st.get("jade_off") != st.get("day") and _slot_jades_ready() >= 1 and time.time() >= st.get("jade_next", 0)
 
 
 def _open(bot):
@@ -375,24 +387,26 @@ def _research_direct(customs, info, log):
     if done:
         log.append(f"{done} Basic Research ({done * SILVER_PRICE:,} silver, direct)")
     if cur >= LINES[0][2] and _state().get("jade_off") != _state().get("day"):
-        slot_jades = (BLOOD_JADE, 14107072, 14107074)
-        jade_names = {BLOOD_JADE: "Blood", 14107072: "Soul", 14107074: "Spirit"}
+        slot_jades = SLOT_JADES
+        jade_names = {BLOOD_JADE: "Blood", SOUL_JADE: "Soul", SPIRIT_JADE: "Spirit"}
         jade_used = {j: 0 for j in slot_jades}
         sage_used = 0
         probed = False
         for _ in range(JADE_PRESSES):
-            blood, sage = lv100.count(BLOOD_JADE), lv100.count(SAGE_JADE)
-            if blood + sage < 1:
-                break
-            use_sage = blood < 1
-            slot = 0
-            if use_sage and souls:
+            sage = lv100.count(SAGE_JADE)
+            own_open = [(i, slot_jades[i], lv100.count(slot_jades[i])) for i in range(3)
+                        if cur >= LINES[i][2] and lv100.count(slot_jades[i]) >= 1]
+            if own_open:
+                slot, sj_id, have_sj = own_open[0]
+                batch = 20 if (probed and have_sj >= 20) else 1
+            elif sage >= 1:
                 open_bars = [(s["soul"] % 1000000, i) for i, s in enumerate(souls[:3]) if cur >= LINES[i][2]]
-                if open_bars:
-                    _, slot = min(open_bars)
-            sj_id = slot_jades[slot]
-            have_sj = lv100.count(sj_id)
-            batch = 20 if (probed and have_sj + sage >= 20) else 1
+                slot = min(open_bars)[1] if open_bars else 0
+                sj_id = slot_jades[slot]
+                have_sj = lv100.count(sj_id)
+                batch = 20 if (probed and sage >= 20) else 1
+            else:
+                break
             if batch < 1:
                 break
             want_sj = max(0, have_sj - batch)

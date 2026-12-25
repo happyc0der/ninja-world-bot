@@ -134,7 +134,7 @@ def run(bot):
             break
         t = time.time()
         direct.call("__nwMount", None, h["hero"], new["uid"][0], new["uid"][1])
-        r = statehook.wait_for("SC_Heros_Mount", t, timeout=5)
+        r = statehook.wait_for("SC_Heros_Mount", t, timeout=8)
         if not r or r.get("error") or r.get("hero") != h["hero"] or tuple(r.get("uid", ())) != new["uid"]:
             err = (r or {}).get("error")
             log.append(f"{h['name']}: {new['name']} not confirmed ({statehook.error_text(err) if err else r}): stopped")

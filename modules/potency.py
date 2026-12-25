@@ -38,7 +38,7 @@ PREV_PAGE, NEXT_PAGE = (408, 504), (575, 504)
 PAGE_BOX = (470, 495, 520, 515)           # "1/6"
 CLEAR, USE = (701, 543), (796, 543)
 QTY_CONFIRM_BOX = (500, 365, 620, 397)    # the quantity dialog's "confirm"
-MAX_USES = 6
+MAX_USES = 15
 
 
 def _selected(img, row, potency):
@@ -94,7 +94,12 @@ def ready(bot):
     if plan is None:
         return False                      # no server data: never guess what's a pill
     targets, pills = plan
-    return bool(targets and any(c["exp"] * c["quantity"] <= targets[0][1] for c in pills))
+    if not targets or not pills:
+        return False
+    hero, room = targets[0]
+    rush_main = _bag_count(14107121) >= 30
+    valid_pills = [c for c in pills if c.get("template") in range(14107017, 14107023) and (c.get("exp") or 0) > 0]
+    return any(c["exp"] <= room for c in valid_pills) or (rush_main and hero.get("row") == 0 and room > 0 and bool(valid_pills))
 
 
 def _page(bot, want):
@@ -118,10 +123,17 @@ def _run_direct():
         if not plan or not plan[0]:
             break
         hero, room = plan[0][0]
-        cells = [c for c in plan[1] if c.get("template") in range(14107017, 14107023)
-                 and c["exp"] * c["quantity"] <= room]
+        rush_main = _bag_count(14107121) >= 30
+        valid_pills = [c for c in plan[1] if c.get("template") in range(14107017, 14107023)
+                       and (c.get("quantity") or 0) > 0 and (c.get("exp") or 0) > 0]
+        cells = sorted((c for c in valid_pills if c["exp"] <= room), key=lambda c: -c["exp"])
+        finish_cap = False
         if not cells:
-            break
+            if rush_main and hero.get("row") == 0 and room > 0 and valid_pills:
+                cells = [min(valid_pills, key=lambda c: c["exp"])]
+                finish_cap = True
+            else:
+                break
         c = cells[0]
         bag = statehook.bag() or {}
         item = next((it for it in bag.values() if not it.get("temporary")
@@ -131,8 +143,11 @@ def _run_direct():
                          and it.get("template") == c["template"] and (it.get("quantity") or 0) > 0), None)
         if not item:
             break
-        qty = min(int(item["quantity"]), int(c["quantity"]), 999)
-        if c["exp"] * qty > room or qty < 1:
+        if finish_cap:
+            qty = 1
+        else:
+            qty = min(int(item["quantity"]), int(c["quantity"]), room // int(c["exp"]), 999)
+        if qty < 1 or (not finish_cap and c["exp"] * qty > room):
             break
         before = lv100.money()
         t = time.time()

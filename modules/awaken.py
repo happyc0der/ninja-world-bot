@@ -35,6 +35,15 @@ NAMES = {1: "Seal Gedo Statue", 2: "10-Tailed Gedo Statue", 3: "The Divine Tree"
 SILVER_ROUNDS = 10                          # rounds 1-10 are silver (200k ... 1.1M = 6.5M a day; 11+ gold:
                                             # never); 10-26: doubles the pieces (docs/awaken-skills.md)
 SKILLS = os.path.join(lv100.HERE, "data", "awaken_skills.json")
+_SKILLS_CACHE = None
+
+
+def _skills_db():
+    global _SKILLS_CACHE
+    if _SKILLS_CACHE is None:
+        with open(SKILLS, encoding="utf-8") as _f:
+            _SKILLS_CACHE = json.load(_f)["skills"]
+    return _SKILLS_CACHE
 
 
 def _box(t):
@@ -165,18 +174,18 @@ def _has_better_equip():
     team = statehook.team() or []
     if not slots or not bag or not team:
         return False
-    with open(SKILLS, encoding="utf-8") as _f:
-        skills = json.load(_f)["skills"]
+    skills = _skills_db()
     have = {i: c for i, c in (bag.get("pieces") or []) if str(i) in skills and c > 0}
     if not have:
         return False
+    guards = _guard_ids()
     for h in team:
         hero = h["hero"]
         for typ, idx in ((3, 0), (4, 1)):
             cur = slots.get(hero, (0, 0))[idx]
             cands = [i for i in have if skills[str(i)]["type"] == typ]
-            best = max(cands, key=lambda i: _rank(hero, i, skills), default=None)
-            if best is not None and (not cur or _rank(hero, best, skills) > _rank(hero, cur, skills)):
+            best = max(cands, key=lambda i: _rank(hero, i, skills, guards), default=None)
+            if best is not None and (not cur or _rank(hero, best, skills, guards) > _rank(hero, cur, skills, guards)):
                 return True
     return False
 
@@ -349,14 +358,18 @@ PREFER = {
 }
 
 
-def _rank(hero, skill, skills):
-    """(tier quality, level, family preference) of `skill` on `hero`: higher is better."""
+def _rank(hero, skill, skills, guards=None):
+    """(in_prefer, tier quality, level, family preference) of `skill` on `hero`: higher is better.
+    Prioritizing in_prefer prevents 0-BP proc skills (e.g. Fury Reduction) from displacing stat skills."""
     s = skills.get(str(skill))
     if not s:
-        return (0, 0, 0)
+        return (0, 0, 0, 0)
     lv, _tier, family = s["name"].split(" ", 2)
-    order = PREFER[s["type"], hero in _guard_ids()]
-    return (s["quality"], int(lv[3:]), -(order.index(family) if family in order else len(order)))
+    if guards is None:
+        guards = _guard_ids()
+    order = PREFER[s["type"], hero in guards]
+    in_pref = 1 if family in order else 0
+    return (in_pref, s["quality"], int(lv[3:]), -(order.index(family) if in_pref else len(order)))
 
 
 def _slots():
@@ -403,19 +416,20 @@ def _equip(log, done, ensure_ui=None):
     import direct
     if not direct.available("__nwAwakenEquip"):
         return
-    skills = json.load(open(SKILLS, encoding="utf-8"))["skills"]
+    skills = _skills_db()
     names = statehook.items()
     slots, have = _slots(), _skill_bag(skills)
     if slots is None or have is None:
         log.append("no awakening slot/bag data: nothing equipped")
         return
+    guards = _guard_ids()
     for h in statehook.team() or []:
         hero = h["hero"]
         for typ, idx in ((3, 0), (4, 1)):
             cur = slots.get(hero, (0, 0))[idx]
             cands = [i for i in have if skills[str(i)]["type"] == typ]
-            best = max(cands, key=lambda i: _rank(hero, i, skills), default=None)
-            if best is None or (cur and _rank(hero, best, skills) <= _rank(hero, cur, skills)):
+            best = max(cands, key=lambda i: _rank(hero, i, skills, guards), default=None)
+            if best is None or (cur and _rank(hero, best, skills, guards) <= _rank(hero, cur, skills, guards)):
                 continue
             who = h.get("name") or names.get(hero, {}).get("name") or hero
             if cur:

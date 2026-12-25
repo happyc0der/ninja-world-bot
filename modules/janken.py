@@ -171,8 +171,10 @@ def _soul_button(bot, soul):
 
 def _souls_today():
     """The janken colours to play today: Purple and Blue while a ninja goal still lacks them (the most
-    complete goal's colour first), then Golden."""
-    import ninjagoals
+    complete goal's colour first), or while a free hero slot can recruit an F2P Ninja Bond ninja
+    (e.g. Rock Lee 200 Purple Souls -> Team 3 +672 Support Speed) after Six Paths Pain's 2,160 Gold
+    Souls are covered, then Golden."""
+    import ninjagoals, statehook
     order = []
     first = ninjagoals.soul_need()
     if first:
@@ -181,6 +183,22 @@ def _souls_today():
         for k, (n, need) in parts.items():
             if k in ("purple_soul", "blue_soul") and n < need and k not in order:
                 order.append(k)
+    w = statehook.wallet() or {}
+    if ((w.get("gold_soul") or 0) >= 2160 and (w.get("silver") or 0) >= 100_000_000
+            and "purple_soul" not in order):
+        try:
+            import state
+            from modules import ninjabond
+            info = state.latest("SC_NinjaRelation_Get_Hero_Ret")
+            owned = ninjabond._ever_recruited(info)
+            roster = statehook.roster() or []
+            if len(roster) < ninjabond._max_heroes(w):
+                need_p = any(key == "purple_soul" and hid not in owned and (w.get("purple_soul") or 0) < cost
+                             for _wid, hid, _nm, key, cost, _note in ninjabond.RECRUIT_TARGETS)
+                if need_p:
+                    order.append("purple_soul")
+        except Exception:
+            pass
     # once Golden is the goal's own colour it is already first: listing it twice played its page a
     # second time and logged "gold soul janken button not found" every run (11-09)
     return order + [s for s in ["gold_soul"] if s not in order]

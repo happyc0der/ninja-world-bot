@@ -101,8 +101,8 @@ def target(tier=None):
     the plan whose set of this tier isn't complete and isn't blocked by anything but materials; None
     when there is none. Without a tier, checks demonic -> purple_flame -> hunting -> thunder in order."""
     if tier is None:                   # the tiers use different materials: one waiting doesn't block the other
-        ts = [t for t in (target("demonic"), target("demonic_4pc"), target("purple_flame"),
-                          target("hunting"), target("hunting_4pc"), target("thunder")) if t]
+        ts = [t for t in (target("demonic"), target("demonic_4pc"), target("demonic_6pc"), target("purple_flame"),
+                          target("hunting"), target("hunting_4pc"), target("hunting_armor_solo"), target("thunder")) if t]
         return next((t for t in ts if t[2] is None), ts[0] if ts else None)
     raw_plan, recipes = _plan(), _recipes()
     hunt = raw_plan.get("hunting") or {}
@@ -111,7 +111,7 @@ def target(tier=None):
         plan = dict(raw_plan, sets=raw_plan.get("sets_hunting", raw_plan["sets"]),
                     weapon_of=hunt.get("weapon_of", {}), armor=hunt.get("armor", []))
         min_lv, label, min_spars = hunt.get("min_level", 999), "Hunting Soul", 0
-    elif tier in ("demonic", "demonic_4pc", "purple_flame", "hunting_4pc"):
+    elif tier in ("demonic", "demonic_4pc", "demonic_6pc", "purple_flame", "hunting_4pc", "hunting_armor_solo"):
         cfg = raw_plan.get(tier) or {}
         if not cfg:
             return None
@@ -143,7 +143,7 @@ def target(tier=None):
             continue                                   # Hunting Soul comes for this ninja at Lv.100: no Thunder set first
         if tier == "purple_flame" and (hlv < min_lv or (name in demonic_sets_expanded and hlv >= demonic.get("min_level", 999))):
             continue                                   # wait for Lv110 or go straight to Demonic at Lv120+
-        if tier in ("demonic", "demonic_4pc", "hunting_4pc") and hlv < min_lv:
+        if tier in ("demonic", "demonic_4pc", "demonic_6pc", "hunting_4pc", "hunting_armor_solo") and hlv < min_lv:
             continue
         weapon = _worn(h["hero"], 0)
         wtpl = plan["weapon_of"].get(str(weapon["template"] % 10)) if weapon else None

@@ -86,18 +86,58 @@ def _score_piece(p, hid, slot_name, weights, carries):
     return (val + bonus) * w
 
 
+def _free_merge_value(template, extra_dupes):
+    """Effective main-stat value of a +0 piece after enhancing strictly with `extra_dupes` +0 copies."""
+    t = table().get(str(template))
+    if not t:
+        return 0
+    lv, left = 0, max(0, int(extra_dupes))
+    while str(lv + 1) in (t.get("levels") or {}):
+        need = t["levels"][str(lv + 1)][0]
+        if left < need:
+            break
+        left -= need
+        lv += 1
+    return value(template, lv) or t["base"]
+
+
 def plan():
     """[(hero dict, new piece, old piece or None, gain)] in the order to mount; None without the
     tap. Role-weighted assignment across formation ninjas (carries & main prioritized), breaking
     cycles cleanly using an unassigned low +0 bag dummy of the same slot."""
+    import collections
+    import direct
     import itertools
     team, gear, bag = statehook.team(), statehook.equipment(), statehook.bag()
     if not team or not gear or bag is None:
         return None
 
+    can_enhance_now = (direct.available("__nwSWpnEnhance")
+                       and not os.path.exists(os.path.join(HERE, "data", "swpn_enhance_stopped")))
+    dup_counts = collections.Counter(it["template"] for it in bag.values()
+                                     if it.get("category") == "treasure" and not it.get("temporary")
+                                     and not (it.get("level") or 0))
+
     def piece(it, owner=None):
-        return dict(uid=tuple(it["uid"]), template=it["template"], level=it.get("level") or 0, owner=owner,
-                    name=it.get("name") or str(it["template"]), value=value(it["template"], it.get("level") or 0))
+        lv = it.get("level") or 0
+        tpl = it["template"]
+        raw_val = value(tpl, lv)
+        eff_val = raw_val
+        if (can_enhance_now and owner is None and lv == 0 and raw_val
+                and _piece_tier(tpl) >= FALLBACK_MIN_TIER and slot(tpl) in PRIMARY_TALISMAN_SLOTS):
+            eff_val = max(raw_val, _free_merge_value(tpl, dup_counts[tpl] - 1))
+        return dict(uid=tuple(it["uid"]), template=tpl, level=lv, owner=owner,
+                    name=it.get("name") or str(tpl), value=raw_val, eff_value=eff_val)
+
+    def _eff_ok(p, cur):
+        return (can_enhance_now and p["owner"] is None and p["eff_value"] > p["value"] and cur is not None
+                and _piece_tier(cur["template"]) < _piece_tier(p["template"])
+                and str((cur["level"] or 0) + 1) not in ((table().get(str(cur["template"])) or {}).get("levels") or {}))
+
+    def score_for(p, hid, sl, cur):
+        if _eff_ok(p, cur):
+            return _score_piece(dict(p, value=p["eff_value"]), hid, sl, weights, carries)
+        return _score_piece(p, hid, sl, weights, carries)
 
     heroes = {h["hero"]: h for h in team}
     weights, carries = _hero_weights(heroes)
@@ -118,7 +158,7 @@ def plan():
             h = heroes[hid]
             cur = worn.get((hid, s))
             ok = sorted((p for p in items if quality(p["template"]) <= _hero_quality(h)),
-                        key=lambda p: (-_score_piece(p, hid, s, weights, carries), -p["value"]))
+                        key=lambda p: (-score_for(p, hid, s, cur), -p["eff_value"], -p["value"]))
             base = [cur] if cur else [None]
             extra = [p for p in ok[:6] if not cur or p["uid"] != cur["uid"]]
             cands[hid] = base + extra
@@ -132,9 +172,14 @@ def plan():
                 continue
             if any(p is None and worn.get((hid, s)) is not None for hid, p in zip(hids, combo)):
                 continue                                 # never strip an occupied slot
+            # Prevent two heroes from double-counting the same +0 bag copy pool
+            eff_tpls = [p["template"] for hid, p in zip(hids, combo) if p and _eff_ok(p, worn.get((hid, s)))]
+            if len(eff_tpls) != len(set(eff_tpls)):
+                continue
             kept = sum(1 for hid, p in zip(hids, combo) if p and worn.get((hid, s)) and p["uid"] == worn[(hid, s)]["uid"])
-            score = round(sum(_score_piece(p, hid, s, weights, carries) for hid, p in zip(hids, combo) if p), 2)
-            raw = sum(p["value"] for p in combo if p)
+            score = round(sum(score_for(p, hid, s, worn.get((hid, s))) for hid, p in zip(hids, combo) if p), 2)
+            raw = sum(p["eff_value"] if _eff_ok(p, worn.get((hid, s))) else p["value"]
+                      for hid, p in zip(hids, combo) if p)
             key = (score, raw, kept)
             if key > best_key:
                 best, best_key = combo, key

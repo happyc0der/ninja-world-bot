@@ -138,9 +138,10 @@ def ready(bot):
         return False
     if _enchant_stones() >= 1 and direct.available("__nwTalentUpgrade"):
         return True
-    info = statehook.latest("SC_NinjaTalent_Info_Ret")
+    import state
+    info = state.latest("SC_NinjaTalent_Info_Ret")
     if not info:
-        return False
+        return bool(direct.available("__nwTalentInfo"))
     slots = list(info.get("slots") or [])
     unlocked = _unlocked(slots)
     if not unlocked:

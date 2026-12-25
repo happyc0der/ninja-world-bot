@@ -20,7 +20,7 @@ import statehook
 
 NAME = "useitems"
 EVERY = 15 * 60
-USE_TEMPLATES = set(range(14100006, 14100016)) | {14100024, 14101021, 14111283, 14101115,
+USE_TEMPLATES = set(range(14100006, 14100016)) | {14100023, 14100024, 14101021, 14111283, 14101115,
                                                      14111342, 14111343, 14111344, 14111345, 14111346}
 # Item minor 90 (CATEGORYSECOND_ExperienceReel): any ninja but the main character
 NINJA_EXP = {14100001: 1_000, 14100002: 4_000, 14100003: 20_000, 14100004: 100_000, 14100005: 500_000,
@@ -118,7 +118,7 @@ def _call(bot, state, name, args):
     r = statehook.wait_for("SC_Backpack_UseAppliance", t, timeout=6)
     time.sleep(0.4)
     g1, c1, s1 = _wallet()
-    if g1 != g0 or (c0 is not None and c1 is not None and c1 < c0):
+    if (g0 is not None and g1 is not None and g1 < g0) or (c0 is not None and c1 is not None and c1 < c0):
         import notify
         msg = f"gold/coupons changed during {name} ({g0}/{c0} -> {g1}/{c1})"
         open(STOP, "w").write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg)

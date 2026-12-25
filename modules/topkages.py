@@ -262,12 +262,19 @@ def _challenge(bot, log, opened_at):
         opened_at = t
 
 
+def _claimable_practices(d):
+    if not d or not d.get("flags"):
+        return []
+    prog = d.get("progress") or 0
+    return [k for k, f in enumerate(d["flags"]) if k < 10 and f == 0 and prog > 82000000 + (k + 1) * 3]
+
+
 def ready(bot):
     import state
     d = state.latest("SC_Enter_SevenKing", today=True)
     if not d or "flags" not in d:
         return True
-    if d["flags"] and d["flags"][0] == 0:
+    if _claimable_practices(d):
         return True
     stage = d.get("progress")
     info = progression.table("kages").get(str(stage), {}) if stage else {}
@@ -286,25 +293,38 @@ def run(bot):
         rc_i = direct.call("__nwSevenKingInfo")
         d = statehook.wait_for("SC_Enter_SevenKing", t, timeout=5) if rc_i is not None else None
         if d and "flags" in d and d["flags"]:
-            s0 = d["souls"][1] if len(d.get("souls") or []) > 1 else 0
-            if d["flags"][0] == 0:
-                before = lv100.money()
-                tp = time.time()
-                rc = direct.call("__nwSevenKingRespect", 0)
-                r = statehook.wait_for("SC_SevenKing_RespectRet", tp, timeout=6) if rc == 0 else None
-                prob = lv100.guard(NAME, before, "topkages practice (direct)")
-                if prob:
-                    return f"STOP: {prob}"
-                if r and not r.get("error"):
-                    log.append(f"practice (direct): Kazekage's Soul {s0} -> {s0 + r.get('gained', 0)}")
-                    ti2 = time.time()
-                    if direct.call("__nwSevenKingInfo") is not None:
-                        d = statehook.wait_for("SC_Enter_SevenKing", ti2, timeout=4) or d
-                elif rc == 3:
-                    log.append(f"no free practice (done today; Kazekage's Soul {s0})")
+            knames = ("Kazekage", "Mizukage", "Tsuchikage", "Raikage", "Hokage",
+                      "4th Hokage", "1st Hokage", "2nd Tsuchikage", "6th Hokage", "7th Hokage")
+            todo_k = _claimable_practices(d)
+            if todo_k:
+                claimed = []
+                for k in todo_k:
+                    souls = d.get("souls") or []
+                    s0 = souls[k + 1] if len(souls) > k + 1 else 0
+                    before = lv100.money()
+                    tp = time.time()
+                    rc = direct.call("__nwSevenKingRespect", k)
+                    r = statehook.wait_for("SC_SevenKing_RespectRet", tp, timeout=6) if rc == 0 else None
+                    prob = lv100.guard(NAME, before, f"topkages practice k={k} (direct)")
+                    if prob:
+                        return f"STOP: {prob}"
+                    kn = knames[k] if k < len(knames) else f"Kage{k}"
+                    if r and not r.get("error"):
+                        claimed.append(f"{kn} {s0}->{s0 + r.get('gained', 0)}")
+                        ti2 = time.time()
+                        if direct.call("__nwSevenKingInfo") is not None:
+                            d = statehook.wait_for("SC_Enter_SevenKing", ti2, timeout=4) or d
+                    elif rc == 3:
+                        continue
+                    else:
+                        log.append(f"practice {kn} direct failed (rc={rc}, r={r})")
+                if claimed:
+                    log.append("practice (direct): " + ", ".join(claimed))
                 else:
-                    log.append(f"practice direct failed (rc={rc}, r={r})")
+                    log.append("no free practice (done today)")
             else:
+                souls = d.get("souls") or []
+                s0 = souls[1] if len(souls) > 1 else 0
                 log.append(f"no free practice (done today; Kazekage's Soul {s0})")
             stage = d.get("progress")
             info = progression.table("kages").get(str(stage), {}) if stage else {}

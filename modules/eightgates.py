@@ -131,7 +131,7 @@ def _guide_cap():
         return 0, 0
     m = state.latest("S2C_Eight_Inner_Gates_Mission") or {}
     node = m.get("last_opened") or 0
-    if 0 < node < 10000025 and silver >= 450_000_000:
+    if 0 < node < 10000025 and silver >= 100_000_000:
         return 500_000, 10
     if silver < 550_000_000:
         return 0, 0
@@ -250,13 +250,24 @@ def ready(bot):
     m = state.latest("S2C_Eight_Inner_Gates_Mission")
     if not m or "guides_used" not in m:
         return True
+    if m["_t"] < statehook.day_start():
+        return True                               # 1 free zero-UI __nwEightGatesInfo refresh each day
+    try:
+        import contextlib, sqlite3
+        db_uri = "file:" + os.path.join(lv100.HERE, "data", "state.db").replace("\\", "/") + "?mode=ro"
+        with contextlib.closing(sqlite3.connect(db_uri, uri=True, timeout=2)) as con:
+            row = con.execute("SELECT 1 FROM ledger WHERE key='item:14111273' AND delta < 0 AND t > ? LIMIT 1", (m["_t"],)).fetchone()
+        if row:
+            return True                           # Vigor item used from bag since last mission read
+    except Exception:
+        pass
     used = m["guides_used"] if m["_t"] >= statehook.day_start() else 0
     award = state.latest("S2C_Eight_Inner_Gates_Blast_Award", since=m["_t"])
     vigor = award["vigor"] if award and "vigor" in award else m["vigor"]
     max_cost, max_guides = _guide_cap()
     silver = (statehook.wallet() or {}).get("silver") or 0
     last_opened = int(m.get("last_opened") or 0)
-    floor = 450_000_000 if (0 < last_opened < 10000025) else 550_000_000
+    floor = 100_000_000 if (0 < last_opened < 10000025) else 550_000_000
     can_guide = (used < max_guides and used < len(GENTLE_COST)
                  and GENTLE_COST[used] <= max_cost and silver - GENTLE_COST[used] >= floor)
     next_node = max(last_opened + 1, 10000001)
@@ -291,7 +302,7 @@ def _run_direct(bot):
             break
         silver = (statehook.wallet() or {}).get("silver") or 0
         cost = GENTLE_COST[used]
-        floor = 450_000_000 if (0 < last_opened < 10000025) else 550_000_000
+        floor = 100_000_000 if (0 < last_opened < 10000025) else 550_000_000
         if silver - cost < floor:
             log.append(f"silver floor ({silver:,} - {cost:,} < {floor:,})")
             break

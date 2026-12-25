@@ -253,7 +253,7 @@ ALLOWED = {
     "__nwMailReceive": (_u32, _u32),
     "__nwMailRead": (_u32, _u32),
     "__nwOpenShop": (lambda x: x is None, lambda x: x is None),   # the exchange shop; no purchase
-    "__nwShopBuy": (lambda i: i in (14500041, 14300434, 14300442, 14300450, 14300451),),   # Crimson Accessories Pack (18 shards); Super Potency Pill x10 (70 Sept/Nov/Dec Collections); 2 Nov -> 1 Dec: no currency in any
+    "__nwShopBuy": (lambda i: i in (14500041, 14300434, 14300442, 14300443, 14300450, 14300451),),   # Crimson Accessories Pack (18 shards); Super Potency Pill x10 (70 Sept/Nov/Dec Collections); 2 Sept -> 1 Nov; 2 Nov -> 1 Dec: no currency in any
     "__nwOrangeFree": (),       # Weapon Guide: the free box's Get, only while the event's free draws > 0
     "__nwOrangeFreeTimes": (),  # Weapon Guide: free draws left (-1 = no event data yet); read-only
     # Five Kages: 1 attack (free path only), 2 kill box, 3 Kage Shop item; index 0-49. Read-only info.
