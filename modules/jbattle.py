@@ -273,11 +273,141 @@ def _mall(points, log):
         log.append(f"Mall: {got} {'Colorful Spar' if item == SPAR else 'Jade of Sage'} for {qty * PRICE[item]} Points")
 
 
+def _run_direct(bot, st, log):
+    """Zero-UI Jinchuriki Battle using __nwSummonField / __nwSummonOccupy / __nwSummonFinish."""
+    import direct
+    import state as _st_mod
+    t0 = time.time()
+    rc = direct.call("__nwSummonField", 1)
+    d = statehook.wait_for("SC_SummonBattle_Field_Ret", t0, timeout=6) if rc == 0 else None
+    if not d or d.get("error"):
+        return False
+    points0 = d.get("points")
+    if d.get("my_page"):
+        mp = d["my_page"]
+        t1 = time.time()
+        d2 = (statehook.wait_for("SC_SummonBattle_Field_Ret", t1, timeout=6)
+              if direct.call("__nwSummonField", mp) == 0 else None)
+        me = config.char_name()
+        mine = next((b for b in (d2 or {}).get("beasts", []) if me and b["name"] == me), None)
+        if not mine:
+            log.append(f"my_page {mp} but our beast isn't on it (direct)")
+            st["next"] = time.time() + 3600
+        elif mine["end"] > time.time():
+            st["held"] = dict(page=mp, slot=mine["slot"], end=mine["end"])
+            st["next"] = mine["end"] + 90
+            log.append(f"holding page {mp} slot {mine['slot']} until {time.strftime('%m-%d %H:%M', time.localtime(mine['end']))}"
+                       f"; Points {d2.get('points')} (direct)")
+        else:
+            before = lv100.money()
+            tf = time.time()
+            rc_f = direct.call("__nwSummonFinish")
+            rf = statehook.wait_for("SC_SummonBattle_Finish_Ret", tf, timeout=6) if rc_f == 0 else None
+            if lv100.guard(NAME, before, "a direct release"):
+                log.append("STOP: money moved on a direct release")
+                _save(st)
+                return True
+            if rf:
+                log.append(f"released page {mp} slot {mine['slot']} (direct): {rf}")
+                st.pop("held", None)
+                t_r = time.time()
+                if direct.call("__nwSummonField", 1) == 0:
+                    d = statehook.wait_for("SC_SummonBattle_Field_Ret", t_r, timeout=6) or d
+                if not d.get("my_page"):
+                    _occupy_direct(bot, st, d, log)
+            else:
+                log.append("release (direct): no reply")
+                st["next"] = time.time() + 1800
+    else:
+        if st.get("held"):
+            log.append(f"our beast on page {st['held'].get('page')} is gone; Points {points0} (direct)")
+            st.pop("held", None)
+        _occupy_direct(bot, st, d, log)
+        st.setdefault("next", time.time() + 1800)
+        if st["next"] < time.time():
+            st["next"] = time.time() + 1800
+    last = statehook.latest("SC_SummonBattle_Field_Ret") or d
+    _mall(last.get("points"), log)
+    _save(st)
+    return True
+
+
+def _occupy_direct(bot, st, d, log):
+    import direct
+    import state
+    if getattr(state, "WORKER_DIRECT", False):
+        log.append("worker_direct: skipping occupy (combat race guard)")
+        return
+    if _hours() is None:
+        state.need(NAME, "vitality", "Vitality for a 24 h capture", statehook.vitality(), VITALITY[HOURS])
+        log.append(f"Vitality {statehook.vitality()}: saving up to {VITALITY[HOURS]} (direct)")
+        st["next"] = time.time() + 1800
+        return
+    page = first = d["beasts"][0]["page"] if d.get("beasts") else 1
+    for _ in range(PAGES_PER_RUN):
+        empties = [b for b in d.get("beasts", []) if b["empty"]]
+        if empties:
+            best = min(empties, key=lambda b: b["slot"])
+            hours = _hours()
+            if hours is None:
+                st["next"] = time.time() + 1800
+                return
+            opt = {8: 1, 16: 2, 24: 3}[hours]
+            field_id = best.get("field_id") or best.get("page") or page
+            before = lv100.money()
+            vit0 = (statehook.wallet() or {}).get("military_orders")
+            t = time.time()
+            rc = direct.call("__nwSummonOccupy", field_id, best["slot"], opt)
+            r = statehook.wait_for("SC_SummonBattle_Occupy_Ret", t, timeout=6) if rc == 0 else None
+            if lv100.guard(NAME, before, "a direct occupy"):
+                log.append("STOP: money moved on a direct occupy")
+                return
+            vit1 = (statehook.wallet() or {}).get("military_orders")
+            if not r or r.get("error"):
+                why = (r or {}).get("error_text") or str(r)
+                log.append(f"page {page} slot {best['slot']}: occupy refused ({why}, direct)")
+                if "order" in why.lower() or "vitality" in why.lower():
+                    st["next"] = time.time() + 1800
+                    return
+            elif r.get("fight") and not _ours(t, page, best["slot"]):
+                log.append(f"page {page} slot {best['slot']}: occupy started a fight (direct)")
+                if not getattr(state, "WORKER_DIRECT", False):
+                    lv100.fight(bot, "jbattle", lambda im: lv100.title(im, TITLE, "jinchuriki"))
+                st["next"] = time.time() + 3600
+                return
+            else:
+                state.clear_need(NAME, "vitality")
+                st["held"] = dict(page=page, slot=best["slot"], since=time.time(), hours=hours)
+                st["next"] = time.time() + hours * 3600 + 120
+                log.append(f"occupied page {page} slot {best['slot']} for {hours}h (direct); Vitality {vit0} -> {vit1}")
+                if vit0 is not None and vit1 is not None and vit0 - vit1 > VITALITY[hours]:
+                    with open(lv100.stop_path(NAME), "w", encoding="utf-8") as f:
+                        f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + f"Vitality {vit0} -> {vit1} for one occupy")
+                    log.append(f"STOP: Vitality fell more than {VITALITY[hours]}")
+                return
+        if page >= 200:
+            break
+        tp = time.time()
+        d = (statehook.wait_for("SC_SummonBattle_Field_Ret", tp, timeout=6)
+             if direct.call("__nwSummonField", page + 1) == 0 else None)
+        if not d or d.get("error"):
+            log.append(f"page {page + 1}: no page reply (direct)")
+            return
+        page = d["beasts"][0]["page"] if d.get("beasts") else page + 1
+    st["next"] = time.time() + 1800
+    log.append(f"no empty beast on pages {first}-{page} (direct)")
+
+
 def run(bot):
+    import direct
     if lv100.stopped(NAME):
         return "stopped (data/jbattle_stopped; delete it to resume)"
     st = _state()
     log = []
+    if (direct.available("__nwSummonField") and direct.available("__nwSummonOccupy")
+            and direct.available("__nwSummonFinish")):
+        if _run_direct(bot, st, log):
+            return "; ".join(log) or "nothing to do"
     d = _open(bot)
     if not d or d.get("error"):
         ui.to_town(bot)

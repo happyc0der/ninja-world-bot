@@ -717,19 +717,10 @@ def _drill_sockets(bot, log):
     candidates = _drill_candidates(heroes, pieces, have_bag.get(SOCKET_JADE, 0), silver, bool(loose))
     if not candidates:
         return
-    smithy_opened = False
     for need_st, _need_sv, p in candidates:
         have = (bag_templates() or {}).get(SOCKET_JADE, 0)
         if have < need_st:
             break
-        if not smithy_opened:
-            if not ui.open_icon(bot, "fortify", "title_fortify"):
-                log.append("drill: Fortify window didn't open")
-                ui.to_town(bot)
-                return
-            smithy_opened = True
-            time.sleep(1.5)
-            ui.to_town(bot)
         before_sock = p.get("sockets") or 0
         before = lv100.money()
         t0 = time.time()
@@ -780,12 +771,15 @@ def run(bot):
         # 479" 19 runs in a day, ~30 s each: equal jades swapped between her pieces every run)
         log.append("jades already where they belong" + ("" if not moves else " (a reshuffle would gain nothing)"))
         if jadeplan.combines(left):
-            if open_window(bot):
+            import direct as _direct_mod
+            need_win = not _direct_mod.available("__nwJadeCombine")
+            if not need_win or open_window(bot):
                 try:
                     combine_left(bot, log)
                 except Stop as e:
                     log.append(f"stopped: {e}")
-            ui.to_town(bot)
+            if need_win:
+                ui.to_town(bot)
         return "; ".join(log)
     # A jade taken out of a piece needs a bag slot of its own unless the bag already holds that
     # template (stacks merge). On 10-24 the bag was 207/211, the four removals filled it and the
@@ -804,12 +798,12 @@ def run(bot):
                            "uid": list(p["uid"]), "jades": [statehook.items()[g]["name"] for g in p["gems"]],
                            "templates": p["gems"]} for p in pieces]},
               open(LAYOUT, "w", encoding="utf-8"), indent=1)
-    if not open_window(bot):
+    fast = not DRY and _direct()                 # direct sends need no ninja/piece selected or UI open
+    if not fast and not open_window(bot):
         _trail(bot.shot(), "no-window")
         ui.to_town(bot)
         return "; ".join(log + ["the Jade window didn't open"])
     rows = {}
-    fast = not DRY and _direct()                 # direct sends need no ninja/piece selected
     by_key = {(p["hero"], p["uid"]): p for p in pieces}
     try:
         # 1. take out every jade that moves to another piece (it goes to the bag); this is
@@ -852,14 +846,16 @@ def run(bot):
             log.append(f"{heroes[h]['name']}: {sum(len(target[k]) for k in mine)} jades")
     except Stop as e:
         log.append(f"stopped: {e}")
-        log.append(restore(bot, rows))
-        ui.to_town(bot)
+        if not fast:
+            log.append(restore(bot, rows))
+            ui.to_town(bot)
         return "; ".join(log)
     try:
         combine_left(bot, log)
     except Stop as e:
         log.append(f"stopped: {e}")
-    ui.to_town(bot)
+    if not fast:
+        ui.to_town(bot)
     after = jadeplan.value(worn(state()[1]), heroes)
     return "; ".join(log + [f"jade value {before:.0f} -> {after:.0f}"])
 

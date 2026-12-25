@@ -60,10 +60,13 @@ def ready(bot):
         if any(it.get("kind") == "medal" for it in eq_items):
             return False
         return direct.available("__nwReincarnate") and direct.available("__nwUnloadAll")
-    if lv >= 1001 and not st.get("emblem_100100001") and direct.available("__nwEmblemUnlock"):
-        if time.time() < st.get("emblem_retry_after", 0):
-            return False
-        return True
+    if lv >= 1001 and direct.available("__nwEmblemInfo") and direct.available("__nwEmblemUnlock"):
+        need_emblem = (not st.get("emblem_100100001") and time.time() >= st.get("emblem_retry_after", 0))
+        need_halo = (not st.get("halo_300100001") and time.time() >= st.get("emblem_retry_after", 0))
+        need_upgrade = (lv100.count(14111404) > 0 and direct.available("__nwEmblemUpgrade")
+                        and time.time() >= st.get("emblem_upgrade_retry_after", 0))
+        if need_emblem or need_halo or need_upgrade:
+            return True
     return False
 
 
@@ -83,9 +86,14 @@ def _ensure_emblem(bot, fn, *args, used_ui=None):
     return rc
 
 
-def _unlock_akimichi(bot, st, log, used_ui=None):
+EMBLEM_UPG_MAT = 14111404
+HALO_STAGE1 = 300100001
+
+
+def _sync_emblems(bot, st, log, used_ui=None):
     import direct
     before = lv100.money()
+    t_info = time.time()
     rc = _ensure_emblem(bot, "__nwEmblemInfo", used_ui=used_ui)
     if rc != 0:
         if rc == 4:
@@ -93,28 +101,87 @@ def _unlock_akimichi(bot, st, log, used_ui=None):
             _save(st)
         log.append(f"emblem info not sent ({rc})")
         return
-    time.sleep(1.0)
-    t = time.time()
-    rc = _ensure_emblem(bot, "__nwEmblemUnlock", AKIMICHI, used_ui=used_ui)
-    if rc != 0:
-        log.append(f"emblem unlock not sent ({rc})")
-        return
-    r = statehook.wait_for("SC_Emblem_Unlock_Ret", t, timeout=6)
-    if lv100.guard(NAME, before, "emblem unlock"):
-        log.append("STOP: gold/coupons fell on emblem unlock")
-        return
-    if r and r.get("error") and r["error"] != 0:
-        log.append(f"emblem unlock: {r.get('error_text') or r['error']}")
-    t2 = time.time()
-    rc2 = _ensure_emblem(bot, "__nwEmblemSet", AKIMICHI, used_ui=used_ui)
-    r2 = statehook.wait_for("SC_Emblem_Set_Ret", t2, timeout=6) if rc2 == 0 else None
-    if lv100.guard(NAME, before, "emblem set"):
-        log.append("STOP: gold/coupons fell on emblem set")
-        return
-    if r2 and r2.get("emblem_id") == AKIMICHI:
-        st["emblem_100100001"] = True
+    info = statehook.wait_for("SC_Emblem_Info_Ret", t_info, timeout=6)
+    emblems = {e["id"]: e for e in (info or {}).get("emblems") or []}
+    akimichi = emblems.get(AKIMICHI)
+    # 1. Unlock & set Akimichi Clan Badge (+2% Dodge, free at 1RI1)
+    if not st.get("emblem_100100001"):
+        r = None
+        if not (akimichi and akimichi.get("unlock") == 2):
+            t = time.time()
+            rc_u = _ensure_emblem(bot, "__nwEmblemUnlock", AKIMICHI, used_ui=used_ui)
+            if rc_u != 0:
+                st["emblem_retry_after"] = time.time() + 3600
+                _save(st)
+                log.append(f"emblem unlock not sent ({rc_u})")
+                return
+            r = statehook.wait_for("SC_Emblem_Unlock_Ret", t, timeout=6)
+            if lv100.guard(NAME, before, "emblem unlock"):
+                log.append("STOP: gold/coupons fell on emblem unlock")
+                return
+            if r and r.get("error") and r["error"] != 0:
+                st["emblem_retry_after"] = time.time() + 3600
+                _save(st)
+                log.append(f"emblem unlock: {r.get('error_text') or r['error']}")
+        if not (info and info.get("emblem_id") == AKIMICHI):
+            t2 = time.time()
+            rc2 = _ensure_emblem(bot, "__nwEmblemSet", AKIMICHI, used_ui=used_ui)
+            r2 = statehook.wait_for("SC_Emblem_Set_Ret", t2, timeout=6) if rc2 == 0 else None
+            if lv100.guard(NAME, before, "emblem set"):
+                log.append("STOP: gold/coupons fell on emblem set")
+                return
+            if r2 and r2.get("emblem_id") == AKIMICHI:
+                st["emblem_100100001"] = True
+                st.pop("emblem_retry_after", None)
+                _save(st)
+            log.append(f"Akimichi Clan Badge (+2% Dodge): unlock={r}, set={r2}")
+        else:
+            st["emblem_100100001"] = True
+            st.pop("emblem_retry_after", None)
+            _save(st)
+            log.append("Akimichi Clan Badge (+2% Dodge): already active")
+    # 2. Equip Stage 1 Halo (+1% Avoid-Injury) if unlocked and not already set
+    halo = emblems.get(HALO_STAGE1)
+    if halo and halo.get("unlock") == 2 and (info or {}).get("ring_id") != HALO_STAGE1:
+        before_h = lv100.money()
+        t3 = time.time()
+        rc3 = direct.call("__nwEmblemSet", HALO_STAGE1)
+        r3 = statehook.wait_for("SC_Emblem_Set_Ret", t3, timeout=6) if rc3 == 0 else None
+        if lv100.guard(NAME, before_h, "halo set"):
+            log.append("STOP: gold/coupons fell on halo set")
+            return
+        if r3 and r3.get("emblem_id") == HALO_STAGE1:
+            st["halo_300100001"] = True
+            _save(st)
+        log.append(f"Stage 1 Halo (+1% Avoid-Injury): set={r3}")
+    elif halo and halo.get("unlock") == 2 and (info or {}).get("ring_id") == HALO_STAGE1:
+        st["halo_300100001"] = True
         _save(st)
-    log.append(f"Akimichi Clan Badge (+2% Dodge): unlock={r}, set={r2}")
+    elif halo and halo.get("unlock") != 2 and not st.get("halo_300100001"):
+        st["emblem_retry_after"] = time.time() + 6 * 3600
+        _save(st)
+    # 3. Spend Emblem upgrade materials (14111404) if held in bag
+    have_upg = lv100.count(EMBLEM_UPG_MAT)
+    if have_upg > 0 and direct.available("__nwEmblemUpgrade") and time.time() >= st.get("emblem_upgrade_retry_after", 0):
+        cnt = min(have_upg, 100)
+        before_u = lv100.money()
+        t4 = time.time()
+        rc4 = direct.call("__nwEmblemUpgrade", cnt)
+        r4 = statehook.wait_for("SC_Emblem_Upgrade_Ret", t4, timeout=6) if rc4 == 0 else None
+        if lv100.guard(NAME, before_u, "emblem upgrade"):
+            log.append("STOP: gold/coupons fell on emblem upgrade")
+            return
+        if r4 and not r4.get("error"):
+            st.pop("emblem_upgrade_retry_after", None)
+            _save(st)
+            log.append(f"emblem upgrade x{cnt}: ring_id={r4.get('ring_id')} exp={r4.get('ring_exp')}")
+        else:
+            st["emblem_upgrade_retry_after"] = time.time() + 3600
+            _save(st)
+            log.append(f"emblem upgrade x{cnt}: {rc4}, {r4}")
+
+
+_unlock_akimichi = _sync_emblems
 
 
 def _remount_pending(bot, st, log):
@@ -138,7 +205,7 @@ def _remount_pending(bot, st, log):
             continue
         t = time.time()
         rc = direct.call("__nwMount", None, new_hid, uid[0], uid[1])
-        if rc == 0:
+        if rc in (0, True):
             r = statehook.wait_for("SC_Heros_Mount", t, timeout=6)
             if r and not r.get("error"):
                 mounted += 1
@@ -165,19 +232,21 @@ def run(bot):
     log = []
     if st.get("pending_remount"):
         _remount_pending(bot, st, log)
-        if lv >= 1001 and not st.get("emblem_100100001") and time.time() >= st.get("emblem_retry_after", 0) and direct.available("__nwEmblemUnlock"):
+        if lv >= 1001 and (((not st.get("emblem_100100001") or not st.get("halo_300100001")) and time.time() >= st.get("emblem_retry_after", 0))
+                           or (lv100.count(EMBLEM_UPG_MAT) > 0 and time.time() >= st.get("emblem_upgrade_retry_after", 0))) and direct.available("__nwEmblemInfo"):
             used_ui = [False]
             try:
-                _unlock_akimichi(bot, st, log, used_ui=used_ui)
+                _sync_emblems(bot, st, log, used_ui=used_ui)
             finally:
                 if used_ui[0]:
                     ui.to_town(bot)
         return "; ".join(log)
     if lv >= 1001:
-        if not st.get("emblem_100100001") and time.time() >= st.get("emblem_retry_after", 0) and direct.available("__nwEmblemUnlock"):
+        if (((not st.get("emblem_100100001") or not st.get("halo_300100001")) and time.time() >= st.get("emblem_retry_after", 0))
+            or (lv100.count(EMBLEM_UPG_MAT) > 0 and time.time() >= st.get("emblem_upgrade_retry_after", 0))) and direct.available("__nwEmblemInfo"):
             used_ui = [False]
             try:
-                _unlock_akimichi(bot, st, log, used_ui=used_ui)
+                _sync_emblems(bot, st, log, used_ui=used_ui)
             finally:
                 if used_ui[0]:
                     ui.to_town(bot)

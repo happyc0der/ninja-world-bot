@@ -118,8 +118,8 @@ ALLOWED = {
     "__nwTalentRefresh": (_i32, lambda p: isinstance(p, int) and not isinstance(p, bool) and 1 <= p <= 6,
                           lambda op: isinstance(op, int) and not isinstance(op, bool) and op in (1, 2, 3)),
     "__nwTalentSet": (_i32, lambda p: isinstance(p, int) and not isinstance(p, bool) and 0 <= p <= 6),
-    # Wave I: Reincarnation (main starters 11100001..11100024 only; never Sophistication_Req)
-    "__nwReincarnate": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11100001 <= h <= 11100024,),
+    # Wave I+T.2: Reincarnation (1RI/2RI/3RI hero range 11100001..11499999; never Sophistication_Req)
+    "__nwReincarnate": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11100001 <= h <= 11499999,),
     # Wave K: Potency direct pill feed (allowlisted pill templates 14107017..14107022 only)
     "__nwPotencyAddExp": (
         lambda h: isinstance(h, int) and not isinstance(h, bool) and 11100000 <= h < 11700000,
@@ -134,10 +134,11 @@ ALLOWED = {
         lambda op: isinstance(op, int) and not isinstance(op, bool) and op in (1, 2),
         lambda sl: isinstance(sl, int) and not isinstance(sl, bool) and 1 <= sl <= 4,
     ),
-    # Wave I: Clan Badge / Emblem (allowlisted 100100001 Akimichi RI1 free)
+    # Wave I+T.2: Clan Badge / Emblem (100100001..100100003 & 300100001..300100010; zero-UI)
     "__nwEmblemInfo": (),
-    "__nwEmblemUnlock": (lambda eid: isinstance(eid, int) and not isinstance(eid, bool) and eid == 100100001,),
-    "__nwEmblemSet": (lambda eid: isinstance(eid, int) and not isinstance(eid, bool) and eid == 100100001,),
+    "__nwEmblemUnlock": (lambda eid: isinstance(eid, int) and not isinstance(eid, bool) and (100100001 <= eid <= 100100003 or 300100001 <= eid <= 300100010),),
+    "__nwEmblemSet": (lambda eid: isinstance(eid, int) and not isinstance(eid, bool) and (100100001 <= eid <= 100100003 or 300100001 <= eid <= 300100010),),
+    "__nwEmblemUpgrade": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 999,),
     # Seek Truth / Truth-Seeker Ball (idx 0 silver or 2 frag; NEVER 1 or 3)
     "__nwOpenSpecialJade": (lambda x: x is None, lambda x: x is None),
     "__nwJadeLoad": (),
@@ -227,6 +228,7 @@ ALLOWED = {
     "__nwBagOnlineInfo": (),
     "__nwBagOnlineExtend": (),
     "__nwSlaveInfo": (),
+    "__nwSlaveCatchList": (),
     "__nwSlaveExtract": (_u32, _u32),
     "__nwSlaveInteract": (_u32, _u32),
     "__nwRamenInfo": (),
@@ -241,9 +243,62 @@ ALLOWED = {
     "__nwOrgCampInfo": (),
     "__nwOrgDonateSilver": (lambda k: isinstance(k, int) and not isinstance(k, bool) and 1 <= k <= 50000,),
     "__nwDiscordCDK": (lambda c: isinstance(c, str) and 1 <= len(c) <= 24 and c.isascii() and c.isalnum(),),
-    # Wave M: Be Quick (event 36 free CurPrice==0 boxes) & Ninja Treasure (Lottery free cooldown draw)
+    # Wave M+T.2: Be Quick (event 36 free CurPrice==0 boxes), Happy Scratch (event 28), Ten-Tail
     "__nwActivityBInfo": (),
     "__nwActivityBClaim": (lambda i: isinstance(i, int) and not isinstance(i, bool) and 1 <= i <= 30,),
+    "__nwGuaGuaLeInfo": (),
+    "__nwGuaGuaLeFreePoint": (),
+    "__nwGuaGuaLeScratch0": (),
+    "__nwTenTailInfo": (),
+    "__nwTenTailClaim": (lambda i: isinstance(i, int) and not isinstance(i, bool) and 0 <= i <= 50,),
+    # Wave T.2: Jinchuriki Battle zero-UI map/occupy/finish
+    "__nwSummonField": (lambda p: isinstance(p, int) and not isinstance(p, bool) and 1 <= p <= 200,),
+    "__nwSummonOccupy": (
+        lambda f: isinstance(f, int) and not isinstance(f, bool) and 1 <= f <= 999,
+        lambda s: isinstance(s, int) and not isinstance(s, bool) and 1 <= s <= 9,
+        lambda o: isinstance(o, int) and not isinstance(o, bool) and o in (1, 2, 3),
+    ),
+    "__nwSummonFinish": (),
+    # Wave T.2: Blood Limit (act=33, strict F2P: NEVER CallHero_Req)
+    "__nwBloodLoad": (),
+    "__nwBloodRoll": (lambda i: isinstance(i, int) and not isinstance(i, bool) and 0 <= i <= 4,),
+    "__nwBloodPick": (_u32, _u32),
+    "__nwBloodSell": (_u32, _u32),
+    "__nwBloodEquip": (_u32, lambda s: isinstance(s, int) and not isinstance(s, bool) and 0 <= s <= 7, _u32, _u32),
+    # Wave T.2: Epic Equip (act=34, strict F2P: NEVER ResetCampaign_Req)
+    "__nwEpicInfo": (),
+    "__nwEpicChallenge": (lambda s: isinstance(s, int) and not isinstance(s, bool) and 100001 <= s <= 120015,),
+    "__nwEpicAutoFight": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 10001 <= c <= 10003,),
+    "__nwEpicExchange": (lambda x: isinstance(x, int) and not isinstance(x, bool) and 100001 <= x <= 100008,),
+    "__nwEpicMake": (lambda t: isinstance(t, int) and not isinstance(t, bool) and 14230001 <= t <= 14230008,),
+    # Wave T.2: Transmigration Accessory (act=37, strict F2P: NEVER ResetCampaign_Req)
+    "__nwRIAccInfo": (),
+    "__nwRIAccChallenge": (lambda s: isinstance(s, int) and not isinstance(s, bool) and 100001 <= s <= 100008,),
+    "__nwRIAccAutoFight": (lambda c: isinstance(c, int) and not isinstance(c, bool) and c == 10001,),
+    "__nwRIAccMake": (lambda t: isinstance(t, int) and not isinstance(t, bool) and 99000001 <= t <= 99000008,),
+    # Wave T.2: Undertown / Dungeons (act=40, strict F2P: NEVER Reset/Buy)
+    "__nwDungeonInfo": (),
+    "__nwDungeonFight": (),
+    "__nwDungeonClean": (),
+    "__nwDungeonDrop": (),
+    "__nwDungeonPracticeInfo": (),
+    "__nwDungeonPracticeAward": (lambda t: isinstance(t, int) and not isinstance(t, bool) and 1 <= t <= 2147483647,),
+    "__nwDungeonOccupy": (lambda p: isinstance(p, int) and not isinstance(p, bool) and 30100001 <= p <= 30100010,),
+    # Wave T.2: Alien Invasion / Plane (act=46, zero gold packets)
+    "__nwPlaneLoad": (),
+    "__nwPlaneFight": (lambda s: isinstance(s, int) and not isinstance(s, bool) and 1 <= s <= 99999999,),
+    "__nwPlaneAllClean": (),
+    "__nwPlaneExchange": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11000000 <= h < 12000000,),
+    # Wave T.2: Taboo (act=35, strict F2P: NEVER Add_Tms / Use_Succe)
+    "__nwTabooBagInfo": (),
+    "__nwTabooLearnInfo": (),
+    "__nwTabooTowerInfo": (),
+    "__nwTabooFight": (lambda s: isinstance(s, int) and not isinstance(s, bool) and 1 <= s <= 99999999,),
+    "__nwTabooAuto": (lambda s: isinstance(s, int) and not isinstance(s, bool) and 1 <= s <= 99999999,),
+    "__nwTabooAward": (lambda s: isinstance(s, int) and not isinstance(s, bool) and 1 <= s <= 99999999,),
+    "__nwTabooSynth": (lambda c: isinstance(c, int) and not isinstance(c, bool) and 1 <= c <= 99999999,),
+    "__nwTabooLearn": (lambda h: isinstance(h, int) and not isinstance(h, bool) and 11000000 <= h < 12000000,
+                       lambda s: isinstance(s, int) and not isinstance(s, bool) and s >= 1),
     "__nwLotteryInfo": (),
     "__nwLotteryFree": (lambda k: isinstance(k, int) and not isinstance(k, bool) and k in (1, 2),),
     # Micro-Client daily online gift (100% UI-null-safe; zero gold path)

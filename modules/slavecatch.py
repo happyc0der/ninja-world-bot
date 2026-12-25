@@ -192,11 +192,38 @@ def ready(bot):
 
 
 def run(bot):
+    import direct
+    import json
+    import state as _st_mod
+    from bot import server_day
     srv = _server()
+    if srv is None and direct.available("__nwSlaveInfo"):
+        t_i = time.time()
+        if direct.call("__nwSlaveInfo") == 0:
+            statehook.wait_for("SC_Mentorship_LoadBaseDataRet", t_i, timeout=5)
+            srv = _server()
     if srv and (srv[0] == 2 or srv[1] == 0 or srv[2] >= 3):
         _mark_looked()
         return ("can't catch (status: slave)" if srv[0] == 2 else
                 "no catches left today" if srv[1] == 0 else "all slots full")
+    if direct.available("__nwSlaveCatchList"):
+        t_cl = time.time()
+        if direct.call("__nwSlaveCatchList") == 0:
+            lst0 = statehook.wait_for("SC_Mentorship_CatchListRet", t_cl, timeout=5)
+            if lst0 and "players" in lst0:
+                try:
+                    _st0 = json.load(open(STATE, encoding="utf-8"))
+                except (OSError, ValueError):
+                    _st0 = {}
+                lost0 = set(_st0.get("lost", [])) if _st0.get("lost_day") == server_day() else set()
+                free0 = [p for p in lst0["players"] if p["list"] == 0 and p["identity"] == 0 and p["name"] not in lost0]
+                if not free0:
+                    _mark_empty()
+                    return f"no Free defeated opponent ({len(lst0['players'])} listed, direct)"
+                if getattr(_st_mod, "WORKER_DIRECT", False):
+                    return f"worker_direct: {len(free0)} Free opponent(s) waiting for town catch"
+    elif getattr(_st_mod, "WORKER_DIRECT", False):
+        return "worker_direct: __nwSlaveCatchList unavailable"
     if not _open(bot):
         ui.to_town(bot)
         return "Master/Slave not found"

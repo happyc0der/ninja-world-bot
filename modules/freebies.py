@@ -183,6 +183,61 @@ def _close(bot, xy, words, box=(150, 0, 1259, 330)):
 
 
 def happy_scratch(bot, log):
+    import direct
+    import lv100
+    if direct.available("__nwGuaGuaLeInfo"):
+        t = time.time()
+        if direct.call("__nwGuaGuaLeInfo") == 0:
+            info = statehook.wait_for("SC_GuaGuaLe_LoadInfoRet", t, timeout=5)
+            if info and not info.get("error"):
+                # 1. Free 50 daily points
+                if info.get("free_status") == 1 and direct.available("__nwGuaGuaLeFreePoint"):
+                    before = lv100.money()
+                    tf = time.time()
+                    rc = direct.call("__nwGuaGuaLeFreePoint")
+                    if rc == 0:
+                        statehook.wait_for("SC_AllActivity_Ret", tf, timeout=5)
+                    if lv100.guard("freebies", before, "happy scratch free points"):
+                        log.append("happy scratch: STOP gold/coupons fell on free points")
+                        return None
+                    if rc == 0:
+                        log.append(f"happy scratch: claimed free points (+{info.get('free_points', 50)}, direct)")
+                        t2 = time.time()
+                        if direct.call("__nwGuaGuaLeInfo") == 0:
+                            info = statehook.wait_for("SC_GuaGuaLe_LoadInfoRet", t2, timeout=5) or info
+                # 2. Spend earned points on Box 0 only (hard AS3 F2P guard: 0 < price <= 100, points >= price)
+                scratches = 0
+                if direct.available("__nwGuaGuaLeScratch0"):
+                    for _ in range(5):
+                        boxes = info.get("boxes") or []
+                        b0 = boxes[0] if boxes else None
+                        price = (b0 or {}).get("price") or 0
+                        pts = info.get("points") or 0
+                        if not (0 < price <= 100 and pts >= price):
+                            break
+                        before = lv100.money()
+                        ts = time.time()
+                        rc_s = direct.call("__nwGuaGuaLeScratch0")
+                        if rc_s != 0:
+                            break
+                        r_s = statehook.wait_for("SC_AllActivity_Ret", ts, timeout=5)
+                        if lv100.guard("freebies", before, "happy scratch box 0"):
+                            log.append("happy scratch: STOP gold/coupons fell on scratch")
+                            return None
+                        if r_s and r_s.get("error"):
+                            break
+                        scratches += 1
+                        info["points"] = pts - price
+                        time.sleep(0.4)
+                if scratches:
+                    log.append(f"happy scratch: {scratches} Box 0 scratch(es) (direct)")
+                if info.get("free_status") != 1:
+                    log.append("happy scratch: 50 points claimed today (direct)")
+                    return True
+                return True if scratches else None
+            elif info and info.get("error"):
+                log.append(f"happy scratch: not running (direct err {info.get('error')})")
+                return None
     if not _open(bot, "ev_happy_scratch", "title_happy_scratch", ("scratch",)):
         return log.append("happy scratch: not running")
     label = ocr.read(bot.shot(), (505, 434, 585, 460)).lower()     # stays red once "Claimed" (10-22)
@@ -190,6 +245,40 @@ def happy_scratch(bot, log):
         log.append("happy scratch: 50 points claimed today")
         return True
     return ui.click_if_active(bot, (514, 438, 576, 456), "happy scratch 50 points", log, wait=2) or None
+
+
+def tentail(bot, log):
+    """Ten-Tail event (zero-UI via TProcessorTenTail): claim every reward with status == 0."""
+    import direct
+    import lv100
+    if not (direct.available("__nwTenTailInfo") and direct.available("__nwTenTailClaim")):
+        return None
+    t = time.time()
+    if direct.call("__nwTenTailInfo") != 0:
+        return None
+    info = statehook.wait_for("SC_TenTail_LoadInfoRet", t, timeout=5)
+    if not info or info.get("error"):
+        log.append(f"tentail: not active ({(info or {}).get('error')})")
+        return True if info and info.get("error") else None
+    end = info.get("end") or 0
+    if end > 0 and end < time.time():
+        log.append("tentail: event ended")
+        return True
+    claimed = 0
+    for idx, rw in enumerate(info.get("rewards") or []):
+        if rw.get("status") != 0:
+            continue
+        before = lv100.money()
+        tc = time.time()
+        rc = direct.call("__nwTenTailClaim", idx)
+        r = statehook.wait_for("SC_TenTail_GetRewardRet", tc, timeout=5) if rc == 0 else None
+        if lv100.guard("freebies", before, "tentail claim"):
+            log.append("tentail: STOP gold/coupons fell")
+            return None
+        if r and not r.get("error"):
+            claimed += 1
+    log.append(f"tentail: {claimed} reward(s) claimed (direct)" if claimed else "tentail: nothing claimable (direct)")
+    return True
 
 
 def ferris_wheel(bot, log):
@@ -725,7 +814,7 @@ def main_level(bot, log):
     return True
 
 
-STEPS = [happy_scratch, ferris_wheel, ancient_treasure, egg_smash, stamp_spree,
+STEPS = [happy_scratch, tentail, ferris_wheel, ancient_treasure, egg_smash, stamp_spree,
          cats_giveback, main_level, christmas_checkin]   # wheel_of_fate runs in modules/wheeloffate.py; daily_bargain needs 80g top-up
 
 
@@ -776,7 +865,8 @@ def run(bot, only=None):
             log.append(f"{name}: error {type(e).__name__}: {e}")
             done = None
         finally:
-            ui.to_town(bot)
+            if name not in ("happy_scratch", "tentail", "main_level"):
+                ui.to_town(bot)
         if name == "egg_smash":
             import state
             import statehook

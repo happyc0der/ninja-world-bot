@@ -126,7 +126,8 @@ def save_state(st):
 
 COMBAT_MODULES = {"fights", "trials", "timed", "losttower", "samsara", "sixpaths", "crusade", "tournament",
                   "arena", "elite", "worldwar", "globalarena", "myoboku", "ninjatraining", "topkages",
-                  "realm", "eightgates", "slavecatch", "jbattle", "fivekages"}
+                  "realm", "eightgates", "slavecatch", "jbattle", "fivekages",
+                  "epicequip", "riaccessory", "undertown", "alien", "taboo"}
 HIGH_FPS_MODULES = COMBAT_MODULES | {"treasurehunt"}
 HEAVY_GC_MODULES = {"trials", "crusade", "samsara", "sixpaths", "myoboku", "losttower", "realm", "timed", "tournament"}
 _fights_gc_count = [0]
@@ -373,7 +374,7 @@ DID = re.compile(r"won in|[1-9]\d* stages? cleared|claimed|received|bought|hande
 YGG_DIRECT_HOOKS = {
     "useitems": ("__nwUseItem", "__nwUseExp"),
     "bag": ("__nwUseItem", "__nwUsePick"),
-    "jades": ("__nwUseItem",),
+    "jades": ("__nwUseItem", "__nwJadeOn", "__nwJadeOff", "__nwJadeCombine", "__nwPunchHole"),
     "mail": ("__nwMailReceive",),
     "online": ("__nwOnlineClaim",),
     "claims": ("__nwReceiveSalary", "__nwConsumeVipDaily", "__nwArenaReward"),
@@ -442,6 +443,15 @@ YGG_DIRECT_HOOKS = {
                  "__nwSixFairyPractice", "__nwSixFairyPromote"),
     "samsara": ("__nwRebirthSpin", "__nwRebirthUpgrade"),
     "topkages": ("__nwSevenKingInfo", "__nwSevenKingRespect"),
+    # Wave T.2: zero-UI jbattle/slavecatch + 6 new 1RI endgame systems (non-combat only when WORKER_DIRECT)
+    "jbattle": ("__nwSummonField", "__nwSummonFinish", "__nwSummonBuy"),
+    "slavecatch": ("__nwSlaveCatchList",),
+    "bloodlimit": ("__nwBloodLoad", "__nwBloodRoll", "__nwBloodPick", "__nwBloodSell", "__nwBloodEquip"),
+    "epicequip": ("__nwEpicInfo", "__nwEpicAutoFight", "__nwEpicExchange"),
+    "riaccessory": ("__nwRIAccInfo", "__nwRIAccAutoFight", "__nwRIAccMake"),
+    "undertown": ("__nwDungeonInfo", "__nwDungeonPracticeInfo", "__nwDungeonPracticeAward", "__nwDungeonClean", "__nwDungeonDrop"),
+    "alien": ("__nwPlaneLoad", "__nwPlaneAllClean"),
+    "taboo": ("__nwTabooTowerInfo", "__nwTabooBagInfo", "__nwTabooLearnInfo", "__nwTabooAward", "__nwTabooAuto", "__nwTabooSynth", "__nwTabooLearn"),
 }
 
 
