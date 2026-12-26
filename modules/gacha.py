@@ -185,8 +185,8 @@ def run(bot):
               gifts_ready=bool(w and any(g["reward"] == 0 for g in w.get("gifts", []))),
               next=time.time() + 6 * 3600)
     json.dump(st, open(STATE, "w", encoding="utf-8"))
-    if drawn:
-        ui.to_town(bot)                                       # a draw's result popup
+    if drawn and not getattr(bot, "direct_only", False):
+        ui.to_town(bot)                                       # a draw's result popup (only when UI was open)
     held = len(cards)
     active = sum(1 for c in cards if c["active"])
     return (f"{len(drawn)} cards drawn, {acts} activated, {ups} stars, {gifts} gifts; album {active}/{held} "
