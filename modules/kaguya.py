@@ -69,7 +69,8 @@ def run(bot):
                    + (f" (reply err {err})" if err is not None else " (no reply seen)"))
     ui.to_town(bot)
 
+    from bot import server_day
     st = {"state": info.get("state"), "level": info.get("level"), "end_time": info.get("end_time"),
-          "day": time.strftime("%Y-%m-%d")}
+          "day": server_day()}
     json.dump(st, open(STATE, "w", encoding="utf-8"))
     return "; ".join(log)

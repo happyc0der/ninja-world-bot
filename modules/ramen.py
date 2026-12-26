@@ -313,8 +313,9 @@ def feed_friends(bot, log):
             break
         r = statehook.wait_for("SC_Ramen_SendMaterialRet", t, timeout=5)
         time.sleep(0.6)
-        if (statehook.wallet() or {}).get("gold") != g0:
-            log.append("STOP: gold changed during a friend ramen send")
+        g1 = (statehook.wallet() or {}).get("gold")
+        if g0 is not None and g1 is not None and g1 < g0:
+            log.append("STOP: gold dropped during a friend ramen send")
             break
         if not r:
             log.append("no reply to a friend ramen send: stopped")

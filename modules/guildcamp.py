@@ -209,7 +209,8 @@ def _guard_silver(s0, what):
 
 def ready(bot):
     left = silver_left()
-    if left is None or left >= 1000:
+    avail = (statehook.wallet() or {}).get("silver") or 0
+    if left is None or (left >= 1000 and avail >= 2_001_000):
         return True
     if lv100.stopped(NAME):
         return False
@@ -363,7 +364,12 @@ def _donate_silver_direct(log):
         left = silver_left()
         if left is None or left < 1000:
             break
-        k = min(left // 1000, 50000)
+        avail = (statehook.wallet() or {}).get("silver") or 0
+        spare = avail - 2_000_000
+        if spare < 1000:
+            log.append(f"silver donation skipped: holding 2M reserve (silver {avail:,}, {left:,} cap left)")
+            break
+        k = min(left // 1000, spare // 1000, 50000)
         before = lv100.money()
         t = time.time()
         rc = direct.call("__nwOrgDonateSilver", k)
@@ -397,6 +403,8 @@ def _donate_silver_direct(log):
         log.append(f"donated {total:,}K silver (direct; {after_s})")
     elif srv is None:
         log.append("silver donation waiting for counter reset")
+    elif after is not None and after >= 1000:
+        pass
     else:
         log.append(f"silver donation already used today ({after_s})")
     return total > 0

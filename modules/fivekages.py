@@ -125,8 +125,9 @@ def _send(op, i, log):
         return rc
     r = statehook.wait_for("SC_AllActivity_Ret", t, timeout=6)
     time.sleep(1.0)
-    if _money() != money:
-        open(STOPPED, "w").write(f"{time.ctime()}: gold/coupons {money} -> {_money()} after nwKage({op}, {i})\n")
+    after_m = _money()
+    if any(b is not None and a is not None and a < b for b, a in zip(money, after_m)):
+        open(STOPPED, "w").write(f"{time.ctime()}: gold/coupons {money} -> {after_m} after nwKage({op}, {i})\n")
         notify.send("Ninja World bot", "Gold or coupons changed during a Five Kages action: fivekages is "
                     "stopped (data/fivekages_stopped).", key="fivekages-gold", every=0)
         log.append("gold/coupons changed: stopped for good")

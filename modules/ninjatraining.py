@@ -89,7 +89,9 @@ def run(bot):
     if not ui.to_town(bot):
         return "not in town"
     bp = progression.power(bot) or battle_points(bot.shot())  # remember our power (tap, else this OCR)
-    json.dump({"day": server_day()}, open(STATE, "w", encoding="utf-8"))
+    prev = _state()
+    prev["day"] = server_day()
+    json.dump(prev, open(STATE, "w", encoding="utf-8"))
     import statehook
     t_open = time.time()
     if not ui.open_function(bot, "Ninja Training"):

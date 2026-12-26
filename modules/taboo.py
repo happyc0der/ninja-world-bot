@@ -154,7 +154,7 @@ def run(bot):
     if main and direct.available("__nwTabooLearn"):
         hid = main["hero"]
         for sid, cnt in list(bag_map.items()):
-            if sid >= 10001001 and cnt > 0 and (hid, sid) not in learned_set:
+            if 10001001 <= sid < 10010000 and cnt > 0 and (hid, sid) not in learned_set:
                 before = lv100.money()
                 t = time.time()
                 rc = direct.call("__nwTabooLearn", hid, sid)
@@ -171,8 +171,8 @@ def run(bot):
     _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
                    or getattr(bot, "direct_only", False))
     if (not _direct_ctx and direct.available("__nwTabooFight")
-            and surplus > 0 and cur_stage == 0 and st.get("losses", 0) < MAX_LOSSES):
-        nxt = FIRST_STAGE
+            and surplus > 0 and cur_stage < 10000100 and st.get("losses", 0) < MAX_LOSSES):
+        nxt = FIRST_STAGE if cur_stage == 0 else cur_stage + 1
         before = lv100.money()
         t = time.time()
         rc = direct.call("__nwTabooFight", nxt)

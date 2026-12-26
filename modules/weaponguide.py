@@ -101,8 +101,9 @@ def run(bot):
                 log.append(f"draw refused: {(r or {}).get('error_text') or (r or {}).get('error') or 'no reply'}")
                 break
             time.sleep(1.0)
-            if _money() != money:
-                open(STOPPED, "w").write(f"{time.ctime()}: gold/coupons {money} -> {_money()} after a free draw\n")
+            after_m = _money()
+            if any(b is not None and a is not None and a < b for b, a in zip(money, after_m)):
+                open(STOPPED, "w").write(f"{time.ctime()}: gold/coupons {money} -> {after_m} after a free draw\n")
                 notify.send("Ninja World bot", "Gold or coupons changed during a Weapon Guide free draw: "
                             "weaponguide is stopped (data/weaponguide_stopped).", key="weaponguide-gold", every=0)
                 log.append("gold/coupons changed: stopped for good")

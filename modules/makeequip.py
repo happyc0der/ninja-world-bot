@@ -274,9 +274,9 @@ def _send(bot, state, name, args, reply):
     r = statehook.wait_for(reply, t, timeout=8)
     time.sleep(1.0)
     g1, c1, _s = _wallet()
-    if (g0, c0) != (g1, c1):
+    if (g0 is not None and g1 is not None and g1 < g0) or (c0 is not None and c1 is not None and c1 < c0):
         import notify
-        msg = f"gold/coupons changed during {name} ({g0}/{c0} -> {g1}/{c1})"
+        msg = f"gold/coupons dropped during {name} ({g0}/{c0} -> {g1}/{c1})"
         open(STOP, "w").write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg)
         notify.send("Ninja World bot", msg + ": Make Equip stopped.", key="makeequip-gold", every=0)
         raise Stop("STOP: " + msg)

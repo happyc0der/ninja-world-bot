@@ -127,8 +127,13 @@ def _arena_wins():
 def _mark_empty():
     import json
     from bot import server_day
-    json.dump({"empty_day": server_day(), "looked_day": server_day(), "empty_ts": time.time(), "wins": _arena_wins() or 0},
-              open(STATE, "w", encoding="utf-8"))
+    try:
+        st = json.load(open(STATE, encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        st = {}
+    st.update({"empty_day": server_day(), "looked_day": server_day(),
+               "empty_ts": time.time(), "wins": _arena_wins() or 0})
+    json.dump(st, open(STATE, "w", encoding="utf-8"))
 
 
 def _mark_looked():

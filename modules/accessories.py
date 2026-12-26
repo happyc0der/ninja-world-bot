@@ -330,8 +330,9 @@ def _swap(log):
         direct.call("__nwMount", None, hero, new["uid"][0], new["uid"][1])
         r = statehook.wait_for("SC_Heros_Mount", t, timeout=5)
         time.sleep(0.6)
-        if _currency() != gold0:
-            raise Stop("gold/coupons moved on an accessory mount")
+        cur_m = _currency()
+        if any(b is not None and a is not None and a < b for b, a in zip(gold0, cur_m)):
+            raise Stop("gold/coupons dropped on an accessory mount")
         if not r or r.get("error") or r.get("hero") != hero or tuple(r.get("uid", ())) != new["uid"]:
             log.append(f"{h['name']}: {new['name']} not confirmed ({r}): stopped")
             break
@@ -432,8 +433,9 @@ def run(bot):
                 continue
             press(bot, p, accplan.press_cost(p["template"], level))
             done[(p["ninja"], p["name"], p["row"])] = done.get((p["ninja"], p["name"], p["row"]), 0) + 1
-            if _currency() != gold0:
-                raise Stop(f"gold / coupons changed {gold0} -> {_currency()}: stopped")
+            cur_m = _currency()
+            if any(b is not None and a is not None and a < b for b, a in zip(gold0, cur_m)):
+                raise Stop(f"gold / coupons dropped {gold0} -> {cur_m}: stopped")
     except Stop as e:
         log.append(f"stopped: {e}")
     ui.to_town(bot)

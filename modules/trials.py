@@ -196,8 +196,8 @@ def _mark_done(trial):
 def _camp_stars():
     """{trial mode id: stars} from the state tap (SC_Enter_WorldMap camp_stars: the TSingle ids
     cleared at least once, e.g. 15200011 = Samsara Normal), or None without it."""
-    import statehook
-    d = statehook.latest("SC_Enter_WorldMap")
+    import state, statehook
+    d = statehook.latest("SC_Enter_WorldMap") or state.latest("SC_Enter_WorldMap")
     return d.get("camp_stars") if d and "camp_stars" in d else None
 
 
@@ -215,8 +215,8 @@ def _modes(trial, stars, log):
     if stars is not None and not stars.get(normal) and not stars.get(hard):
         log.append(f"{trial}: Normal (Hard opens once Normal is cleared)")
         return ["normal"]
-    import statehook
-    wm = statehook.latest("SC_Enter_WorldMap") or {}
+    import state, statehook
+    wm = statehook.latest("SC_Enter_WorldMap") or state.latest("SC_Enter_WorldMap") or {}
     t_row = next((t for t in (wm.get("trials") or []) if TRIAL_MAP_IDS.get(t.get("id")) == trial), None)
     if t_row and 0 < (t_row.get("layer") or 0) < 99 and t_row.get("difficulty") == 1:
         ok_h, why_h = progression.can_try("trials", hard, progression.table("trials").get(str(hard), {}).get("power"), retry="growth")
@@ -299,6 +299,7 @@ def _run_inner(bot):
             pos = MODES[mode]
             if not _open(bot):
                 log.append("lost the Trials window")
+                skipped_err = True
                 break
             _list_top(bot)
             if y is None:
@@ -401,11 +402,13 @@ def _run_inner(bot):
             ui.to_town(bot)
             return "; ".join(log)                 # one trial per run; the next run picks up the rest
     ui.to_town(bot)
-    if not skipped_err:
+    done_now = _done()
+    if not skipped_err and unlocked and all(done_now.get(t) for t in unlocked):
         _mark_all_done()
     else:
         st = _state()
         st["next"] = time.time() + 3600
         _save(st)
-        _open_failed[0] = time.time()
+        if skipped_err:
+            _open_failed[0] = time.time()
     return "; ".join(log) or "all trials already done today"

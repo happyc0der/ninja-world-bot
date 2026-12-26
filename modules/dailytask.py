@@ -81,8 +81,10 @@ def _server_state():
 
     def task(tid, i=None):
         t = S.daily_task(tid) or {}
-        return {"id": tid, "name": _norm(t.get("name", "")), "need": t.get("need"),
+        nm = _norm(t.get("name", ""))
+        return {"id": tid, "name": nm, "need": t.get("need"),
                 "points": f"{t.get('points', 0)} Points", "event": t.get("event"),
+                "double": "double" in nm,
                 "pos": CARDS[i] if i is not None and i < len(CARDS) else None}
     quest = None
     if cur:
@@ -697,7 +699,7 @@ def _run_server(bot, srv):
                 break
             import lv100 as _lv100
             info_today = S.latest("SC_DailyTask_InfoRet", since=S.day_start()) or {}
-            if "point" not in info_today or info_today["point"] >= 120 or _lv100.count(REFRESH_CARD) < 1:
+            if "point" not in info_today or info_today["point"] >= 150 or _lv100.count(REFRESH_CARD) < 1:
                 break
             _pst = _progress()
             used_rc = _pst.get("target_refreshes", 0)
@@ -708,7 +710,7 @@ def _run_server(bot, srv):
                 break
             _pst["target_refreshes"] = used_rc + 1
             json.dump(_pst, open(PROGRESS, "w", encoding="utf-8"))
-            log.append(f"card refresh for Target Task ({used_rc + 1}/5, pts {info_today['point']}/120)")
+            log.append(f"card refresh for Target Task ({used_rc + 1}/5, pts {info_today['point']}/150)")
         for _ in range(4):
             srv = _server_state() or srv
             offers = [d for d in srv["offers"] if d["pos"] and can_do(d["name"])]

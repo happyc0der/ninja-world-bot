@@ -134,8 +134,17 @@ def ready(bot):
     have_enc = lv100.count(ENCHANT_MAT)
     if direct.available("__nwMedalUpgrade") and any(_can_enchant(m, bag_m, have_enc) for _h, m in eq_m):
         return True
-    if eq_m and direct.available("__nwMedalRefine") and lv100.count(REFINE_MAT) >= 2:
-        return True
+    if eq_m and direct.available("__nwMedalRefine"):
+        have_ref = lv100.count(REFINE_MAT)
+        for _h, m in eq_m:
+            if m.get("attributes") is None:
+                continue
+            for slot in (3, 1, 2, 4):
+                if have_ref < REFINE_COST[slot]:
+                    continue
+                cur_id = _medal_slot_attr(m, slot)
+                if cur_id is not None and score_refine_attr(cur_id)[1] < SLOT_CAP[slot]:
+                    return True
     return False
 
 

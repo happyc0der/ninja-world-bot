@@ -159,8 +159,8 @@ def run(bot):
                 b2 = lv100.money()
                 t2 = time.time()
                 if bid in GRAY_JUNK:
-                    direct.call("__nwBloodSell", hi, lo)
-                    statehook.wait_for("FBB_S2C_SaleOut_Ret", t2, timeout=5)
+                    if direct.ok(direct.call("__nwBloodSell", hi, lo)):
+                        statehook.wait_for("FBB_S2C_SaleOut_Ret", t2, timeout=5)
                     if lv100.guard(NAME, b2, "blood sell"):
                         log.append("STOP: gold/coupons fell on blood sell")
                         _save(st)
@@ -170,7 +170,8 @@ def run(bot):
                     if rc_p == 3:
                         log.append("blood bag full: stopping rolls")
                         break
-                    statehook.wait_for("FBB_S2C_PickUp_Ret", t2, timeout=5)
+                    if direct.ok(rc_p):
+                        statehook.wait_for("FBB_S2C_PickUp_Ret", t2, timeout=5)
                     if lv100.guard(NAME, b2, "blood pick"):
                         log.append("STOP: gold/coupons fell on blood pick")
                         _save(st)
@@ -194,6 +195,9 @@ def run(bot):
             [h for h in (statehook.team() or []) if (h.get("level") or 0) >= 1001],
             key=lambda h: (0 if h.get("row") == 0 else 1, h.get("row", 9)),
         )
+        def _bkey(it):
+            return (it.get("qual", 0), it.get("lv", 0), it.get("exp", 0), it.get("id", 0))
+
         used_uids = set()
         equipped = 0
         for h in heroes:
@@ -201,21 +205,21 @@ def run(bot):
             slots = _open_slots(hlv)
             cur = mounted_by.get(hid, {})
             for pos in range(slots):
-                if pos in cur:
-                    continue
-                pick = next((it for it in equippable if (it["hi"], it["lo"]) not in used_uids), None)
+                existing = cur.get(pos)
+                pick = next((it for it in equippable if (it["hi"], it["lo"]) not in used_uids
+                             and (existing is None or _bkey(it) > _bkey(existing))), None)
                 if not pick:
-                    break
+                    continue
                 before = lv100.money()
                 t = time.time()
                 rc = direct.call("__nwBloodEquip", hid, pos, pick["hi"], pick["lo"])
-                r = statehook.wait_for("FBB_S2C_EquipOn_Ret", t, timeout=5) if rc == 0 else None
+                r = statehook.wait_for("FBB_S2C_EquipOn_Ret", t, timeout=5) if direct.ok(rc) else None
                 if lv100.guard(NAME, before, "blood equip"):
                     log.append("STOP: gold/coupons fell on blood equip")
                     _save(st)
                     return "; ".join(log)
-                used_uids.add((pick["hi"], pick["lo"]))
                 if r and not r.get("error"):
+                    used_uids.add((pick["hi"], pick["lo"]))
                     equipped += 1
                     cur[pos] = pick
                     log.append(f"equipped bloodline {pick['id']} (Q{pick.get('qual')}) on {h.get('name', hid)} slot {pos}")

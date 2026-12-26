@@ -157,11 +157,29 @@ def buy_chance(bot):
 
 
 def pick_target(me, st):
-    """The rank just above us, unless we lost to it twice today; then the next one up."""
-    for k in range(1, min(me, 9) + 1):
-        if st["losses"].get(str(k), 0) < 2:
-            return me - k, k
-    return me - 1, 1
+    """Prefer the weakest unbeaten rival above us using SC_Arena_Update board levels (RI tier,
+    then level, then military rank), falling back to rank-1..-8 if no board packet is cached."""
+    import state, statehook
+    cands = [k for k in range(1, min(me, 9) + 1) if st["losses"].get(str(k), 0) < 2]
+    if not cands:
+        return me - 1, 1
+    d = statehook.latest("SC_Arena_Update") or state.latest("SC_Arena_Update")
+    board = sorted((d or {}).get("board") or [], key=lambda p: p.get("rank", 999999))
+    my_rank = (d or {}).get("rank")
+    if board and my_rank is not None:
+        my_pos = next((i for i, p in enumerate(board) if p.get("rank") == my_rank), None)
+        if my_pos is not None:
+            scored = []
+            for k in cands:
+                bi = my_pos - k
+                if 0 <= bi < len(board):
+                    lv = int(board[bi].get("level") or 9999)
+                    mil = int(board[bi].get("military") or 99999999)
+                    scored.append(((lv // 1000, lv % 1000, mil, -k), me - k, k))
+            if scored:
+                scored.sort()
+                return scored[0][1], scored[0][2]
+    return me - cands[0], cands[0]
 
 
 def failure_glow(img):
@@ -227,10 +245,13 @@ def run(bot):
     st = load_state()
     img = bot.shot()
     me = own_index(img)
-    if me is None or me == 0:
+    if me is None:
         trail(img, "no-own-tile")
         ui.to_town(bot)
         return f"own tile not found (index {me})"
+    if me == 0:
+        ui.to_town(bot)
+        return "already rank 1"
     target, k = pick_target(me, st)
     tx, ty = TILES_X[target % 5], PORTRAIT_Y[target // 5]
     bot.g.click(tx, ty)

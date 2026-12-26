@@ -179,8 +179,8 @@ def _sync_emblems(bot, st, log, used_ui=None):
             if (info or {}).get("currid") != HALO_STAGE1:
                 before_h = lv100.money()
                 t3 = time.time()
-                rc3 = direct.call("__nwEmblemSet", HALO_STAGE1)
-                r3 = statehook.wait_for("SC_Emblem_Set_Ret", t3, timeout=6) if rc3 == 0 else None
+                rc3 = _ensure_emblem(bot, "__nwEmblemSet", HALO_STAGE1, used_ui=used_ui)
+                r3 = statehook.wait_for("SC_Emblem_Set_Ret", t3, timeout=6) if direct.ok(rc3) else None
                 if lv100.guard(NAME, before_h, "halo set"):
                     log.append("STOP: gold/coupons fell on halo set")
                     return

@@ -92,8 +92,9 @@ def run(bot):
             break
         log.append(f"{name} x{st['quantity']}")
         w = statehook.wallet() or {}
-        if (w.get("gold"), w.get("coupons")) != money:
-            open(STOPPED, "w").write(f"{time.ctime()}: gold/coupons {money} -> {(w.get('gold'), w.get('coupons'))}\n")
+        g1, c1 = w.get("gold"), w.get("coupons")
+        if any(b is not None and a is not None and a < b for b, a in zip(money, (g1, c1))):
+            open(STOPPED, "w").write(f"{time.ctime()}: gold/coupons {money} -> {(g1, c1)}\n")
             notify.send("Ninja World bot", "Gold or coupons changed during a Guild Vault take: guildvault is "
                         "stopped (data/guildvault_stopped).", key="guildvault-gold", every=0)
             log.append("gold/coupons changed: stopped")

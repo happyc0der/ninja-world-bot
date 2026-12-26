@@ -479,7 +479,7 @@ def run(bot):
                        + ("; the season's last day: no Join until the next season" if last else
                           "; no more looks today" if misses[1] >= 4 else ""))
         _save(st)
-    if not st.get("toasted"):
+    if not st.get("toasted") and st.get("toast_missed") != _today():
         log.append(_toast(bot, st))
         if not ui.open_function(bot, "Elite Match"):          # the dialog may have left the window
             ui.to_town(bot)
@@ -550,7 +550,7 @@ def run(bot):
         if left == 0 or (rec is None and st["fights"] >= MAX_FIGHTS):
             st["done"] = True
             _save(st)
-    elif time.strftime("%H") >= "22":
+    elif dt.datetime.now(SERVER_TZ).hour >= 22:
         st["done"] = True                                   # no match today / it's over
         _save(st)
     ui.to_town(bot)

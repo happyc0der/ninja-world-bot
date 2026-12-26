@@ -97,12 +97,15 @@ def _has_upgrade():
     worn_fams = {sid // 100 for sid in worn}
     with open(SKILLS, encoding="utf-8") as _f:
         skills = json.load(_f)["skills"]
+    silver = (statehook.wallet() or {}).get("silver")
     for sid, sk in skills.items():
         needs = sk.get("needs") or []
         if not needs or not any(i >= 20000000 for i, _ in needs):
             continue
         if not all((skills.get(str(i), {}).get("quality", 0) >= 3 or i in worn or (i // 100) in worn_fams)
                    for i, _ in needs if i >= 20000000):
+            continue
+        if silver is not None and silver < (sk.get("silver") or 0) * 3:
             continue
         if all(have.get(i, 0) >= c for i, c in needs):
             return True
@@ -234,11 +237,11 @@ def _decompose_and_redeem(log, done, ensure_ui=None):
         before = lv100.money()
         t = time.time()
         rc = direct.call("__nwAwakenExchange", 3)
-        r = statehook.wait_for("S2C_Awaken_Exchange_Idolum_Info", t, timeout=6) if rc is not None else None
+        r = statehook.wait_for("S2C_Awaken_Exchange_Idolum_Info", t, timeout=6) if direct.ok(rc) else None
         if lv100.guard(NAME, before, "redeeming Divine Tree card"):
             log.append("STOP: money moved on Divine Tree card redeem")
             return
-        if rc is None or not r or r.get("error"):
+        if not direct.ok(rc) or not r or r.get("error"):
             log.append(f"Divine Tree card redeem refused ({rc}, {r})")
             break
         dust_now -= 500

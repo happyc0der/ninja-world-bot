@@ -1134,7 +1134,9 @@ def _ninja_watch(st):
                         "waits for your OK).", key=f"ninja-{g['name']}", every=0)
 
 
-LEVEL_UP_MODULES = ("quiz", "fortify", "realm", "fights", "sellstale", "losttower", "freebies")
+LEVEL_UP_MODULES = ("quiz", "fortify", "realm", "fights", "sellstale", "losttower", "freebies",
+                    "bloodlimit", "epicequip", "riaccessory", "undertown", "alien", "taboo",
+                    "myoboku", "trials", "makeequip", "useitems", "guildcamp")
 
 
 def _level_watch(st, mods):

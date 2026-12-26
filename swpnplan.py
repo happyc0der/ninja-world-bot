@@ -117,6 +117,8 @@ def plan():
     dup_counts = collections.Counter(it["template"] for it in bag.values()
                                      if it.get("category") == "treasure" and not it.get("temporary")
                                      and not (it.get("level") or 0))
+    talisman_cnt = sum(it.get("quantity") or 1 for it in bag.values()
+                       if it.get("template") == TALISMAN and not it.get("temporary"))
 
     def piece(it, owner=None):
         lv = it.get("level") or 0
@@ -125,7 +127,8 @@ def plan():
         eff_val = raw_val
         if (can_enhance_now and owner is None and lv == 0 and raw_val
                 and _piece_tier(tpl) >= FALLBACK_MIN_TIER):
-            eff_val = max(raw_val, _free_merge_value(tpl, dup_counts[tpl] - 1))
+            extra = dup_counts[tpl] - 1 + (talisman_cnt if slot(tpl) in PRIMARY_TALISMAN_SLOTS else 0)
+            eff_val = max(raw_val, _free_merge_value(tpl, extra))
         return dict(uid=tuple(it["uid"]), template=tpl, level=lv, owner=owner,
                     name=it.get("name") or str(tpl), value=raw_val, eff_value=eff_val)
 

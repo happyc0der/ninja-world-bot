@@ -55,8 +55,13 @@ def ready(bot):
         return False
     st = _state()
     day = server_day()
-    if st.get("done") != day or st.get("cave_day") != day:
+    if st.get("cave_day") != day:
         return True
+    if st.get("done") != day:
+        silver = (statehook.wallet() or {}).get("silver")
+        need = st.get("price") or (500_000 if st.get("spent") else 50_000)
+        if silver is None or silver >= need:
+            return True
     info = statehook.latest("SC_Wing_LoadInfoRet") or {}
     # Prefer saved st["colorful_feather"] if it's newer than the cached LoadInfoRet
     if st.get("feather_ts", 0) >= (info.get("_t") or 0):

@@ -80,7 +80,8 @@ def done_by_server(name):
     msg, test = {"happy_scratch": ("SC_GuaGuaLe_LoadInfoRet", lambda d: d.get("free_status") == -1
                                    and (d.get("points") or 0) < (((d.get("boxes") or [{}])[0].get("price")) or 100)),
                  "ferris_wheel": ("SC_FerrisWheel_LoadInfoRet", lambda d: d.get("free") == 0),
-                 "ancient_treasure": ("SC_AncientTreasure_LoadInfoRet", lambda d: d.get("sign_status") not in (None, 1)),
+                 "ancient_treasure": ("SC_AncientTreasure_LoadInfoRet",
+                                      lambda d: d.get("sign_status") not in (None, 1) and d.get("surprise_status") != 1),
                  "egg_smash": ("SC_CapsuleToys_LoadInfoRet", lambda d: d.get("free") == 0),
                  "main_level": ("SC_LeadLevelGifts_Info", lambda d: not d.get("claimable")),
                  }.get(name, (None, None))
@@ -316,15 +317,38 @@ def ferris_wheel(bot, log):
 
 
 def ancient_treasure(bot, log):
+    import lv100, statehook
+    t_open = time.time()
     if not _open(bot, "ev_ancient_treasure", "title_ancient_treasure", ("ancient", "treasure")):
         return log.append("ancient treasure: not running")
+    info = statehook.wait_for("SC_AncientTreasure_LoadInfoRet", t_open, timeout=3)
+    acted = False
     if vision.find(bot.shot(), "ancient_not_checked", 0.85):
         bot.g.click(968, 343)  # Check-in in the wheel's centre
         log.append("ancient treasure: check-in")
         time.sleep(6)          # dice + camel walk
         _close_popups(bot)
-        return True
-    log.append("ancient treasure: already checked in")
+        acted = True
+        info = statehook.latest("SC_AncientTreasure_LoadInfoRet", since=t_open) or info
+    if info and info.get("surprise_status") == 1:
+        img = bot.shot()
+        before_m = lv100.money()
+        before = _words(img, (300, 150, 960, 500))
+        btn = ui.find_text(img, (200, 180, 1080, 580), "Get", exact=True) or ui.find_text(img, (200, 180, 1080, 580), "Claim", exact=True)
+        if btn:
+            bot.g.click(*btn)
+            time.sleep(2.5)
+            if _cost_dialog(bot, before):
+                log.append("ancient treasure: surprise box asked for gold: cancelled")
+                return None
+            if lv100.guard("freebies", before_m, "ancient treasure surprise box"):
+                log.append("ancient treasure: STOP gold/coupons fell")
+                return None
+            _close_popups(bot)
+            log.append("ancient treasure: claimed surprise box")
+            acted = True
+    if not acted:
+        log.append("ancient treasure: already checked in")
     return True
 
 

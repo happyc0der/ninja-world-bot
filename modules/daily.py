@@ -156,7 +156,8 @@ def _checkin_direct(log, st):
     import direct, lv100, statehook
     if lv100.stopped(NAME) or not (direct.available("__nwSignToday") and direct.available("__nwSignPack")):
         return False
-    day_num = dt.datetime.now().day
+    from bot import SERVER_TZ
+    day_num = dt.datetime.now(SERVER_TZ).day
     sload = statehook.latest("SC_Sign_Load", since=statehook.day_start())
     signed = bool(sload and sload.get("bitmask") is not None and (sload["bitmask"] & (1 << (day_num - 1))))
     if not signed:

@@ -59,8 +59,9 @@ def _buy(qty):
     w = statehook.wallet() or {}
     tokens1, pills1 = _count(TOKEN), _count(PILL)
     problem = None
-    if (w.get("gold"), w.get("coupons")) != (g0, c0):
-        problem = f"gold/coupons changed ({g0}/{c0} -> {w.get('gold')}/{w.get('coupons')})"
+    g1, c1 = w.get("gold"), w.get("coupons")
+    if (g0 is not None and g1 is not None and g1 < g0) or (c0 is not None and c1 is not None and c1 < c0):
+        problem = f"gold/coupons dropped ({g0}/{c0} -> {g1}/{c1})"
     elif r and not r.get("error") and (tokens - tokens1 != qty * PRICE or pills1 - pills0 != qty):
         problem = f"tokens {tokens} -> {tokens1} and pills {pills0} -> {pills1} for {qty} bought"
     if problem:

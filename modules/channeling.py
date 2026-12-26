@@ -59,7 +59,7 @@ def _train_souls():
         r = statehook.wait_for("SC_TrainSoulResponse", t, timeout=6) if rc == 0 else None
         time.sleep(0.5)
         after, left = lv100.money(), _soul_pills()
-        if after[:2] != before[:2]:
+        if any(b is not None and a is not None and a < b for b, a in zip(before[:2], after[:2])):
             return _stop(f"gold/coupons {before[:2]} -> {after[:2]} on Soul Refine (batch {batch})")
         if not r or r.get("error"):
             note = f"; Soul Refine stopped ({(r or {}).get('error_text') or (r or {}).get('error') or 'no reply'})"
@@ -115,7 +115,7 @@ def run(bot):
                 time.sleep(0.2)
                 left = _scrolls()
             after = lv100.money()
-            if after[:2] != before[:2]:
+            if any(b is not None and a is not None and a < b for b, a in zip(before[:2], after[:2])):
                 return _stop(f"gold/coupons {before[:2]} -> {after[:2]} on Adv Boost (direct batch {batch})")
             if not r or r.get("error"):
                 why = f"Adv Boost refused ({(r or {}).get('error_text') or (r or {}).get('error') or 'no reply'})"
@@ -159,7 +159,7 @@ def run(bot):
                 r = statehook.wait_for("SC_PetTrainResponse", t, timeout=5)
             time.sleep(1.0)
             after, left = lv100.money(), _scrolls()
-            if after[:2] != before[:2]:
+            if any(b is not None and a is not None and a < b for b, a in zip(before[:2], after[:2])):
                 return _stop(f"gold/coupons {before[:2]} -> {after[:2]} on an Adv Boost")
             if not r or r.get("error"):
                 why = f"Adv Boost refused ({(r or {}).get('error_text') or 'no reply'})"

@@ -274,10 +274,13 @@ def add_recommended(bot, st, log):
             log.append(f"add not sent ({rc})")
             break
         err = _error("SC_Friend_ProcessFriendRet", t)
-        if (statehook.wallet() or {}).get("gold") != g0:
-            log.append("STOP: gold changed while adding friends")
+        g1 = (statehook.wallet() or {}).get("gold")
+        if g0 is not None and g1 is not None and g1 < g0:
+            log.append("STOP: gold dropped while adding friends")
             st["adds_done"] = True
             break
+        if g1 is not None and g0 is not None and g1 > g0:
+            g0 = g1
         if err is None:
             log.append(f"no reply to adding {f['name']}: stopped")
             break
@@ -348,10 +351,13 @@ def add_players(bot, st, log):
                 missing.append(p["name"])             # renamed or gone: no add follows
                 continue
         err = _error("SC_Friend_ProcessFriendRet", t)
-        if (statehook.wallet() or {}).get("gold") != g0:
-            log.append("STOP: gold changed while adding friends")
+        g1 = (statehook.wallet() or {}).get("gold")
+        if g0 is not None and g1 is not None and g1 < g0:
+            log.append("STOP: gold dropped while adding friends")
             st["adds_done"] = True
             break
+        if g1 is not None and g0 is not None and g1 > g0:
+            g0 = g1
         if err is None:
             log.append(f"no reply to adding {p['name']}: stopped")
             break

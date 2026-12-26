@@ -116,18 +116,22 @@ def run(bot):
     # 2. Daily clean sweep & drop claim (zero-UI)
     if best_floor > 0 and last_floor < best_floor and direct.available("__nwDungeonClean"):
         before = lv100.money()
-        direct.call("__nwDungeonClean")
-        time.sleep(0.8)
-        if direct.available("__nwDungeonDrop"):
-            t_drop = time.time()
-            direct.call("__nwDungeonDrop")
-            statehook.wait_for("S2C_Dungeons_Get_Drop", t_drop, timeout=4)
+        t_clean = time.time()
+        rc_c = direct.call("__nwDungeonClean")
+        r_c = statehook.wait_for("S2C_Dungeons_Get_Clean", t_clean, timeout=5) if direct.ok(rc_c) else None
+        if r_c and not r_c.get("error"):
+            if direct.available("__nwDungeonDrop"):
+                t_drop = time.time()
+                if direct.ok(direct.call("__nwDungeonDrop")):
+                    statehook.wait_for("S2C_Dungeons_Get_Drop", t_drop, timeout=4)
+            log.append(f"swept Undertown up to {best_floor}")
+            last_floor = best_floor
+        else:
+            log.append(f"dungeon clean: {rc_c}, {r_c}")
         if lv100.guard(NAME, before, "dungeon clean"):
             log.append("STOP: gold/coupons fell on dungeon clean")
             _save(st)
             return "; ".join(log)
-        log.append(f"swept Undertown up to {best_floor}")
-        last_floor = best_floor
 
     # 3. Combat push + Practice Platform occupy (main loop ONLY — both trigger FOnInitBattle)
     fought = False

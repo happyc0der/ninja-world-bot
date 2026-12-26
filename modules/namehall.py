@@ -258,9 +258,10 @@ def run(bot):
     info = statehook.wait_for("SC_Account_CharInfoNtf", t, timeout=10)
     time.sleep(1.5)
     w = statehook.wallet() or {}
-    if (gold, coupons) != (w.get("gold"), w.get("coupons")):
-        open(STOPPED, "w").write(f"{time.ctime()}: gold {gold} -> {w.get('gold')}, coupons {coupons} -> "
-                                 f"{w.get('coupons')} after {g['name']}\n")
+    g1, c1 = w.get("gold"), w.get("coupons")
+    if (gold is not None and g1 is not None and g1 < gold) or (coupons is not None and c1 is not None and c1 < coupons):
+        open(STOPPED, "w").write(f"{time.ctime()}: gold {gold} -> {g1}, coupons {coupons} -> "
+                                 f"{c1} after {g['name']}\n")
         notify.send("Ninja World bot", f"Gold or coupons changed during the Name Hall {g['act']} of "
                     f"{g['name']}: the module is stopped (data/namehall_stopped).", key="namehall-gold", every=0)
     log = pre + [f"{g['name']} {'recruited' if mode == 0 else 'advanced'} (server confirmed)"]

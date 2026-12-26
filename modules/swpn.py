@@ -84,8 +84,8 @@ def _enhance(bot, log, skip=()):
             r = statehook.wait_for("SC_TalismanUpgradeResponse", tm, timeout=5)
             time.sleep(1.0)
             g1, c1 = _wallet()
-            if (g0, c0) != (g1, c1):
-                log.append(f"STOP: gold/coupons changed during an S.Wpn enhance ({g0}/{c0} -> {g1}/{c1})")
+            if (g0 is not None and g1 is not None and g1 < g0) or (c0 is not None and c1 is not None and c1 < c0):
+                log.append(f"STOP: gold/coupons dropped during an S.Wpn enhance ({g0}/{c0} -> {g1}/{c1})")
                 import notify
                 notify.send("Ninja World bot", f"Gold or coupons changed during an S.Wpn enhance "
                             f"({g0}/{c0} -> {g1}/{c1}): enhancing stopped.", key="swpn-gold", every=0)

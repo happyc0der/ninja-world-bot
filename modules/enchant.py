@@ -233,9 +233,10 @@ def run(bot):
         r = statehook.wait_for("SC_SmithyEnchant", t, timeout=5)
         time.sleep(0.6)
         w = statehook.wallet() or {}
-        if (w.get("gold"), w.get("coupons")) != (g0, c0):
+        g1, c1 = w.get("gold"), w.get("coupons")
+        if (g0 is not None and g1 is not None and g1 < g0) or (c0 is not None and c1 is not None and c1 < c0):
             import notify
-            msg = f"gold/coupons changed during an enchant ({g0}/{c0} -> {w.get('gold')}/{w.get('coupons')})"
+            msg = f"gold/coupons dropped during an enchant ({g0}/{c0} -> {g1}/{c1})"
             open(STOP, "w").write(time.strftime("%Y-%m-%d %H:%M:%S ") + msg)
             notify.send("Ninja World bot", msg + ": enchant stopped.", key="enchant-gold", every=0)
             log.append("STOP: " + msg)

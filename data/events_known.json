@@ -39,7 +39,7 @@
   "25": "paid: Treasure Box (big boxes cost gold, FORMAT_ConfirmGold; the small boxes only unlock from buying them)",
   "48": "paid: Ninja Bank (gold deposits, SWEET_TYPE_GOLD)",
   "60": "paid: Persia Trader (gold boxes, SWEET_TYPE_GOLD)",
-  "5": "paid: Ten-Tail (rewards by Ten-Tail points from spending; SC_TenTail_OpenActivityRet, 11-09)",
+  "5": "auto: freebies (Ten-Tail: claims free milestone rewards via __nwTenTailClaim; paid recharge/spend untouched)",
   "83": "auto: tsunadewish (Tsunade's Wish: daily task points -> two free chests a day; Luckybag/Lantern tabs are paid)",
   "2011": "auto: thanksgiving (Thanksgiving Feast: accepts the 4 free Daily Quests at the day's start, finishes them, spins the slot with vouchers only; never consumption / Auto Start / gold spins)",
   "1000": "info: Dragon Boat (11-14; its open message carries a web link, nothing to take in game)",
