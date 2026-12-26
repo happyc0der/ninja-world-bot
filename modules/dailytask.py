@@ -219,32 +219,52 @@ IGNORE_BOX = (830, 465, 935, 495)  # "BulkRefine" before a refine, "Ignore" afte
 REFINE_MAX = 15                    # refines per run (18,000 silver each)
 
 
+def _refine_cost():
+    """Observed Normal Refine Silver cost (learned from Fortify->Refine OCR; level fallback)."""
+    try:
+        c = int(json.load(open(REFINE_STATE, encoding="utf-8")).get("cost") or 0)
+        if c >= 1000:
+            return c
+    except (OSError, ValueError, TypeError):
+        pass
+    try:
+        import statehook
+        lv = statehook.logic_level(statehook.level() or 0)
+        if lv >= 120:
+            return 42_000
+    except Exception:
+        pass
+    return 18_000
+
+
 def refine(bot, times):
-    """Refine Pajeet's weapon until `times` better rolls are kept (at most REFINE_MAX refines):
-    the task counts only refines that are kept (2026-10-21: four refines answered with Ignore
-    left it at 1/2, so the bot refined every lap and never finished). Each result is first
-    answered with "Ignore": if the new stats are better the game asks "The new stats are higher
-    than the original stats. Would you like to give up?", and then the bot cancels and presses
-    "Replace" instead, so a refine can only make the piece stronger. Refine is pressed only with
-    Normal ticked, Advanced (5 gold) empty and the cost reading Silver; BulkRefine and "Don't
-    remind me again" are never pressed."""
+    """Refine Pajeet's gear until the server confirms the Refine Ninja Tool task is done (or
+    `times` better rolls are kept, capped at REFINE_MAX). Each result is first answered with
+    "Ignore": if the new stats are better the game asks "The new stats are higher than the
+    original stats. Would you like to give up?", and then the bot cancels and presses "Replace"
+    instead, so a refine can only make the piece stronger. Stops immediately if Silver is below
+    the displayed cost (learning the exact per-tier cost into data/refine_state.json). Refine is
+    pressed only with Normal ticked, Advanced (5 gold) empty and the cost reading Silver;
+    BulkRefine and "Don't remind me again" are never pressed."""
+    import statehook
     if not ui.open_icon(bot, "fortify", "title_fortify"):
         ui.to_town(bot)
         return "Fortify not found"
     try:
-        piece = json.load(open(REFINE_STATE, encoding="utf-8")).get("piece", 0) % len(REFINE_PIECES)
-    except FileNotFoundError:
-        piece = 0
+        rst = json.load(open(REFINE_STATE, encoding="utf-8"))
+    except (OSError, ValueError):
+        rst = {}
+    piece = int(rst.get("piece", 0)) % len(REFINE_PIECES)
+    obs_cost = rst.get("cost")
     for x, y in (REFINE_TAB, REFINE_HERO, REFINE_PIECES[piece]):
         bot.g.click(x, y)
         time.sleep(1.2)
     done = kept = 0
+    why = ""
     for _ in range(2 * REFINE_MAX + 2):
-        if kept >= times:
-            break
         img = bot.shot()
         ign = ui.find_text(img, IGNORE_BOX, "Ignore")
-        if ign:                                   # a result is waiting
+        if ign:                                   # a result is waiting: evaluate before stopping
             bot.g.click(*ign)
             time.sleep(1.5)
             img = bot.shot()
@@ -260,12 +280,25 @@ def refine(bot, times):
                 time.sleep(1.5)
                 kept += 1
             continue
-        if done >= REFINE_MAX:
+        srv_now = _server_state()
+        q_now = (srv_now or {}).get("quest") if srv_now else None
+        if (q_now and q_now.get("name") == "refine ninja tool"
+                and q_now.get("need") and (q_now.get("have") or 0) >= q_now["need"]):
+            break
+        if kept >= times or done >= REFINE_MAX:
             break
         hit = ui.find_text(img, REFINE_BTN_BOX, "Refine")
         cost = ocr.read(img, (800, 388, 965, 410)).lower()
         if not hit or "silver" not in cost or ui.ticked(img, 638, 398) < 8 or ui.ticked(img, 638, 424) > 2:
             _trail(img, "refine-unsure")
+            break
+        m_cost = re.search(r"(\d[\d,]*)", cost)
+        unit_cost = int(m_cost.group(1).replace(",", "")) if m_cost else _refine_cost()
+        if unit_cost >= 1000:
+            obs_cost = unit_cost
+        sil = (statehook.wallet() or {}).get("silver")
+        if sil is not None and sil < unit_cost:
+            why = f"not enough silver ({sil:,} < {unit_cost:,})"
             break
         bot.g.click(*hit)
         time.sleep(2)
@@ -273,8 +306,11 @@ def refine(bot, times):
     ui.to_town(bot)
     # A piece with a good roll is hard to beat (10-21: 15 refines, nothing better): next piece.
     nxt = piece if kept else piece + 1
-    json.dump({"piece": nxt % len(REFINE_PIECES)}, open(REFINE_STATE, "w", encoding="utf-8"))
-    return f"{done} refines on piece {piece + 1}, {kept} better rolls kept"
+    out_st = {"piece": nxt % len(REFINE_PIECES)}
+    if obs_cost:
+        out_st["cost"] = int(obs_cost)
+    json.dump(out_st, open(REFINE_STATE, "w", encoding="utf-8"))
+    return f"{done} refines on piece {piece + 1}, {kept} better rolls kept" + (f"; {why}" if why else "")
 
 
 def _pts(d):
@@ -428,7 +464,7 @@ def can_do(name, left=1):
     if kind == "refine":
         import statehook
         sil = (statehook.wallet() or {}).get("silver")
-        if sil is not None and sil < 18_000 * left:
+        if sil is not None and sil < _refine_cost() * left:
             return False
         return True
     if kind == "fights":
