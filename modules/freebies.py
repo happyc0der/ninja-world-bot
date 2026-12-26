@@ -555,29 +555,51 @@ def stamp_bubble(img):
     return best[1:] if best else None
 
 
-def _stamp_step(bot, log):
-    if not _open(bot, "ev_stamp_spree", "title_stamp_spree", ("overall check", "stamp", "check-in")):
-        return log.append("stamp spree: not running")
-    time.sleep(1)
-    img = bot.shot()
+def _stamp_open(img):
+    t = ocr.read(img, (150, 0, 1259, 330)).lower()
+    return ("overall check" in t or "stamp" in t or bool(vision.find(img, "title_stamp_spree", 0.85)))
+
+
+def _stamp_cell(img):
     cell = stamp_bubble(img)
     if not cell:
         hit = vision.find(img, "stamp_click_checkin", 0.85)
         cell = (hit[0], hit[1] + 50) if hit else None
+    return cell
+
+
+def _stamp_step(bot, log):
+    import lv100
+    if not _open(bot, "ev_stamp_spree", "title_stamp_spree", ("overall check", "stamp", "check-in")):
+        return log.append("stamp spree: not running")
+    time.sleep(1)
+    img = bot.shot()
+    cell = _stamp_cell(img)
     if not cell:
-        log.append(f"stamp spree: no Click Check-in (checked in today? count {_stamp_count(img)})")
+        cnt = _stamp_count(img)
+        if _stamp_open(img):
+            log.append(f"stamp spree: already checked in today (no Click Check-in, count {cnt})")
+            return True
+        log.append(f"stamp spree: no Click Check-in (window lost? count {cnt})")
         return None
     n = _stamp_count(img)
+    before_m = lv100.money()
     before = _words(img, (300, 150, 960, 500))
     bot.g.click(*cell)
     time.sleep(2.5)
     if _cost_dialog(bot, before):
         log.append("stamp spree: a gold dialog appeared: cancelled")
         return None
+    if lv100.guard("freebies", before_m, "stamp spree"):
+        log.append("stamp spree: STOP gold/coupons fell")
+        return None
     _close_popups(bot)
-    after = _stamp_count(bot.shot())
-    log.append(f"stamp spree: check-in ({n} -> {after})")
-    return True if (n is not None and after is not None and after > n) else None
+    img2 = bot.shot()
+    after = _stamp_count(img2)
+    bubble_gone = _stamp_open(img2) and not _stamp_cell(img2)
+    inc = n is not None and after is not None and after > n
+    log.append(f"stamp spree: check-in ({n} -> {after}{', bubble cleared' if (bubble_gone and not inc) else ''})")
+    return True if (inc or bubble_gone) else None
 
 
 STAMP_X = (1090, 80)                       # the window's red round X
