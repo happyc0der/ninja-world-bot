@@ -190,6 +190,7 @@ def run(bot):
                     log.append(f"occupy platform {plat_id}: {r}")
         finally:
             if fought:
+                time.sleep(1.5)
                 ui.to_town(bot)
 
     st["next"] = time.time() + 2 * 3600

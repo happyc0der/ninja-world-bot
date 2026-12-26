@@ -196,6 +196,7 @@ def run(bot):
                         break
         finally:
             if fought:
+                time.sleep(1.5)
                 ui.to_town(bot)
 
     st["next"] = time.time() + (600 if fought >= MAX_FIGHTS_PER_RUN else 2 * 3600)

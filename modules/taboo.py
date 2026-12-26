@@ -187,6 +187,7 @@ def run(bot):
             try:
                 lv100.fight(bot, NAME, ui.has_town_bar)
             finally:
+                time.sleep(1.5)
                 ui.to_town(bot)
             t2, _b2, _l2 = _load()
             if t2 and (t2.get("cur_stage") or 0) > cur_stage:

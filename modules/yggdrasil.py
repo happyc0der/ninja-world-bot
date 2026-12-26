@@ -617,12 +617,14 @@ def idle(bot, work=None, tick_direct=None):
                 pass
 
     disconnected = False
+    cleared_unknown = False
     try:
         while time.time() < end:
             kind, g, img = look(bot)
             last_look = time.time()
             if kind != last:
                 last, since = kind, time.time()
+                cleared_unknown = False
             if kind == "disconnected":
                 log.append("disconnected")
                 disconnected = True
@@ -684,6 +686,10 @@ def idle(bot, work=None, tick_direct=None):
                 _restore()
                 finish(bot, st, log)
             else:
+                if not started and not cleared_unknown and time.time() - since >= 6:
+                    cleared_unknown = True
+                    ui.to_town(bot)
+                    continue
                 if time.time() - since > 60:
                     log.append("unknown screen")
                     break
