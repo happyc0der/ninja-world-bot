@@ -155,8 +155,11 @@ def run(bot):
                    or getattr(bot, "direct_only", False))
     if not _direct_ctx and direct.available("__nwPlaneFight"):
         try:
-            for ch_name, sids, _cost in CHAPTERS:
+            for ch_idx, (ch_name, sids, _cost) in enumerate(CHAPTERS):
                 if fought >= MAX_FIGHTS_PER_RUN or lv100.stopped(NAME):
+                    break
+                # Don't waste fights/Flash RAM poking harder chapters before Ch1 is cleared
+                if ch_idx > 0 and not beaten_ids and st["losses"].get(CHAPTERS[0][0], 0) >= 1:
                     break
                 if st["losses"].get(ch_name, 0) >= MAX_LOSSES:
                     continue
