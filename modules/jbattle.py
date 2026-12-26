@@ -371,7 +371,8 @@ def _occupy_direct(bot, st, d, log):
                     return
             elif r.get("fight") and not _ours(t, page, best["slot"]):
                 log.append(f"page {page} slot {best['slot']}: occupy started a fight (direct)")
-                if not getattr(state, "WORKER_DIRECT", False):
+                if not (getattr(state, "WORKER_DIRECT", False) or getattr(state, "DIRECT", None)
+                        or getattr(bot, "direct_only", False)):
                     lv100.fight(bot, "jbattle", lambda im: lv100.title(im, TITLE, "jinchuriki"))
                 st["next"] = time.time() + 3600
                 return
