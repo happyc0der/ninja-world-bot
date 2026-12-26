@@ -369,12 +369,12 @@ def run(bot):
     if lv100.stopped(NAME):
         return "stopped (data/elite_stopped; delete it to resume)"
     st = _state()
-    if st["done"] and st["joined"] and st.get("toasted"):
-        return f"done today ({st['fights']} challenges)"
-    log = []
     import state, datetime as dt, direct
     from bot import SERVER_TZ
     rec = state.latest("SC_CrossServerWar_EliteRecRet", today=True)
+    if st["done"] and st["joined"] and st.get("toasted") and (rec is None or rec.get("challenges_left", 0) <= 0):
+        return f"done today ({st['fights']} challenges)"
+    log = []
     if (not rec or "applied" not in rec or (time.time() - rec.get("_t", 0) > 600 and not st.get("toasted"))) \
             and direct.available("__nwEliteRecReq"):
         tr = time.time()
@@ -430,8 +430,9 @@ def run(bot):
                 log.append(f"toast direct refused ({reply.get('error_text') or reply.get('error')})")
     noon = now.replace(hour=12, minute=0, second=0, microsecond=0).timestamp()
     ent = state.latest("SC_CrossServerWar_EntrantStatus")
-    fight_due = (not st["done"] and 12 <= now.hour < 22
-                 and (rec is None or rec.get("challenges_left", 0) > 0)
+    fight_due = (12 <= now.hour < 22
+                 and ((rec is not None and rec.get("challenges_left", 0) > 0)
+                      or (rec is None and not st["done"]))
                  and (ent is None or ent["_t"] < noon or bool(ent.get("today_is_join"))))
     join_pending = (now.hour, now.minute) >= (5, 30) and not (st["joined"] or applied == 1) \
         and st.get("no_join_day") != _today()
@@ -491,7 +492,7 @@ def run(bot):
         rec = _record(t_open)
         mine = rec["pvp_power"] if rec else _num(img, POWER_BOX)
         seen, targets, unpicked = {"since": t_open}, {}, None
-        while st["fights"] < MAX_FIGHTS:
+        while st["fights"] < MAX_FIGHTS + 4:
             img = _settle(bot)
             if img is None:
                 log.append("stopped: the match screen didn't come back")
@@ -500,6 +501,8 @@ def run(bot):
             left = rec["challenges_left"] if rec else _num(img, LEFT_BOX)
             if left == 0:
                 log.append("no challenges left")
+                break
+            if rec is None and st["fights"] >= MAX_FIGHTS:
                 break
             pick = _choose(bot, img, seen) if not unpicked else (None, unpicked)
             if pick[0] is None:
@@ -544,7 +547,7 @@ def run(bot):
                        + (f"; chart off ({seen['nochart']})" if seen.get("nochart") else ""))
         if unpicked:
             log.append(f"rival choice failed ({unpicked}): the game's pick was used from then on")
-        if left == 0 or st["fights"] >= MAX_FIGHTS:
+        if left == 0 or (rec is None and st["fights"] >= MAX_FIGHTS):
             st["done"] = True
             _save(st)
     elif time.strftime("%H") >= "22":

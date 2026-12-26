@@ -142,6 +142,8 @@ def look(bot):
         return None, [], img
     g = [(t.strip(), (x1 + x2) / 2, (y1 + y2) / 2) for t, (x1, y1, x2, y2) in ocr.groups(img, SCREEN)]
     text = " ".join(t.lower() for t, x, y in g if not (x < 395 and y > 430))
+    if "wrong server static data" in text:
+        return "alert", g, img
     if "settle rewards" in text:
         return "settle", g, img
     if "comprehension finished" in text:
@@ -235,6 +237,15 @@ def finish(bot, st, log):
                         w in ocr.read(fresh, (380, 150, 900, 560)).lower() for w in NEVER):
                     bot.g.click(632, 385)
                     time.sleep(2.5)
+                    ok = True
+        elif kind == "alert":
+            _trail(img, "alert")
+            ok = _press(bot, g, img, "confirm", POPUP)
+            if not ok:
+                hit = ui.find_text(img, (520, 350, 760, 440), "confirm")
+                if hit:
+                    bot.g.click(*hit)
+                    time.sleep(1.5)
                     ok = True
         elif kind == "settle":
             _trail(img, "settle")
@@ -504,6 +515,14 @@ def run(bot):
                     if statehook.latest("S2C_World_Tree_Get_Calcu_Info", since=last_look) is not None or time.time() - last_look >= 600:
                         break
                 _restore()
+            elif kind == "alert":
+                _restore()
+                _trail(img, "alert")
+                if not _press(bot, g, img, "confirm", POPUP):
+                    hit = ui.find_text(img, (520, 350, 760, 440), "confirm")
+                    if hit:
+                        bot.g.click(*hit)
+                        time.sleep(1.5)
             elif kind in ("finished", "settle", "list"):
                 _restore()
                 finish(bot, st, log)                  # (a comprehension can also end at its limit)
@@ -653,6 +672,14 @@ def idle(bot, work=None, tick_direct=None):
                 _restore()
                 if exit_all:
                     break
+            elif kind == "alert":
+                _restore()
+                _trail(img, "alert")
+                if not _press(bot, g, img, "confirm", POPUP):
+                    hit = ui.find_text(img, (520, 350, 760, 440), "confirm")
+                    if hit:
+                        bot.g.click(*hit)
+                        time.sleep(1.5)
             elif kind in ("finished", "settle", "list"):
                 _restore()
                 finish(bot, st, log)

@@ -33,7 +33,8 @@ def _state():
     except (OSError, ValueError):
         st = {}
     if st.get("day") != server_day():
-        st = {"day": server_day(), "losses": 0}
+        st = {"day": server_day(), "losses": 0, "award_blocked": {}}
+    st.setdefault("award_blocked", {})
     return st
 
 
@@ -89,11 +90,14 @@ def run(bot):
     cur_stage = tower.get("cur_stage") or 0
     surplus = tower.get("surplus") or 0
 
-    # 1. Claim any unclaimed floor awards (zero-UI)
+    # 1. Claim any unclaimed floor awards (zero-UI); skip IDs rejected by server (e.g. error 10) for 24h
     if direct.available("__nwTabooAward"):
+        blocked = st.setdefault("award_blocked", {})
         for fl in (tower.get("floors") or []):
             if fl.get("got") == 0:
                 sid = fl["stage_id"]
+                if time.time() < blocked.get(str(sid), 0):
+                    continue
                 before = lv100.money()
                 t = time.time()
                 rc = direct.call("__nwTabooAward", sid)
@@ -104,6 +108,10 @@ def run(bot):
                     return "; ".join(log)
                 if r and not r.get("error"):
                     log.append(f"claimed Taboo award {sid}")
+                    blocked.pop(str(sid), None)
+                elif r and r.get("error"):
+                    blocked[str(sid)] = time.time() + 24 * 3600
+                    log.append(f"taboo award {sid} skipped 24h ({r.get('error_text') or r.get('error')})")
 
     # 2. Auto-sweep cleared floor when surplus > 0 (zero-UI)
     if direct.available("__nwTabooAuto") and surplus > 0 and cur_stage > 0:

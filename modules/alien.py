@@ -178,8 +178,8 @@ def run(bot):
                         st["losses"][ch_name] = MAX_LOSSES
                         break
                     fought += 1
-                    res_pkt = statehook.wait_for("SC_SingleBattleResult", t, timeout=4)
                     lv100.fight(bot, NAME, ui.has_town_bar)
+                    res_pkt = statehook.latest("SC_SingleBattleResult", since=t)
                     won = bool(res_pkt and not res_pkt.get("error") and res_pkt.get("win"))
                     if not res_pkt:
                         d2 = _load()

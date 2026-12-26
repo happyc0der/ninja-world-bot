@@ -220,8 +220,8 @@ def run(bot):
                         st.setdefault("losses", {})[str(cid)] = MAX_LOSSES
                         break
                     fought = True
-                    res_pkt = statehook.wait_for("SC_SingleBattleResult", t, timeout=4)
                     lv100.fight(bot, NAME, ui.has_town_bar)
+                    res_pkt = statehook.latest("SC_SingleBattleResult", since=t)
                     if res_pkt and not res_pkt.get("error"):
                         if res_pkt.get("win"):
                             log.append(f"cleared epic stage {nxt}!")
