@@ -18,6 +18,7 @@ import os
 import struct
 import time
 
+import config
 import lv100
 import progression
 import statehook
@@ -30,6 +31,7 @@ STATE = os.path.join(HERE, "data", "wings_state.json")
 SILVER_BTN = (749, 500)
 PRESSES = 20
 BUDGET = 12_000_000
+SILVER_FLOOR = int(config.get("resources.wings_silver_floor", 10_000_000))
 PRICE_AT = 26
 PRESSES_AT = 30
 NORMAL_CAMP = 10001
@@ -49,6 +51,22 @@ def _save(st):
         json.dump(st, f)
 
 
+def _silver_ok(need):
+    """Keep Silver above SILVER_FLOOR so wings never starves fortify, beastraise, or dailytask,
+    and yield while Daily Task has an active unfinished Fortify Ninja Tool quest."""
+    silver = (statehook.wallet() or {}).get("silver")
+    if silver is not None and silver - need < SILVER_FLOOR:
+        return False
+    try:
+        from modules import dailytask
+        q = (dailytask._server_state() or {}).get("quest") or {}
+        if q.get("name") == "fortify ninja tool" and (q.get("have") or 0) < (q.get("need") or 0):
+            return False
+    except Exception:
+        pass
+    return True
+
+
 def ready(bot):
     from bot import server_day
     if lv100.stopped(NAME):
@@ -58,9 +76,8 @@ def ready(bot):
     if st.get("cave_day") != day:
         return True
     if st.get("done") != day:
-        silver = (statehook.wallet() or {}).get("silver")
         need = st.get("price") or (500_000 if st.get("spent") else 50_000)
-        if silver is None or silver >= need:
+        if _silver_ok(need):
             return True
     info = statehook.latest("SC_Wing_LoadInfoRet") or {}
     # Prefer saved st["colorful_feather"] if it's newer than the cached LoadInfoRet
@@ -313,6 +330,13 @@ def run(bot):
                 log.append(f"today's {BUDGET:,} silver budget is used ({spent:,})")
             else:
                 for _ in range(PRESSES):
+                    cur_need = price or 50_000
+                    if not _silver_ok(cur_need):
+                        sil = (statehook.wallet() or {}).get("silver")
+                        why = (f"silver floor ({sil:,} - {cur_need:,} < {SILVER_FLOOR:,})"
+                               if sil is not None and sil - cur_need < SILVER_FLOOR
+                               else "yielding silver to Daily Task (fortify)")
+                        break
                     before = lv100.money()
                     t = time.time()
                     if use_direct:

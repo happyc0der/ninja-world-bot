@@ -97,7 +97,12 @@ def load_maxed():
 
 
 def save_maxed(maxed):
-    json.dump({"maxed": maxed}, open(STATE, "w", encoding="utf-8"))
+    try:
+        st = json.load(open(STATE, encoding="utf-8"))
+    except (OSError, ValueError):
+        st = {}
+    st["maxed"] = maxed
+    json.dump(st, open(STATE, "w", encoding="utf-8"))
 
 
 def trail(img, label):
@@ -167,12 +172,41 @@ def _all_capped():
     return True
 
 
-_SILVER_WAIT = {"silver": None, "at": 0.0}
+_SILVER_WAIT = {"silver": None, "at": 0.0, "loaded": False}
 _SILVER_WAIT_MAX_S = 3600
+
+
+def _load_silver_wait():
+    if _SILVER_WAIT["loaded"]:
+        return
+    _SILVER_WAIT["loaded"] = True
+    try:
+        sw = json.load(open(STATE, encoding="utf-8")).get("silver_wait") or {}
+        if sw.get("silver") is not None and time.time() - float(sw.get("at") or 0) < _SILVER_WAIT_MAX_S:
+            _SILVER_WAIT["silver"] = int(sw["silver"])
+            _SILVER_WAIT["at"] = float(sw["at"])
+    except (OSError, ValueError, TypeError):
+        pass
+
+
+def _save_silver_wait():
+    try:
+        st = json.load(open(STATE, encoding="utf-8"))
+    except (OSError, ValueError):
+        st = {}
+    if _SILVER_WAIT["silver"] is None:
+        st.pop("silver_wait", None)
+    else:
+        st["silver_wait"] = {"silver": _SILVER_WAIT["silver"], "at": _SILVER_WAIT["at"]}
+    try:
+        json.dump(st, open(STATE, "w", encoding="utf-8"))
+    except OSError:
+        pass
 
 
 def _silver_blocked():
     import statehook
+    _load_silver_wait()
     s0 = _SILVER_WAIT["silver"]
     if s0 is None:
         return False
@@ -181,6 +215,7 @@ def _silver_blocked():
     cur = (statehook.wallet() or {}).get("silver")
     if cur is not None and cur > s0 + 1_000_000:
         _SILVER_WAIT["silver"] = None
+        _save_silver_wait()
         return False
     return True
 
@@ -374,7 +409,9 @@ def _run_direct_locked(bot, learn=True):
                 cap = level
                 log.append(f"{h['name']} capped at {level} ({r.get('error_text') or r['error']})")
                 break
-            _SILVER_WAIT["silver"] = None
+            if _SILVER_WAIT["silver"] is not None:
+                _SILVER_WAIT["silver"] = None
+                _save_silver_wait()
             cur_gold = (statehook.wallet() or {}).get("gold")
             if cur_gold is not None and gold0 is not None and cur_gold < gold0:
                 log.append(f"STOP: gold dropped during fortify ({gold0} -> {cur_gold})")
@@ -395,6 +432,8 @@ def _run_direct_locked(bot, learn=True):
     if done == 0 and silver_hit is not None:
         _SILVER_WAIT["silver"] = (statehook.wallet() or {}).get("silver") or 0
         _SILVER_WAIT["at"] = time.time()
+        _SILVER_WAIT["loaded"] = True
+        _save_silver_wait()
         log.append(f"server: {silver_hit}")
     elif silver_hit is not None:
         log.append(f"server: {silver_hit}")

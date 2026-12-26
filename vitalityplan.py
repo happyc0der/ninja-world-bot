@@ -31,6 +31,32 @@ def daily_reserve():
         return NEXT_CLEAR_STAGE
 
 
+def expiring_buff():
+    """Extra Vitality (military_orders_buff, refreshed non-stacking to 5 at 12:00 & 18:00 ET)
+    that would be overwritten before either Daily Task or Jinchuriki Battle can use it.
+    Because the server spends military_orders_buff BEFORE military_orders stock, spending this
+    on realms/stages costs stock 0 and rescues free EXP that otherwise vanishes at refresh."""
+    import datetime as dt
+    import statehook
+    from bot import SERVER_TZ
+    w = statehook.wallet() or {}
+    buff = int(w.get("military_orders_buff") or 0)
+    if buff <= 0 or daily_reserve() > 0:
+        return 0
+    now = dt.datetime.now(SERVER_TZ)
+    # Preserve the 18:00 buff overnight (18:00-23:59) so tomorrow's 00:00 Daily Task spends it
+    # first; whatever remains after Daily Task finishes (00:00-11:59) is rescued before 12:00.
+    if now.hour >= 18:
+        return 0
+    next_refresh = now.replace(hour=12 if now.hour < 12 else 18, minute=0, second=0, microsecond=0).timestamp()
+    from modules import jbattle
+    held = jbattle._state().get("held") or {}
+    end = held.get("end") or (held.get("since", 0) + held.get("hours", jbattle.HOURS) * 3600 if held else 0)
+    if end <= 0 or end < next_refresh:
+        return 0
+    return buff
+
+
 def spendable(purpose):
     """Vitality `purpose` may spend now (see the docstring), or None without the tap."""
     import statehook
@@ -41,11 +67,15 @@ def spendable(purpose):
     if purpose == "jbattle":
         return v
     from modules import jbattle
-    return v - jbattle.reserve()
+    base = v - jbattle.reserve()
+    eb = expiring_buff()
+    return max(base, eb) if eb else base
 
 
 def summary():
     import statehook
     from modules import jbattle
+    eb = expiring_buff()
+    extra = f", expiring buff {eb}" if eb else ""
     return (f"Vitality {statehook.vitality()}: Daily Task keeps {daily_reserve()}, Jinchuriki keeps "
-            f"{jbattle.reserve()}, realms/stages may spend {spendable('stages')}")
+            f"{jbattle.reserve()}{extra}, realms/stages may spend {spendable('stages')}")

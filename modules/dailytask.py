@@ -397,25 +397,59 @@ def _stalled(d):
     return runs >= 2
 
 
-def can_do(name):
+def can_do(name, left=1):
     """Can the bot finish this task today? (Only one task can be ongoing, so accepting one it
     can't finish blocks the whole ladder - 2026-10-21 an Arena task stuck at 1/3 all day.)
     A task whose count the bot's work didn't move is skipped for the rest of the day."""
     if name in _progress()["skip"]:
         return False
     kind = DOABLE.get(name)
+    left = max(1, int(left or 1))
     if kind == "arena":
         from modules import arena
         return not arena.load_state().get("done")
     if kind == "fortify":
-        # every formation piece at its cap (the main character's level): no press can count
-        # (10-26 00:12-04:3x "fortify ninja tool x2" sat at 0/2 and blocked the ladder)
+        # every formation piece at its cap OR fortify already hit Not Enough Silver: don't
+        # deadlock the daily task ladder for hours waiting on silver (12-26: stuck 16h at 4/10)
         from modules import fortify
-        return fortify._all_capped() is not True
+        return fortify._all_capped() is not True and not fortify._silver_blocked()
+    if kind == "janken":
+        import statehook
+        sil = (statehook.wallet() or {}).get("silver")
+        if sil is not None and sil < 400_000:
+            return False
+        return True
+    if kind == "beast":
+        import statehook
+        sil = (statehook.wallet() or {}).get("silver")
+        if sil is not None and sil < 150_000 * left:
+            return False
+        return True
+    if kind == "refine":
+        import statehook
+        sil = (statehook.wallet() or {}).get("silver")
+        if sil is not None and sil < 18_000 * left:
+            return False
+        return True
+    if kind == "fights":
+        import vitalityplan
+        v = vitalityplan.spendable("daily")
+        if v is not None and v < left:
+            return False
+        return True
     if kind == "coupons":                 # 2 coupon ramen makes, else Arena +1 chance (Keshav),
         from modules import ramen         # all inside the 6-coupon-a-day budget
         return ramen.can_double_reward()
-    return kind in ("fortify", "janken", "fights", "beast", "refine")
+    return False
+
+
+def _has_alternative(srv, skip_id=None):
+    """True if another doable offer is on the board or a free/card refresh is available."""
+    import lv100
+    if any(d["pos"] and d.get("id") != skip_id and can_do(d["name"], d.get("need"))
+           for d in (srv.get("offers") or [])):
+        return True
+    return (srv.get("fresh_count") or 0) == 0 or lv100.count(REFRESH_CARD) >= 1
 
 
 def _scan(bot):
@@ -683,7 +717,9 @@ def _run_server(bot, srv):
         _remember(q["name"])
         if DOABLE.get(q["name"]) in ("janken", "beast", "refine", "fights") and _stalled(q):
             log.append(f"{q['name']} stuck at {q['have']}/{q['need']} though the work is done: giving it up for today")
-        if not can_do(q["name"]) and not (q.get("need") and q.get("have", 0) >= q["need"]) and (q["pos"] or zero_ui) and _abandon(bot, q, log):
+        left_q = max(1, (q.get("need") or 1) - (q.get("have") or 0))
+        if (not can_do(q["name"], left_q) and not (q.get("need") and q.get("have", 0) >= q["need"])
+                and _has_alternative(srv, q.get("id")) and (q["pos"] or zero_ui) and _abandon(bot, q, log)):
             q = None
     #    Keshav's order (2026-10-21): Double Reward, then a Target Task match (most points),
     #    then most points; nothing doable -> Refresh, only while it is free.
@@ -692,7 +728,7 @@ def _run_server(bot, srv):
         # never exhaust the accept loop below.
         for _rc in range(5):
             srv = _server_state() or srv
-            offers = [d for d in srv["offers"] if d["pos"] and can_do(d["name"])]
+            offers = [d for d in srv["offers"] if d["pos"] and can_do(d["name"], d.get("need"))]
             targets = [d["name"] for d in srv["offers"] if d["event"] in srv["targets"]]
             pick = _choose(offers, targets)
             if not pick or pick.get("double") or any(o["name"] in targets for o in offers) or not srv.get("targets"):
@@ -713,7 +749,7 @@ def _run_server(bot, srv):
             log.append(f"card refresh for Target Task ({used_rc + 1}/5, pts {info_today['point']}/150)")
         for _ in range(4):
             srv = _server_state() or srv
-            offers = [d for d in srv["offers"] if d["pos"] and can_do(d["name"])]
+            offers = [d for d in srv["offers"] if d["pos"] and can_do(d["name"], d.get("need"))]
             targets = [d["name"] for d in srv["offers"] if d["event"] in srv["targets"]]
             pick = _choose(offers, targets)
             if pick and pick.get("id") and direct.available("__nwDailyAccept"):
@@ -754,7 +790,7 @@ def _run_server(bot, srv):
     if not zero_ui:
         ui.to_town(bot)
     # 4. Work on it.
-    if q and can_do(q["name"]):
+    if q and can_do(q["name"], max(1, (q.get("need") or 1) - (q.get("have") or 0))):
         _work(bot, q["name"], q["have"], q["need"], log)
     status = f"{done}/{total} done today" if done is not None else "count unread"
     ongoing = f"{q['name']} {q['have']}/{q['need']}" if q else "none"
@@ -796,13 +832,16 @@ def ready(bot):
         done = _done_today()
         if done is not None and done >= 10:
             return False
-        doable = [d for d in srv["offers"] if d["pos"] and can_do(d["name"])]
+        doable = [d for d in srv["offers"] if d["pos"] and can_do(d["name"], d.get("need"))]
         if not doable and (srv.get("fresh_count") or 0) > 0 and lv100.count(REFRESH_CARD) < 1:
             return False
         return True
+    left_q = max(1, (q.get("need") or 1) - (q.get("have") or 0))
     if DOABLE.get(q["name"]) in ("fortify", "arena"):
-        return not can_do(q["name"])      # done by their own modules; a run only to give it up
-    return can_do(q["name"])
+        return (not can_do(q["name"], left_q)) and _has_alternative(srv, q.get("id"))
+    if not can_do(q["name"], left_q):
+        return _has_alternative(srv, q.get("id"))
+    return True
 
 
 def _finish_hidden(q):
@@ -833,7 +872,7 @@ def run(bot):
     if srv is not None:
         q = srv["quest"]
         if (q and not (q["need"] and q["have"] >= q["need"]) and _ladder_waiting() is False
-                and can_do(q["name"]) and not _stalled(q)):     # stuck: the full run gives it up
+                and can_do(q["name"], max(1, (q.get("need") or 1) - (q.get("have") or 0))) and not _stalled(q)):     # stuck: the full run gives it up
             log = []                      # work only: no window round trip
             _work(bot, q["name"], q["have"], q["need"], log)
             return "; ".join(log + [f"ongoing: {q['name']} {q['have']}/{q['need']}"])
