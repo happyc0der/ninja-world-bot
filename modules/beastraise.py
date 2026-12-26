@@ -550,12 +550,18 @@ def _claim_finished_direct(bot, log):
 
 def _raisable(b, info, role=None):
     """Below its max level and either idle (raise_slot == 0) or finished & unclaimed."""
+    import statehook
     now = time.time()
     if b.get("raise_slot") and b.get("raise_until") and now >= b["raise_until"] + 15:
         return True
     if role and now < (_local_until().get(role) or 0):
         return False
-    return (b.get("level") or 0) < (info.get("max_level") or 99) and not b.get("raise_slot")
+    if (b.get("level") or 0) >= (info.get("max_level") or 99) or b.get("raise_slot"):
+        return False
+    silver = (statehook.wallet() or {}).get("silver")
+    if silver is not None and silver < 320_000:
+        return False
+    return True
 
 
 def ready(bot):
