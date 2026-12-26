@@ -294,6 +294,21 @@ def _run_direct(bot):
     vigor = int(m.get("vigor") or 0)
     last_opened = int(m.get("last_opened") or 0)
     log = []
+    # Check & collect any lingering uncollected Blast Award treasure before guiding
+    if direct.available("__nwEightBlastAward"):
+        tb = time.time()
+        if direct.ok(direct.call("__nwEightBlastAward")):
+            ba = statehook.wait_for("S2C_Eight_Inner_Gates_Blast_Award", tb, timeout=4)
+            if ba and "vigor" in ba:
+                vigor = int(ba["vigor"])
+            if ba and ba.get("boxes"):
+                t_s0 = time.time()
+                direct.call("__nwEightGatesStop")
+                statehook.wait_for("S2C_Eight_Inner_Gates_Blast_Double", t_s0, timeout=4)
+                aw0 = statehook.wait_for("S2C_Eight_Inner_Gates_Blast_Award", t_s0, timeout=4)
+                if aw0 and "vigor" in aw0:
+                    vigor = int(aw0["vigor"])
+                log.append("claimed pending Blast Award (Stop)")
     max_cost, max_guides = _guide_cap()
     pressed = 0
     retried_pending = False

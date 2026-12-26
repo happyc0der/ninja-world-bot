@@ -113,6 +113,32 @@ def run(bot):
     best_floor = d.get("best_floor") or 0
     cost_count = d.get("cost_count") or 0
 
+    # 1b. Claim any unclaimed First-Kill Ranking Award on cleared stages (zero-UI, 0 gold)
+    if best_floor >= 10100001 and direct.available("__nwDungeonRankList") and direct.available("__nwDungeonRankAward"):
+        me_name = (statehook.char_name() or "").lower()
+        checked = set(st.get("rank_checked") or [])
+        for stage_id in range(10100001, min(best_floor, 10100100) + 1):
+            if stage_id in checked:
+                continue
+            tr = time.time()
+            if not direct.ok(direct.call("__nwDungeonRankList", stage_id)):
+                break
+            rl = statehook.wait_for("S2C_Dungeons_Get_RankingList", tr, timeout=4)
+            if not rl:
+                break
+            rows = rl.get("rows") or []
+            if rows and (rows[0].get("name") or "").lower() == me_name and rows[0].get("flag") == 0:
+                before = lv100.money()
+                direct.call("__nwDungeonRankAward", stage_id)
+                time.sleep(0.6)
+                if lv100.guard(NAME, before, f"dungeon first-kill award {stage_id}"):
+                    log.append("STOP: gold/coupons fell on first-kill award")
+                    _save(st)
+                    return "; ".join(log)
+                log.append(f"claimed Undertown first-kill award {stage_id}")
+            checked.add(stage_id)
+        st["rank_checked"] = sorted(checked)
+
     # 2. Daily clean sweep & drop claim (zero-UI)
     if best_floor > 0 and last_floor < best_floor and direct.available("__nwDungeonClean"):
         before = lv100.money()

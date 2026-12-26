@@ -53,14 +53,66 @@ def period():
     return f"{now:%Y-%m}-{'a' if now.day < 20 else 'b'}"
 
 
+def _streak_claimable():
+    """Return list of normal-track streak gift IDs with reward == 0 (claimable)."""
+    import state
+    info = state.latest("SC_WorldMatchStreak_Info")
+    if not info or not info.get("rows"):
+        return []
+    return [int(r["id"]) for r in info["rows"] if r.get("reward") == 0 and (r.get("id") or 0) > 0]
+
+
+def _claim_streaks(log, st):
+    import direct, lv100
+    if not (direct.available("__nwStreakInfo") and direct.available("__nwStreakClaim")):
+        return 0
+    t = time.time()
+    if direct.ok(direct.call("__nwStreakInfo")):
+        info = statehook.wait_for("SC_WorldMatchStreak_Info", t, timeout=5)
+    else:
+        info = None
+    if not info or not info.get("rows"):
+        return 0
+    claimed = 0
+    refused = False
+    for row in info["rows"]:
+        if row.get("reward") != 0 or not row.get("id"):
+            continue
+        sid = int(row["id"])
+        before = lv100.money()
+        tc = time.time()
+        rc = direct.call("__nwStreakClaim", sid)
+        r = statehook.wait_for("SC_WorldMatchStreak_Reward", tc, timeout=5) if direct.ok(rc) else None
+        if lv100.guard(NAME, before, f"global arena streak {sid}"):
+            log.append("STOP: gold/coupons fell on streak claim")
+            return claimed
+        if r and not r.get("error"):
+            claimed += 1
+            log.append(f"streak reward {sid} claimed")
+        else:
+            refused = True
+            log.append(f"streak reward {sid} refused ({r})")
+    if claimed:
+        # SC_WorldMatchStreak_Reward does not resend Info; refresh so ready() sees updated state
+        tr = time.time()
+        if direct.ok(direct.call("__nwStreakInfo")):
+            statehook.wait_for("SC_WorldMatchStreak_Info", tr, timeout=4)
+    if refused:
+        st["streak_next"] = time.time() + 2 * 3600
+    return claimed
+
+
 def ready(bot):
-    import lv100
+    import direct, lv100
     if lv100.stopped(NAME):
         return False
+    st = _state()
+    if direct.available("__nwStreakInfo") and direct.available("__nwStreakClaim"):
+        if time.time() >= st.get("streak_next", 0) and (_streak_claimable() or st.get("streak_day") != server_day()):
+            return True
     p = period()
     if p is None:
         return False
-    st = _state()
     return not (st.get("period") == p and (st.get("done") or st.get("day") == server_day()))
 
 
@@ -108,25 +160,32 @@ def claim(bot, log, used_ui=None):
 
 
 def run(bot, force=False):
-    import lv100
+    import direct, lv100
     if lv100.stopped(NAME):
         return "stopped (data/globalarenareward_stopped; delete it to resume)"
     p = period()
     st = _state()
-    if not force and (p is None or st.get("period") == p and (st.get("done") or st.get("day") == server_day())):
-        return "not a claim day" if p is None else "done for this claim period" if st.get("done") else "tried today"
     log = []
+    need_rank = force or (p is not None and not (st.get("period") == p and (st.get("done") or st.get("day") == server_day())))
+    need_streak = direct.available("__nwStreakInfo") and direct.available("__nwStreakClaim") and (
+        force or (time.time() >= st.get("streak_next", 0) and (_streak_claimable() or st.get("streak_day") != server_day())))
+    if not need_rank and not need_streak:
+        return "not a claim day" if p is None else "done for this claim period" if st.get("done") else "tried today"
     used_ui = [False]
     try:
-        err = claim(bot, log, used_ui=used_ui)
-        if p is not None:
-            st.update(period=p, day=server_day(), done=err == 0)
-        if err == 0:
-            log.append("rank reward received")
-        elif err is not None:
-            log.append(f"refused: error {err} {statehook.error_text(err)}".strip())
+        if need_streak:
+            _claim_streaks(log, st)
+            st["streak_day"] = server_day()
+        if need_rank:
+            err = claim(bot, log, used_ui=used_ui)
+            if p is not None:
+                st.update(period=p, day=server_day(), done=err == 0)
+            if err == 0:
+                log.append("rank reward received")
+            elif err is not None:
+                log.append(f"refused: error {err} {statehook.error_text(err)}".strip())
     finally:
         _save(st)
         if used_ui[0]:
             ui.to_town(bot)
-    return "; ".join(log)
+    return "; ".join(log or ["no streak rewards claimable"])

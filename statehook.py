@@ -315,7 +315,9 @@ SENDERS = {   # processor class -> [(callback name, its method)]
                             ("__nwDungeonDrop", "nwDungeonDrop"),
                             ("__nwDungeonPracticeInfo", "nwDungeonPracticeInfo"),
                             ("__nwDungeonPracticeAward", "nwDungeonPracticeAward"),
-                            ("__nwDungeonOccupy", "nwDungeonOccupy")],
+                            ("__nwDungeonOccupy", "nwDungeonOccupy"),
+                            ("__nwDungeonRankList", "nwDungeonRankList"),
+                            ("__nwDungeonRankAward", "nwDungeonRankAward")],
     # Wave T.2: Alien Invasion / Plane (act=46, zero gold packets)
     "TProcessorAlien": [("__nwPlaneLoad", "PerformPacket_CS_Plane_Load_Req"),
                         ("__nwPlaneFight", "nwPlaneFight"),
@@ -351,9 +353,14 @@ SENDERS = {   # processor class -> [(callback name, its method)]
     "TProcessorOrangeEquipment@Mount": [("__nwOrangeFree", "nwOrangeFree"), ("__nwOrangeFreeTimes", "nwOrangeFreeTimes")],
     "TProcessorHeros": [("__nwMount", "Perform_CS_MountEquipment"),
                         # the Ninjas window's "unequip all" for one ninja (added below)
-                        ("__nwUnloadAll", "nwUnloadAll")],
+                        ("__nwUnloadAll", "nwUnloadAll"),
+                        # Wave V.2: Titles load & equip (zero gold, UI-null-safe)
+                        ("__nwTitleLoad", "PerformPacket_CS_LoadTitleList_Req"),
+                        ("__nwTitleEquip", "nwTitleEquip")],
     # S.Wpn Enhance: nwSWpnEnhance (added below), type 0 only (1 = Gold Enhance can't be sent)
-    "TProcessorTalisman": [("__nwSWpnEnhance", "nwSWpnEnhance")],
+    # Wave V.2: nwSWpnCombine (combine 20x 14107138 Enhance Fragments -> 1x 14100019 Talisman, 0 gold)
+    "TProcessorTalisman": [("__nwSWpnEnhance", "nwSWpnEnhance"),
+                           ("__nwSWpnCombine", "nwSWpnCombine")],
     # Bag space (modules/bagspace.py): nwSellItem / nwDepotToBag (added below), one stack each,
     # through the client's own sell and Temp Vault methods
     # Ramen Shop: Wave M full zero-UI daily loop (FCostGold==-777 one-shot latch for free make)
@@ -375,11 +382,12 @@ SENDERS = {   # processor class -> [(callback name, its method)]
     # Ninja World War shop (NWW points) + 1-click free registration
     "TProcessorKingWar": [("__nwKingWarBuy", "nwKingWarBuy"),
                           ("__nwKingWarApply", "nwKingWarApply")],
-    # Wave L: Eight Gates (Gentle Guide=1, Stop=1 hardcoded in AS3; panels guarded on FIsInitilization)
+    # Wave L+V.2: Eight Gates (Gentle Guide=1, Stop=1 hardcoded in AS3; Blast Award 0B claim)
     "TProcessorWindowManEightDoor": [("__nwEightGatesInfo", "nwEightGatesInfo"),
                                      ("__nwEightGatesGuide", "nwEightGatesGuide"),
                                      ("__nwEightGatesStop", "nwEightGatesStop"),
-                                     ("__nwEightGatesOpen", "nwEightGatesOpen")],
+                                     ("__nwEightGatesOpen", "nwEightGatesOpen"),
+                                     ("__nwEightBlastAward", "PACKETID_C2S_Eight_Inner_Gates_Blast_Award")],
     # Wave L: Accessories enhance (mode=2 gem/spar hardcoded in AS3)
     "TProcessorWindowAccessoryMain": [("__nwAccessoryEnhance", "nwAccessoryEnhance")],
     # Wave L+P: Elite Match 1-click free registration, record refresh, & hardcoded 10K silver Plum Wine toast
@@ -405,12 +413,39 @@ SENDERS = {   # processor class -> [(callback name, its method)]
                                ("__nwSummonOccupy", "nwSummonOccupy"),
                                ("__nwSummonFinish", "nwSummonFinish")],
     # Jinchuriki Awakening (docs/awaken-skills.md): the read-only bag request (what opening sends)
-    # and nwAwakenSynth (added below)
+    # and nwAwakenSynth (added below); Wave V.2 nwAwakenAutoDecompose hardcodes u32(1) Basic/Green only
     "TProcessorWindowManAwaken": [("__nwAwakenBag", "PACKETID_C2S_Awaken_Get_Bag_Info"),
                                   ("__nwAwakenSynth", "nwAwakenSynth"), ("__nwAwakenEquip", "nwAwakenEquip"),
                                   ("__nwAwakenExchange", "PACKETID_C2S_Awaken_Exchange_Idolum_Info"),
                                   ("__nwAwakenIdolumInfo", "nwAwakenIdolumInfo"),
-                                  ("__nwAwakenExplore", "nwAwakenExplore")],
+                                  ("__nwAwakenExplore", "nwAwakenExplore"),
+                                  ("__nwAwakenAutoDecompose", "nwAwakenAutoDecompose")],
+    # Wave V.2: Ninja Clash / Palace (STRICT F2P: NEVER AddFightTimesReq or ClearCDReq)
+    "TProcessorPalace": [("__nwPalaceEnter", "nwPalaceEnter"),
+                         ("__nwPalaceRecord", "PacketPerform_CS_UserRecordReq"),
+                         ("__nwPalaceFighters", "PacketPerform_CS_AllFightersReq"),
+                         ("__nwPalaceFight", "nwPalaceFight")],
+    # Wave V.2: Lost Mystery & Sacred Artifacts (STRICT F2P: NEVER Buy_Skip, Buy_Reset, or op 0/1)
+    "TProcessorLostShenQiMain": [("__nwMazeInfo", "PACKETID_C2S_MAZE_Get_Info"),
+                                 ("__nwMazeStart", "nwMazeStart"),
+                                 ("__nwMazeMove", "nwMazeMove"),
+                                 ("__nwMazeMoved", "PACKETID_C2S_MAZE_Moved_Position"),
+                                 ("__nwMazeEvents", "PACKETID_C2S_MAZE_Get_Event_Info"),
+                                 ("__nwMazeDeal", "nwMazeDeal"),
+                                 ("__nwMazeAnswer", "nwMazeAnswer"),
+                                 ("__nwMazeOver", "PACKETID_C2S_MAZE_Over_Game"),
+                                 ("__nwMazeForge", "nwMazeForge"),
+                                 ("__nwMazeLevelUp", "nwMazeLevelUp")],
+    # Wave V.2: Ultimate Challenge (STRICT F2P: ONLY reqType=2 Fight & reqType=4 Daily Reward; NEVER 1=Buy!)
+    "TProcessorChallenge": [("__nwChallengeInfo", "PerformPacket_CS_LoadInfoReq"),
+                            ("__nwChallengeFight", "nwChallengeFight"),
+                            ("__nwChallengeDaily", "nwChallengeDaily")],
+    # Wave V.2: Global Arena Streak (STRICT F2P: hardcodes param2=1 GIFTS_NORMAL; NEVER 2=GIFTS_TOPUP!)
+    "TProcessorWorldMatchStreak": [("__nwStreakInfo", "PerformPacket_CS_WorldMatchStreak_Info"),
+                                   ("__nwStreakClaim", "nwStreakClaim")],
+    # Wave V.2: Lost Tower direct info & challenge (idx 1..9, unlocks 1RI Tower 7 Land of Hermits)
+    "TProcessorTower": [("__nwTowerLoad", "PacketPerform_CS_LoadInfo_Req"),
+                        ("__nwTowerChallenge", "nwTowerChallenge")],
     # Jades: nwJadeOn / nwJadeOff (added below), the Jade window's bag-jade and socket clicks
     # Synth (11-21): the client's own one-stack combine, PacketPerform_CS_JadeCombine(0, uid0, uid1,
     # count, 0) = CS_JadeCombine [u8 0][u32 uid0][u32 uid1][u16 count][u8 0]: count Lv.N+1 jades from
@@ -5873,6 +5908,336 @@ def _add_nw_wave_u1(abc):
         raise ValueError(f"TPressorWindowNewMall.nwMallFreeRefresh fails: {errs[:3]}")
 
 
+def _add_nw_wave_v2(abc):
+    """Wave V.2: Zero-UI null-guards & strict-F2P senders for Titles, Ninja Clash (Palace),
+    Lost Mystery & Sacred Artifacts (LostShenQi/MAZE), Ultimate Challenge, Global Arena Streak,
+    Awaken Auto-Decompose (Basic/Green=1 ONLY), Undertown First-Kill Ranking Award,
+    S.Wpn Enhance Fragment Combine, and Lost Tower direct challenge (1RI Land of Hermits)."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet",
+                     "getlex", "FIsResourcesLoadCompleted")
+    snet = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "getlex", "SNetworkCore")
+    cn = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "getlex", "CONST_NETWORK")
+    acq = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "callproperty", "PacketAcquire")
+    tx = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "getproperty", "Transceiver")
+    send = _op_arg(abc, "TProcessorNijiaMystic", "PerformPacket_SC_FlushNotify", "callpropvoid", "PacketTransmit")
+    dat = _op_arg(abc, "TProcessorCrossServerWar", "ProcessorOnToast", "getproperty", "Data")
+    wu = _op_arg(abc, "TProcessorCrossServerWar", "ProcessorOnToast", "callpropvoid", "writeUnsignedInt")
+    u_t = abc.qname("", "uint")
+    i_t = abc.qname("", "int")
+
+    def find_cls(cls):
+        return next(it for it in abc.instances if abc.mn(it["name"]).endswith("::" + cls))
+
+    def traits_of(cls, kind=1):
+        c = find_cls(cls)
+        return {abc.short(t["name"]): t["name"] for t in c["traits"] if (t["kb"] & 0x0F) == kind}
+
+    def find_body(cls, mname, kind=1):
+        c = find_cls(cls)
+        tr = next(t for t in c["traits"] if (t["kb"] & 0x0F) == kind and abc.short(t["name"]) == mname)
+        return abc.body_of[tr["data"][1]]
+
+    def guard_ret(cls, mname, at, cond_ops=None):
+        b = find_body(cls, mname)
+        if cond_ops is None:
+            cond_ops = [("getlex", loaded)]
+        g, _l = abcfile.assemble(cond_ops + [("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+        abcfile.insert_code(b, at, g)
+        b["max_stack"] = max(b["max_stack"], 3)
+        errs = abcfile.check_body(abc, b)
+        if errs:
+            raise ValueError(f"{cls}.{mname}@{at} guard failed: {errs[:3]}")
+
+    def guard_skip(cls, mname, start, end, cond_ops=None):
+        b = find_body(cls, mname)
+        if cond_ops is None:
+            cond_ops = [("getlex", loaded)]
+        cond_b, _l = abcfile.assemble(cond_ops)
+        new_b = cond_b + abcfile.encode(abcfile.OPCODE["iftrue"], [4]) + abcfile.encode(abcfile.OPCODE["jump"], [end - start])
+        abcfile.insert_code(b, start, new_b)
+        b["max_stack"] = max(b["max_stack"], 3)
+        errs = abcfile.check_body(abc, b)
+        if errs:
+            raise ValueError(f"{cls}.{mname}@{start}..{end} skip-guard failed: {errs[:3]}")
+
+    def find_pkt(short):
+        return next(i for i in range(1, len(abc.multinames)) if abc.mn(i) == short)
+
+    def add_chk(cls, name, params, ops, like, max_stack=6, locals_n=None):
+        code, _l = abcfile.assemble(ops)
+        mi = abc.add_method(cls, name, params, code, max_stack=max_stack, like=like)
+        if locals_n is not None:
+            abc.body_of[mi]["locals"] = locals_n
+        errs = abcfile.check_body(abc, abc.body_of[mi])
+        if errs:
+            raise ValueError(f"{cls}.{name} fails: {errs[:3]}")
+
+    def u32_sender(cls, name, pkt_name, lo, hi, like):
+        pkt = find_pkt(pkt_name)
+        add_chk(cls, name, [u_t], [
+            ("getlocal_0",), ("pushscope",),
+            ("getlocal_1",), ("pushint", abc.int_const(lo)), ("iflt", "@bad"),
+            ("getlocal_1",), ("pushint", abc.int_const(hi)), ("ifgt", "@bad"),
+            ("getlex", snet), ("getlex", cn), ("getproperty", pkt),
+            ("callproperty", acq, 1), ("dup",), ("setlocal_2",),
+            ("getproperty", dat), ("getlocal_1",), ("callpropvoid", wu, 1),
+            ("getlex", snet), ("getproperty", tx), ("getlocal_2",), ("callpropvoid", send, 1),
+            ("pushbyte", 0), ("returnvalue",),
+            ("@bad",), ("pushbyte", 2), ("returnvalue",),
+        ], like=like, max_stack=5, locals_n=3)
+
+    # 1. Titles (TProcessorHeros): nwTitleEquip(titleId:uint)
+    heros_tr = traits_of("TProcessorHeros")
+    add_chk("TProcessorHeros", "nwTitleEquip", [u_t], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushint", abc.int_const(10000)), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushint", abc.int_const(99999)), ("ifgt", "@bad"),
+        ("getlocal_0",), ("getlocal_1",),
+        ("callpropvoid", heros_tr["PerformPacket_CS_EquipTitle_Req"], 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ], like="PerformPacket_CS_EquipTitle_Req", max_stack=4)
+
+    # 2. Ninja Clash / Palace (TProcessorPalace): one-shot Tag=-777 latch on EnterRet (no plate hijack, manual click still works!) + FightRet @80..88 + nwPalaceFight(rank 1..50)
+    vis_cap = abc.qname("", "Visible")
+    tag_mn = abc.qname("", "Tag")
+    pal_tr = traits_of("TProcessorPalace")
+    b_pent = find_body("TProcessorPalace", "PacketPerform_SC_EnterRet")
+    # Insert higher offset FIRST (@69), then error-branch reset (@50)!
+    g_pent69, _l = abcfile.assemble([
+        ("getlocal_0",), ("getproperty", tag_mn), ("pushshort", 777), ("ifne", "@ok"),
+        ("getlocal_0",), ("pushbyte", 0), ("setproperty", tag_mn),
+        ("returnvoid",),
+        ("@ok",),
+    ])
+    abcfile.insert_code(b_pent, 69, g_pent69)
+    g_pent50, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushbyte", 0), ("setproperty", tag_mn),
+    ])
+    abcfile.insert_code(b_pent, 50, g_pent50)
+    b_pent["max_stack"] = max(b_pent["max_stack"], 3)
+    if abcfile.check_body(abc, b_pent):
+        raise ValueError(f"TProcessorPalace.PacketPerform_SC_EnterRet latch failed: {abcfile.check_body(abc, b_pent)[:3]}")
+    add_chk("TProcessorPalace", "nwPalaceEnter", [], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("pushshort", 777), ("setproperty", tag_mn),
+        ("getlocal_0",), ("callpropvoid", pal_tr["PacketPerform_CS_EnterReq"], 0),
+        ("pushbyte", 0), ("returnvalue",),
+    ], like="PacketPerform_CS_EnterReq", max_stack=3)
+    guard_skip("TProcessorPalace", "PacketPerform_SC_FightRet", 80, 88)
+    u32_sender("TProcessorPalace", "nwPalaceFight", "PACKETID_CS_DragonHall_FightReq", 1, 50, "PacketPerform_CS_EnterReq")
+
+    # 3. Lost Mystery & Sacred Artifacts (TProcessorLostShenQiMain)
+    # 10 surgical UI null-guards
+    guard_ret("TProcessorLostShenQiMain", "PanelVisiByIndex", 2)
+    b_sp = find_body("TProcessorLostShenQiMain", "ShowPanelByEventId")
+    g_sp, _l = abcfile.assemble([
+        ("getlex", loaded), ("iffalse", "@ret"),
+        ("getlocal_0",), ("getproperty", vis_cap), ("iftrue", "@ok"),
+        ("@ret",), ("returnvoid",), ("@ok",),
+    ])
+    abcfile.insert_code(b_sp, 2, g_sp)
+    b_sp["max_stack"] = max(b_sp["max_stack"], 3)
+    if abcfile.check_body(abc, b_sp):
+        raise ValueError(f"TProcessorLostShenQiMain.ShowPanelByEventId@2 failed: {abcfile.check_body(abc, b_sp)[:3]}")
+    guard_ret("TProcessorLostShenQiMain", "PACKETID_C2S_MAZE_Move_Position", 87)
+    guard_skip("TProcessorLostShenQiMain", "PACKETID_S2C_MAZE_Answer_Question", 70, 91)
+    guard_ret("TProcessorLostShenQiMain", "PACKETID_S2C_MAZE_Get_Info", 242)
+    # Deal_Event @97: when !(FIsResourcesLoadCompleted && Visible), ONLY jump ->236 (FSetStatusType+FOnInitBattle -> 318 MeiYiSi)
+    # when local_6==2 && local_4==0 && CurShiJianId in {24200001, 24200019, 24200020} (NPC Fight); else jump ->318 (MeiYiSi)!
+    mz_data = traits_of("TProcessorLostShenQiMain", kind=0)["FLostShenQiLogicData"]
+    mz_cur_ev = find_pkt("CurShiJianId")
+    b_deal = find_body("TProcessorLostShenQiMain", "PACKETID_S2C_MAZE_Deal_Event")
+    deal_pre, _l = abcfile.assemble([
+        ("getlex", loaded), ("iffalse", "@direct"),
+        ("getlocal_0",), ("getproperty", vis_cap), ("iftrue", "@orig"),
+        ("@direct",),
+        ("getlocal", 6), ("pushbyte", 2), ("ifne", "@to318"),
+        ("getlocal", 4), ("pushbyte", 0), ("ifne", "@to318"),
+        ("getlocal_0",), ("getproperty", mz_data), ("dup",), ("iffalse", "@to318_pop"),
+        ("getproperty", mz_cur_ev), ("dup",),
+        ("pushint", abc.int_const(24200001)), ("ifeq", "@npc_pop"),
+        ("dup",), ("pushint", abc.int_const(24200019)), ("ifeq", "@npc_pop"),
+        ("pushint", abc.int_const(24200020)), ("ifeq", "@npc"),
+        ("jump", "@to318"),
+        ("@to318_pop",), ("pop",), ("jump", "@to318"),
+        ("@npc_pop",), ("pop",),
+        ("@npc",),
+        ("jump", "@j236"),
+        ("@j236",),
+        ("@to318",),
+        ("jump", "@orig"),
+        ("@orig",),
+    ])
+    # Patch the two placeholder jumps (last 8 bytes): jump@(-8) -> orig 236 (delta = 236-97+4 = 143), jump@(-4) -> orig 318 (delta = 318-97 = 221)
+    deal_b = bytearray(deal_pre)
+    assert deal_b[-8] == abcfile.OPCODE["jump"] and deal_b[-4] == abcfile.OPCODE["jump"]
+    deal_b[-7:-4] = (236 - 97 + 4).to_bytes(3, "little", signed=True)
+    deal_b[-3:] = (318 - 97).to_bytes(3, "little", signed=True)
+    abcfile.insert_code(b_deal, 97, bytes(deal_b))
+    b_deal["max_stack"] = max(b_deal["max_stack"], 5)
+    errs_d = abcfile.check_body(abc, b_deal)
+    if errs_d:
+        raise ValueError(f"PACKETID_S2C_MAZE_Deal_Event@97 bridge failed: {errs_d[:3]}")
+
+    init_map = traits_of("TProcessoriShenQiMiGongDiTu", kind=0)["FIsInilization"]
+    guard_ret("TProcessoriShenQiMiGongDiTu", "PACKETID_S2C_MAZE_Get_Event_Info", 2,
+              cond_ops=[("getlocal_0",), ("getproperty", init_map)])
+    guard_ret("TProcessoriShenQiMiGongDiTu", "PACKETID_S2C_MAZE_Moved_Position", 2,
+              cond_ops=[("getlocal_0",), ("getproperty", init_map)])
+    init_sq = traits_of("TProcessorLostShenQi", kind=0)["FIsInilization"]
+    guard_ret("TProcessorLostShenQi", "ShenQiMakeBackFunction", 2,
+              cond_ops=[("getlocal_0",), ("getproperty", init_sq)])
+    guard_ret("TProcessorLostShenQi", "ShenQiShenJiBackFunction", 2,
+              cond_ops=[("getlocal_0",), ("getproperty", init_sq)])
+
+    # Maze senders (strict F2P: NEVER Buy_Skip, Buy_Reset, or op 0/1)
+    mz_tr = traits_of("TProcessorLostShenQiMain")
+    mz_begin = find_pkt("BeginMiGongCishu")
+    mz_state = find_pkt("CurGameState")
+    add_chk("TProcessorLostShenQiMain", "nwMazeStart", [], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_0",), ("getproperty", mz_data), ("dup",), ("iffalse", "@ret4_pop"),
+        ("dup",), ("getproperty", mz_begin), ("pushbyte", 1), ("ifge", "@ret3_pop"),
+        ("getproperty", mz_state), ("pushbyte", 0), ("ifne", "@ret3"),
+        ("getlocal_0",), ("callpropvoid", mz_tr["PACKETID_C2S_MAZE_Start_Game"], 0),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@ret3_pop",), ("pop",),
+        ("@ret3",), ("pushbyte", 3), ("returnvalue",),
+        ("@ret4_pop",), ("pop",), ("pushbyte", 4), ("returnvalue",),
+    ], like="PACKETID_C2S_MAZE_Start_Game", max_stack=4)
+    add_chk("TProcessorLostShenQiMain", "nwMazeMove", [i_t, i_t], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushbyte", 0), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushbyte", 11), ("ifgt", "@bad"),
+        ("getlocal_2",), ("pushbyte", 0), ("iflt", "@bad"),
+        ("getlocal_2",), ("pushbyte", 11), ("ifgt", "@bad"),
+        ("getlocal_0",), ("getlocal_1",), ("getlocal_2",),
+        ("callpropvoid", mz_tr["PACKETID_C2S_MAZE_Move_Position"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ], like="PACKETID_C2S_MAZE_Move_Position", max_stack=4)
+    add_chk("TProcessorLostShenQiMain", "nwMazeDeal", [u_t], [
+        ("getlocal_0",), ("pushscope",),
+        # HARD F2P GUARD: ONLY op==2 (Play/Accept) or op==100 (Lose confirm); NEVER 0 (Skip) or 1 (Change)!
+        ("getlocal_1",), ("pushbyte", 2), ("ifeq", "@ok"),
+        ("getlocal_1",), ("pushbyte", 100), ("ifeq", "@ok"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("getlocal_1",), ("callpropvoid", mz_tr["BackFunction"], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ], like="BackFunction", max_stack=3)
+    add_chk("TProcessorLostShenQiMain", "nwMazeAnswer", [u_t], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushbyte", 1), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushbyte", 3), ("ifgt", "@bad"),
+        ("getlocal_0",), ("getlocal_1",), ("callpropvoid", mz_tr["BackFunctionNiMei"], 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ], like="BackFunctionNiMei", max_stack=3)
+    for nm, pkt_n in (("nwMazeForge", "PACKETID_C2S_MAZE_Forge_Sacre"),
+                      ("nwMazeLevelUp", "PACKETID_C2S_MAZE_Sacre_Level_Up")):
+        pkt = find_pkt(pkt_n)
+        add_chk("TProcessorLostShenQiMain", nm, [u_t, u_t, u_t], [
+            ("getlocal_0",), ("pushscope",),
+            ("getlex", snet), ("getlex", cn), ("getproperty", pkt),
+            ("callproperty", acq, 1), ("dup",), ("setlocal", 4),
+            ("getproperty", dat), ("dup",), ("dup",),
+            ("getlocal_1",), ("callpropvoid", wu, 1),
+            ("getlocal_2",), ("callpropvoid", wu, 1),
+            ("getlocal_3",), ("callpropvoid", wu, 1),
+            ("getlex", snet), ("getproperty", tx), ("getlocal", 4), ("callpropvoid", send, 1),
+            ("pushbyte", 0), ("returnvalue",),
+        ], like="PACKETID_C2S_MAZE_Get_Info", max_stack=6, locals_n=5)
+
+    # 4. Ultimate Challenge (TProcessorChallenge): guard LoadInfoRet @43..49 (no Yggdrasil ejection!) & UpdateUI @2 + nwChallengeFight(2) + nwChallengeDaily(4)
+    vis_ch = _op_arg(abc, "TProcessorChallenge", "ProcessorOnLoadInfoRet", "getproperty", "visible")
+    guard_skip("TProcessorChallenge", "ProcessorOnLoadInfoRet", 43, 49,
+               cond_ops=[("getlocal_0",), ("getproperty", vis_ch)])
+    b_ch = find_body("TProcessorChallenge", "UpdateUI")
+    g_ch, _l = abcfile.assemble([
+        ("getlex", loaded), ("iffalse", "@ret"),
+        ("getlocal_0",), ("getproperty", vis_ch), ("iftrue", "@ok"),
+        ("@ret",), ("returnvoid",), ("@ok",),
+    ])
+    abcfile.insert_code(b_ch, 2, g_ch)
+    b_ch["max_stack"] = max(b_ch["max_stack"], 3)
+    if abcfile.check_body(abc, b_ch):
+        raise ValueError(f"TProcessorChallenge.UpdateUI@2 failed: {abcfile.check_body(abc, b_ch)[:3]}")
+    ch_tr = traits_of("TProcessorChallenge")
+    vec_mn = _op_arg(abc, "TProcessorGuaGuaLe", "ProcessorOnChooseCard", "getlex", "Vector")
+    int_mn = _op_arg(abc, "TProcessorGuaGuaLe", "ProcessorOnChooseCard", "getlex", "int")
+    push_mn = _op_arg(abc, "TProcessorGuaGuaLe", "ProcessorOnChooseCard", "callpropvoid", "push")
+    add_chk("TProcessorChallenge", "nwChallengeFight", [], [
+        ("getlocal_0",), ("pushscope",),
+        # HARDCODED reqType=2 (REQ_TYPE_FIGHT); NEVER 1 (BUY_FIGHT_COUNT)!
+        ("getlocal_0",), ("pushbyte", 2), ("pushnull",), ("pushstring", abc.string("")),
+        ("callpropvoid", ch_tr["PerformPacket_CS_AllReq"], 3),
+        ("pushbyte", 0), ("returnvalue",),
+    ], like="PerformPacket_CS_LoadInfoReq", max_stack=5)
+    add_chk("TProcessorChallenge", "nwChallengeDaily", [i_t], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushint", abc.int_const(40000001)), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushint", abc.int_const(40000020)), ("ifgt", "@bad"),
+        ("getlex", vec_mn), ("getlex", int_mn), ("applytype", 1), ("construct", 0),
+        ("dup",), ("setlocal_2",),
+        ("getlocal_1",), ("callpropvoid", push_mn, 1),
+        # HARDCODED reqType=4 (REQ_TYPE_GER_DAILY_REWARD)!
+        ("getlocal_0",), ("pushbyte", 4), ("getlocal_2",), ("pushstring", abc.string("")),
+        ("callpropvoid", ch_tr["PerformPacket_CS_AllReq"], 3),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ], like="PerformPacket_CS_LoadInfoReq", max_stack=5, locals_n=3)
+
+    # 5. Global Arena Streak (TProcessorWorldMatchStreak): guard @137..212 + nwStreakClaim(id) hardcoding param2=1 (NORMAL)
+    wms_list = traits_of("TProcessorWorldMatchStreak", kind=0)["FUIListGifts"]
+    guard_skip("TProcessorWorldMatchStreak", "PerformPacket_SC_WorldMatchStreak_Reward", 137, 212,
+               cond_ops=[("getlocal_0",), ("getproperty", wms_list)])
+    wms_tr = traits_of("TProcessorWorldMatchStreak")
+    add_chk("TProcessorWorldMatchStreak", "nwStreakClaim", [i_t], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushbyte", 1), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushint", abc.int_const(999999)), ("ifgt", "@bad"),
+        # HARDCODED param2=1 (GIFTS_NORMAL); NEVER 2 (GIFTS_TOPUP)!
+        ("getlocal_0",), ("getlocal_1",), ("pushbyte", 1),
+        ("callpropvoid", wms_tr["PerformPacket_CS_WorldMatchStreak_Reward"], 2),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ], like="PerformPacket_CS_WorldMatchStreak_Info", max_stack=4)
+
+    # 6. Awaken Auto-Decompose (TProcessorWindowManAwaken): guard @115 + nwAwakenAutoDecompose() hardcoding u32(1) Basic/Green
+    guard_ret("TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Auto_Fenjie", 115)
+    add_chk("TProcessorWindowManAwaken", "nwAwakenAutoDecompose", [], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlex", snet), ("getlex", cn), ("getproperty", find_pkt("PACKETID_C2S_Awaken_Auto_Fenjie")),
+        ("callproperty", acq, 1), ("dup",), ("setlocal_1",),
+        ("getproperty", dat), ("pushbyte", 1), ("callpropvoid", wu, 1),  # HARDCODED 1 (Green/Basic or below ONLY!)
+        ("getlex", snet), ("getproperty", tx), ("getlocal_1",), ("callpropvoid", send, 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ], like="PACKETID_C2S_Awaken_Get_Bag_Info", max_stack=4, locals_n=2)
+
+    # 7. Undertown First-Kill Ranking Award (TProcessorUndertown): guard @2 + nwDungeonRankList + nwDungeonRankAward
+    guard_ret("TProcessorUndertown", "PACKETID_S2C_Dungeons_Get_RankingList", 2)
+    u32_sender("TProcessorUndertown", "nwDungeonRankList", "PACKETID_C2S_Dungeons_Get_RankingList", 10100001, 10100100, "ResourcesPerform_UIRequest")
+    ut_tr = traits_of("TProcessorUndertown")
+    add_chk("TProcessorUndertown", "nwDungeonRankAward", [u_t], [
+        ("getlocal_0",), ("pushscope",),
+        ("getlocal_1",), ("pushint", abc.int_const(10100001)), ("iflt", "@bad"),
+        ("getlocal_1",), ("pushint", abc.int_const(10100100)), ("ifgt", "@bad"),
+        ("getlocal_0",), ("getlocal_1",), ("callpropvoid", ut_tr["GetRewardFunction"], 1),
+        ("pushbyte", 0), ("returnvalue",),
+        ("@bad",), ("pushbyte", 2), ("returnvalue",),
+    ], like="GetRewardFunction", max_stack=4)
+
+    # 8. S.Wpn Enhance Fragment Combine (TProcessorTalisman): guard @70 + nwSWpnCombine(count 1..99)
+    guard_ret("TProcessorTalisman", "PacketPerform_SC_TalismanCombinResponse", 70)
+    u32_sender("TProcessorTalisman", "nwSWpnCombine", "PACKETID_CS_TalismanCombinRequest", 1, 99, "PacketPerform_SC_TalismanCombinResponse")
+
+    # 9. Lost Tower direct challenge (TProcessorTower): guard PlayTextEffect @2 + nwTowerChallenge(idx 1..9, unlocks 1RI Land of Hermits)
+    guard_ret("TProcessorTower", "PlayTextEffect", 2)
+    u32_sender("TProcessorTower", "nwTowerChallenge", "PACKETID_CS_Tower_Challenge_Req", 1, 9, "PacketPerform_CS_LoadInfo_Req")
+
+
 NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add_nw_mail_receive, _add_nw_mail_read, _add_nw_orange, _add_nw_kage, _add_nw_res, _add_nw_mem, _add_nw_star, _add_nw_fortify, _add_nw_enter_stage, _add_nw_daily_finish, _add_nw_daily_accept, _add_nw_swpn_enhance, _add_nw_bag,
                _add_nw_smithy, _add_nw_use, _add_nw_ramen, _add_nw_worldmatch_buy, _add_nw_kingwar_buy, _add_nw_enchant,
                _add_nw_friend_add, _add_nw_friend_add_by_name, _add_nw_recruit, _add_nw_shops, _add_nw_awaken, _add_nw_enlist, _add_nw_vault_take, _add_nw_org_upgrade, _add_nw_org_tech, _add_nw_guild_fruit_pick, _add_nw_pet_train_soul, _add_nw_awaken_equip, _add_nw_jade,
@@ -5883,7 +6248,7 @@ NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add
                _add_nw_transform_m, _add_nw_ninjastars_m, _add_nw_bagclock_m, _add_nw_masterslave_m, _add_nw_ramen_m, _add_nw_discord_cdk_m,
                _add_nw_activity_b_m, _add_nw_lottery_m,
                _add_nw_rings_n, _add_nw_daily_n, _add_nw_pet_n, _add_nw_mystic_n, _add_nw_lab_n, _add_nw_treasure_n,
-               _add_nw_wave_p, _add_nw_capsule_reset_q, _add_nw_wave_t, _add_nw_wave_t3, _add_nw_wave_u1]
+               _add_nw_wave_p, _add_nw_capsule_reset_q, _add_nw_wave_t, _add_nw_wave_t3, _add_nw_wave_u1, _add_nw_wave_v2]
 # No generic sender, ever: 10-23 a forge (nwSend, any packet id and payload) was added by another
 # agent, probed the server with edited packets and spent 50 gold + 5 coupons. Removed 10-25.
 
@@ -8470,7 +8835,125 @@ DECODERS.update({
     "SC_Lottery_OpenActiveRet": lambda r: dict(open=r.u8() != 0, end=r.u32()),
     "SC_Lottery_LoadInfoRet": _lottery_info,
     "SC_Lottery_FreeLotteryRet": lambda r: (lambda e: _error_or(e) if e else dict(error=0, item_id=r.u32()))(r.i32()),
+    # Wave V.2: Titles, Ninja Clash (Palace), Lost Mystery (MAZE), Ultimate Challenge,
+    # Stamp Spree (LoginGift), Global Arena Streak, Awaken Auto-Decompose, Undertown Ranking, S.Wpn Combine
+    "SC_Title_LoadTitleList_Ret": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, cur=r.u32(),
+        titles=[dict(id=r.u32(), end=r.u32()) for _ in range(r.u16())]))(r.u32()),
+    "SC_Title_EquipTitle_Ret": lambda r: (lambda e: _error_or(e) if e else dict(error=0, cur=r.u32()))(r.u32()),
+    "SC_Title_AddTitle_Ret": lambda r: (lambda e: _error_or(e) if e else dict(error=0, id=r.u32(), end=r.u32()))(r.u32()),
+    "SC_Title_DelTitle_Ret": lambda r: dict(id=r.u32()),
+    "SC_DragonHall_EnterRet": lambda r: (lambda e: _error_or(e) if e else dict(error=0, status=r.u32()))(r.u32()),
+    "SC_DragonHall_UserRecordRet": lambda r: dict(
+        yesterday_rank=r.u32(), rank=r.u32(), power=r.u32(),
+        times=r.u32(), buy_times=r.u32(), last_time=r.u32()),
+    "SC_DragonHall_AllFightersRet": lambda r: _palace_fighters(r),
+    "SC_DragonHall_FightRet": lambda r: (lambda e: _error_or(e) if e else dict(error=0, win=r.u32()))(r.u32()),
+    "SC_DragonHall_SelfRankRet": lambda r: dict(rank=r.u32()),
+    "SC_DragonHall_StatusNotify": lambda r: dict(status=r.u32()),
+    "S2C_MAZE_Get_Info": lambda r: dict(
+        ap=r.u32(), event_id=r.u32(), buy_skip=r.u32(), used_skip=r.u32(),
+        buy_change=r.u32(), used_change=r.u32(), buy_ap=r.u32(), points=r.u32(),
+        mist_cleared=r.u32(), question_id=r.u32(), x=r.u32(), y=r.u32(),
+        started=r.u32(), state=r.u32(), resets=r.u32(), base_val=r.u32()),
+    "S2C_MAZE_Start_Game": lambda r: _error_or(r.u8(), started=True),
+    "S2C_MAZE_Move_Position": lambda r: (lambda e: _error_or(e) if e else dict(error=0, event_id=r.u32()))(r.u32()),
+    "S2C_MAZE_Moved_Position": lambda r: dict(cells=[(r.u32(), r.u32()) for _ in range(max(0, r.i16()))]),
+    "S2C_MAZE_Get_Event_Info": lambda r: dict(
+        events=[(r.u32(), r.u32(), r.u32()) for _ in range(max(0, r.i16()))]),
+    "S2C_MAZE_Deal_Event": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, qid=r.u32(), minigame_res=r.u32(), res_type=r.u32(), pts=r.u32()))(r.u32()),
+    "S2C_MAZE_Answer_Question": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, right=r.u32(), pts=r.u32()))(r.u32()),
+    "S2C_MAZE_Over_Game": lambda r: _error_or(r.u32(), done=True),
+    "S2C_MAZE_Forge_Sacre": lambda r: _error_or(r.u32(), ok=True),
+    "S2C_MAZE_Sacre_Level_Up": lambda r: _error_or(r.u32(), ok=True),
+    "S2C_MAZE_Get_Award": lambda r: dict(awards=_awards(r)),
+    "SC_Challenge_LoadInfoRet": lambda r: _challenge_info(r),
+    "SC_Challenge_CommonRet": lambda r: _challenge_common(r),
+    "SC_LoginGift_LoadInfoRet": lambda r: _login_gift_info(r),
+    "SC_WorldMatchStreak_Info": lambda r: dict(
+        rows=[dict(id=r.u32(), _u=r.u32(), reward=r.i32(), top_reward=r.i32(), count=r.u32())
+              for _ in range(max(0, r.i16()))]),
+    "SC_WorldMatchStreak_Reward": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, gift_type=r.i32(), id=r.i32()))(r.i32()),
+    "S2C_Awaken_Auto_Fenjie": lambda r: (lambda e: _error_or(e) if e else dict(error=0, dust=r.u32()))(r.u32()),
+    "S2C_Dungeons_Get_RankingList": lambda r: dict(
+        stage=r.u32(),
+        rows=[dict(flag=r.u8(), b2=r.u8(), uid=(r.u32(), r.u32()), ts=r.u32(), name=_str(r))
+              for _ in range(max(0, r.i16()))]),
+    "SC_TalismanCombinResponse": lambda r: (lambda e: _error_or(e) if e else dict(error=0, count=r.u32()))(r.u32()),
 })
+
+
+def _palace_fighters(r):
+    fighters = []
+    for _ in range(r.u16()):
+        rank = r.u32()
+        name = _str(r)
+        server = _str(r)
+        hero = r.u32()
+        if hero != 0:
+            lv, wing, title = r.u32(), r.u32(), r.u32()
+        else:
+            lv = wing = title = 0
+        fighters.append(dict(rank=rank, name=name, server=server, hero=hero, level=lv, wing=wing, title=title))
+    my_rank = r.u32() if len(r.b) - r.p >= 4 else 0
+    return dict(fighters=fighters, my_rank=my_rank)
+
+
+def _challenge_info(r):
+    err = r.i32()
+    if err:
+        return _error_or(err)
+    front = [r.u32() for _ in range(r.u16())]
+    mid = [r.u32() for _ in range(r.u16())]
+    back = [r.u32() for _ in range(r.u16())]
+    cur_boss, cur_price, limit_cnt, cur_cnt, max_cnt, total_cnt, begin, end, cur_rank, point = (
+        r.u32() for _ in range(10))
+    cur_hurt = _str(r)
+    ranks = []
+    for _ in range(r.u16()):
+        un = _str(r)
+        fp = (r.u32() << 32) | r.u32()
+        lv, rk = r.u32(), r.u32()
+        desc, sid = _str(r), _str(r)
+        ranks.append(dict(name=un, power=fp, level=lv, rank=rk, desc=desc, server=sid))
+    mall = [dict(id=r.u32(), buys=r.i32()) for _ in range(r.u16())]
+    daily = [dict(id=r.u32(), status=r.i32()) for _ in range(r.u16())]
+    return dict(error=0, front=front, mid=mid, back=back, cur_boss=cur_boss, cur_price=cur_price,
+                limit_count=limit_cnt, cur_count=cur_cnt, max_count=max_cnt, total_count=total_cnt,
+                begin=begin, end=end, rank=cur_rank, point=point, hurt=cur_hurt,
+                ranks=ranks, mall=mall, daily=daily)
+
+
+def _challenge_common(r):
+    err = r.i32()
+    if err:
+        return _error_or(err)
+    req_type = r.u32()
+    r.i16()
+    if req_type == 2:
+        dead_cnt = r.u32()
+        dead = [r.u32() for _ in range(dead_cnt)] if dead_cnt > 0 else []
+        return dict(error=0, req_type=2, dead=dead)
+    if req_type == 4:
+        rid = r.u32()
+        items = [(r.u32(), r.u32(), r.u32()) for _ in range(r.u32())]
+        pt = r.u32() if len(r.b) - r.p >= 4 else 0
+        return dict(error=0, req_type=4, reward_id=rid, items=items, point=pt)
+    if req_type == 3:
+        return dict(error=0, req_type=3, item_id=r.u32(), point=r.u32())
+    return dict(error=0, req_type=req_type)
+
+
+def _login_gift_info(r):
+    out, ok = _event_head(r)
+    if not ok:
+        return out
+    out["desc"] = [_str(r) for _ in range(max(0, r.i16()))]
+    out.update(sign_price=r.u32(), sign_status=r.i32(), max_sign=r.u32(), cur_sign=r.u32())
+    return out
 
 
 def _cards(r):

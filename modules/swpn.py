@@ -17,14 +17,49 @@ import swpnplan
 NAME = "swpn"
 EVERY = 30 * 60
 import os
+ENHANCE_FRAG = 14107138
 ENHANCE_STOP = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "swpn_enhance_stopped")
+_COMBINE_BACKOFF_UNTIL = [0.0]
+
+
+def _frag_combines():
+    qty = sum(int(it.get("quantity") or 0) for it in (statehook.bag() or {}).values()
+              if it.get("template") == ENHANCE_FRAG and not it.get("temporary"))
+    return qty // 20
 
 
 def ready(bot):
+    import direct
     if not statehook.live():
         return False
+    if (not os.path.exists(ENHANCE_STOP) and time.time() >= _COMBINE_BACKOFF_UNTIL[0]
+            and direct.available("__nwSWpnCombine") and _frag_combines() >= 1):
+        return True
     p, e = swpnplan.plan(), swpnplan.enhance_plan()
     return bool(p) or bool(e)
+
+
+def _combine_frags(log):
+    import direct, lv100
+    if os.path.exists(ENHANCE_STOP) or time.time() < _COMBINE_BACKOFF_UNTIL[0] or not direct.available("__nwSWpnCombine"):
+        return 0
+    cnt = min(_frag_combines(), 99)
+    if cnt < 1:
+        return 0
+    before = lv100.money()
+    t = time.time()
+    rc = direct.call("__nwSWpnCombine", cnt)
+    r = statehook.wait_for("SC_TalismanCombinResponse", t, timeout=5) if direct.ok(rc) else None
+    if lv100.guard("swpn_enhance", before, "S.Wpn fragment combine"):
+        log.append("STOP: gold/coupons fell on fragment combine")
+        return 0
+    if r and not r.get("error"):
+        log.append(f"combined {cnt * 20} Enhance Fragments -> +{cnt} S.Wpn Enhance Talisman")
+        time.sleep(0.5)
+        return cnt
+    _COMBINE_BACKOFF_UNTIL[0] = time.time() + 3600
+    log.append(f"fragment combine refused ({r})")
+    return 0
 
 
 def _wallet():
@@ -100,16 +135,19 @@ def _enhance(bot, log, skip=()):
 
 def run(bot):
     import direct
+    log, done = [], 0
+    _combine_frags(log)
     plan = swpnplan.plan()
     if plan is None:
         return "no server data (state tap): nothing swapped"
     if not plan and not swpnplan.enhance_plan():
+        if log:
+            return "; ".join(log)
         return "every formation S.Wpn slot holds its best piece, and no copies cover an enhance"
     if plan and not direct.available("__nwMount"):
         return "the mount sender isn't in this game load (next reload): nothing swapped"
     team = {h["hero"] for h in statehook.team() or []}
     bp0 = (statehook.latest("SC_Account_UserFightVauleRet") or {}).get("pve")
-    log, done = [], 0
 
     def full():
         held, cap = statehook.bag_held(), (statehook.latest("SC_Account_CharInfoNtf") or {}).get("bag_capacity")

@@ -28,10 +28,10 @@ NAME = "losttower"
 EVERY = 10 * 60
 STAGES_PER_RUN = 3
 
-# (lowest level, tower name, its picture on the Lost Tower map)
-TOWERS = [(75, "Lotus Land", (487, 470)), (85, "Ice Mirage", (655, 440)), (95, "Ghostdom", (800, 320)),
-          (105, "Sand Binding Land", (443, 330)), (115, "Nirvana Ruins", (685, 230)),
-          (125, "Sacred Realm", (452, 190))]
+# (lowest level, tower name, its picture on the Lost Tower map [None = direct-only], 1-based Tower index)
+TOWERS = [(75, "Lotus Land", (487, 470), 1), (85, "Ice Mirage", (655, 440), 2), (95, "Ghostdom", (800, 320), 3),
+          (105, "Sand Binding Land", (443, 330), 4), (115, "Nirvana Ruins", (685, 230), 5),
+          (125, "Sacred Realm", (452, 190), 6), (1001, "Land of Hermits", None, 7)]
 CHALLENGE = (553, 557)
 HP_BOX = (300, 90, 460, 112)
 TITLE_BOX = (540, 35, 720, 62)
@@ -53,12 +53,17 @@ def _state():
 def _server_hp():
     """Lives left today from the server (the newest SC_Tower_LoadInfo_Ret / Challenge_Ret since
     the daily reset); None if unseen."""
-    import statehook
+    import state, statehook
     day = statehook.day_start()
-    d = max((x for x in (statehook.latest("SC_Tower_LoadInfo_Ret", since=day),
-                         statehook.latest("SC_Tower_Challenge_Ret", since=day)) if x and "hp" in x),
+    d = max((x for x in (state.latest("SC_Tower_LoadInfo_Ret", since=day),
+                         state.latest("SC_Tower_Challenge_Ret", since=day)) if x and "hp" in x),
             key=lambda x: x["_t"], default=None)
     return d and d["hp"]
+
+
+def _fit_towers(level, has_direct=False):
+    import statehook
+    return [t for t in TOWERS if statehook.level_meets(level, t[0]) and (has_direct or t[2] is not None)]
 
 
 def ready(bot):
@@ -73,7 +78,8 @@ def ready(bot):
             return False
     lv = statehook.level()
     if lv:
-        fit = [t for t in TOWERS if t[0] <= lv]
+        import direct
+        fit = _fit_towers(lv, has_direct=direct.available("__nwTowerChallenge"))
         cleared = st.get("cleared") or {}
         if fit and not any(cleared.get(t[1]) for t in fit):
             walls = _walls()
@@ -82,11 +88,11 @@ def ready(bot):
     return True
 
 
-def _tower(level, log=None):
+def _tower(level, log=None, has_direct=False):
     """The hardest tower open at `level` that progression allows (retry="growth": a tower that
     gave nothing - a life lost before any stage cleared that day - waits for 5% more power or a
     week); the lowest open tower is the floor."""
-    fit = [t for t in TOWERS if t[0] <= (level or 0)]
+    fit = _fit_towers(level or 0, has_direct=has_direct)
     for t in reversed(fit[1:]):
         ok, why = progression.can_try(NAME, t[1], retry="growth")
         if ok:
@@ -143,15 +149,117 @@ def _challenge_active(img):
     return sat >= 45.0 and red_frac >= 0.03
 
 
+def _run_direct(bot, st, level):
+    """Zero-click Lost Tower via __nwTowerLoad + __nwTowerChallenge (supports 1RI Land of Hermits!).
+    Returns summary string, or None to fall back to UI clicks."""
+    import direct, lv100, statehook
+    if not (direct.available("__nwTowerLoad") and direct.available("__nwTowerChallenge")):
+        return None
+    if lv100.stopped(NAME):
+        return f"stopped (data/{NAME}_stopped)"
+    t0 = time.time()
+    if not direct.ok(direct.call("__nwTowerLoad")):
+        return None
+    info = statehook.wait_for("SC_Tower_LoadInfo_Ret", t0, timeout=6)
+    if not info:
+        return None
+    hp = int(info.get("hp") or 0)
+    if hp <= 0:
+        st["done"] = True
+        json.dump(st, open(STATE, "w", encoding="utf-8"))
+        return "done today (0 HP)"
+    log = []
+    cleared = st.setdefault("cleared", {})
+    # Respect tower already active today if free_explores == 0 (one explore opens one tower/day)
+    towers_map = info.get("towers") or {}
+    active_idx = next((idx for idx, tid in towers_map.items() if tid and tid > 0), None)
+    by_idx = {t[3]: t for t in TOWERS}
+    if info.get("free_explores", 0) == 0 and active_idx in by_idx:
+        tower = by_idx[active_idx]
+    else:
+        tower = next((t for t in TOWERS if cleared.get(t[1])), None) or _tower(level, log, has_direct=True)
+    if not tower:
+        return f"no tower for Lv{level}"
+    fought = False
+    t_run = time.time()
+    try:
+        for n in range(STAGES_PER_RUN):
+            if n > 0 and time.time() - t_run > 240:
+                log.append("time budget reached (240s): yielding game lock")
+                break
+            if hp <= 0:
+                st["done"] = True
+                break
+            wall = _walls().get(tower[1])
+            if wall and cleared.get(tower[1], 0) >= wall["cleared"]:
+                p = progression.power()
+                days = (dt.date.fromisoformat(progression._day()) - dt.date.fromisoformat(wall["day"])).days
+                if not (p and p >= wall["power"] * progression.DAILY_GROWTH) and days < progression.DAILY_DAYS:
+                    log.append(f"stopped before stage {wall['cleared'] + 1}: cost a life on {wall['day']} at {wall['power']:,}")
+                    st["wall_power"] = wall["power"]
+                    break
+            st.pop("wall_power", None)
+            before = lv100.money()
+            tc = time.time()
+            rc = direct.call("__nwTowerChallenge", tower[3])
+            reply = statehook.wait_for("SC_Tower_Challenge_Ret", tc, timeout=8) if direct.ok(rc) else None
+            if lv100.guard(NAME, before, f"lost tower {tower[1]}"):
+                log.append("STOP: gold/coupons fell on Lost Tower")
+                break
+            if not reply:
+                log.append(f"challenge no reply ({rc}): will retry later")
+                break
+            if reply.get("error"):
+                err_s = reply.get("error_text") or reply["error"]
+                log.append(f"challenge refused ({err_s})")
+                st["done"] = True
+                break
+            fought = True
+            lv100.fight(bot, NAME, ui.has_town_bar)
+            after = int(reply.get("hp", hp))
+            won = bool(reply.get("is_win"))
+            log.append(f"{tower[1]} stage {reply.get('tower_id')} {'won' if won else 'lost'} in {time.time() - tc:.0f}s (HP {hp} -> {after})")
+            if after < hp or not won:
+                floor = _fit_towers(level or 0, has_direct=True)[0]
+                if not cleared.get(tower[1]) and tower is not floor:
+                    progression.record(NAME, tower[1], "loss", label=f"{tower[1]} (no stage cleared)")
+                    lower = _tower(level, log, has_direct=True)
+                    if lower and lower is not tower and after > 0 and reply.get("free_explores", 0) > 0:
+                        log.append(f"lost a life on {tower[1]}'s first stage: dropping to {lower[1]}")
+                        tower, hp = lower, after
+                        continue
+                w = _walls()
+                w[tower[1]] = {"cleared": cleared.get(tower[1], 0), "power": progression.power() or 0, "day": progression._day()}
+                json.dump(w, open(WALLS, "w", encoding="utf-8"))
+                log.append("lost a life: stopping for today")
+                st["done"] = True
+                break
+            if not cleared.get(tower[1]):
+                progression.record(NAME, tower[1], "win", label=f"{tower[1]} stage cleared")
+            cleared[tower[1]] = cleared.get(tower[1], 0) + 1
+            hp = after
+    finally:
+        if fought:
+            time.sleep(1.5)
+            ui.to_town(bot)
+    json.dump(st, open(STATE, "w", encoding="utf-8"))
+    return f"{tower[1]} (direct): " + "; ".join(log)
+
+
 def run(bot):
     from modules import sellstale, quiz
     import statehook
     st = _state()
     if st["done"]:
         return "done today"
+    level = statehook.level() or sellstale._known_level() or quiz._last_level()
+    if level:
+        res_d = _run_direct(bot, st, level)
+        if res_d is not None:
+            return res_d
     if not ui.to_town(bot):
         return "town not found"
-    level = statehook.level() or sellstale._known_level() or sellstale.char_level(bot.shot()) or quiz._last_level()
+    level = level or sellstale.char_level(bot.shot())
     log = []
     cleared = st.setdefault("cleared", {})                 # stages cleared today per tower
     # One explore a day opens one tower ("Today's explores 0" on the map afterwards): a tower with
@@ -244,7 +352,7 @@ def run(bot):
         after = reply["hp"] if reply and "hp" in reply else _hp(bot.shot())
         log.append(f"{tower[1]} stage fought in {time.time() - t:.0f}s (HP {hp} -> {after})")
         if hp is not None and after is not None and after < hp:
-            floor = next((t for t in TOWERS if t[0] <= (level or 0)), None)
+            floor = _fit_towers(level or 0, has_direct=False)[0]
             if not cleared.get(tower[1]) and tower is not floor:
                 # nothing cleared here today: too hard for now. Remember it and drop a tower.
                 progression.record(NAME, tower[1], "loss", label=f"{tower[1]} (no stage cleared)")

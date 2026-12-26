@@ -619,6 +619,7 @@ DIG_COST = {
     100: ([8, 16], [872_500, 1_745_000]),
     110: ([10, 20], [1_275_000, 2_550_000]),
     120: ([12, 24], [1_750_000, 3_500_000]),
+    1001: ([15, 50, 50, 50, 50, 50], [8_000_000] * 6),
 }
 _DRILL_REFUSED = {}    # (tuple(uid), cur_sockets) -> timestamp (backoff 1 h on refusal)
 
@@ -927,7 +928,10 @@ def combine_left(bot, log, rounds=6):
                 continue
             a0, b0, money = have.get(tpl, 0), have.get(up, 0), lv100.money()
             t0 = time.time()
-            direct.call("__nwJadeCombine", 0, stack["uid"][0], stack["uid"][1], n, 0)
+            rc_c = direct.call("__nwJadeCombine", 0, stack["uid"][0], stack["uid"][1], n, 0)
+            if not direct.ok(rc_c):
+                log.append(f"Synth {statehook.items()[tpl]['name']}: not sent ({rc_c})")
+                return
             r = statehook.wait_for("SC_JadeCombine", t0, timeout=6)
             # the bag updates trail the reply (11-22 11:35: 2 -> 1 read 1 s after a good Synth)
             want = (a0 - 2 * n, b0 + n)

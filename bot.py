@@ -127,7 +127,8 @@ def save_state(st):
 COMBAT_MODULES = {"fights", "trials", "timed", "losttower", "samsara", "sixpaths", "crusade", "tournament",
                   "arena", "elite", "worldwar", "globalarena", "myoboku", "ninjatraining", "topkages",
                   "realm", "eightgates", "slavecatch", "jbattle", "fivekages",
-                  "epicequip", "riaccessory", "undertown", "alien", "taboo"}
+                  "epicequip", "riaccessory", "undertown", "alien", "taboo",
+                  "palace", "lostartifacts", "challenge"}
 HIGH_FPS_MODULES = COMBAT_MODULES | {"treasurehunt"}
 HEAVY_GC_MODULES = {"trials", "crusade", "samsara", "sixpaths", "myoboku", "losttower", "realm", "timed", "tournament"}
 _fights_gc_count = [0]
@@ -453,6 +454,10 @@ YGG_DIRECT_HOOKS = {
     "undertown": ("__nwDungeonInfo", "__nwDungeonPracticeInfo", "__nwDungeonPracticeAward", "__nwDungeonClean", "__nwDungeonDrop"),
     "alien": ("__nwPlaneLoad", "__nwPlaneAllClean"),
     "taboo": ("__nwTabooTowerInfo", "__nwTabooBagInfo", "__nwTabooLearnInfo", "__nwTabooAward", "__nwTabooAuto", "__nwTabooSynth", "__nwTabooLearn"),
+    # Wave V.2: zero-UI titles + non-combat sub-steps of lostartifacts/challenge
+    "titles": ("__nwTitleLoad", "__nwTitleEquip"),
+    "lostartifacts": ("__nwMazeInfo", "__nwMazeForge", "__nwMazeLevelUp"),
+    "challenge": ("__nwChallengeInfo", "__nwChallengeDaily"),
 }
 
 
@@ -1136,7 +1141,8 @@ def _ninja_watch(st):
 
 LEVEL_UP_MODULES = ("quiz", "fortify", "realm", "fights", "sellstale", "losttower", "freebies",
                     "bloodlimit", "epicequip", "riaccessory", "undertown", "alien", "taboo",
-                    "myoboku", "trials", "makeequip", "useitems", "guildcamp")
+                    "myoboku", "trials", "makeequip", "useitems", "guildcamp",
+                    "titles", "lostartifacts", "challenge")
 
 
 def _level_watch(st, mods):

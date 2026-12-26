@@ -208,6 +208,30 @@ def _decompose_and_redeem(log, done, ensure_ui=None):
     if potential < 500:
         return
     decomposed = 0
+    # Fast 1-packet auto-decompose of all Basic (q2) pieces when NO Basic family is protected
+    import state as _aw_state
+    slots = (_aw_state.latest("S2C_Awaken_Get_OnOff_Skill_Info") or {}).get("heroes") or {}
+    team_ids = {h["hero"] for h in (statehook.team() or [])}
+    skills = _skills_db()
+    has_protected_basic = any(
+        (skills.get(str(sid)) or {}).get("quality") == 2 and not (skills.get(str(sid)) or {}).get("name", "").startswith("Lv.3")
+        for hero, pair in slots.items() if hero in team_ids for sid in pair
+    )
+    if cands and not has_protected_basic and slots and team_ids and direct.available("__nwAwakenAutoDecompose"):
+        before = lv100.money()
+        ta = time.time()
+        rc_a = direct.call("__nwAwakenAutoDecompose")
+        ra = statehook.wait_for("S2C_Awaken_Auto_Fenjie", ta, timeout=6) if direct.ok(rc_a) else None
+        if lv100.guard(NAME, before, "auto-decomposing Basic awaken items"):
+            log.append("STOP: money moved on auto-decompose")
+            return
+        if ra and not ra.get("error"):
+            gained = int(ra.get("dust") or 0)
+            if gained > 0:
+                decomposed += gained
+                cur_dust += gained
+            # Auto_Fenjie(1) disassembles Basic pieces (< 20000000); retain any Basic skill books for individual pass
+            cands = [c for c in cands if c[0] >= 20000000]
     for item_id, cnt, dust_each in cands:
         while cnt > 0:
             batch = min(cnt, 99)

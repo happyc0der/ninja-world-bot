@@ -83,6 +83,7 @@ def done_by_server(name):
                  "ancient_treasure": ("SC_AncientTreasure_LoadInfoRet",
                                       lambda d: d.get("sign_status") not in (None, 1) and d.get("surprise_status") != 1),
                  "egg_smash": ("SC_CapsuleToys_LoadInfoRet", lambda d: d.get("free") == 0),
+                 "stamp_spree": ("SC_LoginGift_LoadInfoRet", lambda d: d.get("sign_status") == -1),
                  "main_level": ("SC_LeadLevelGifts_Info", lambda d: not d.get("claimable")),
                  }.get(name, (None, None))
     if not msg:

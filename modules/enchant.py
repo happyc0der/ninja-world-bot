@@ -21,7 +21,7 @@ import statehook
 NAME = "enchant"
 EVERY = 20 * 60
 COLORFUL = 14107010
-BAND_SPAR = {75: 14107004, 85: 14107005, 95: 14107006, 105: 14107007, 115: 14107008, 125: 14107009}     # band start level -> its own spar
+BAND_SPAR = {75: 14107004, 85: 14107005, 95: 14107006, 105: 14107007, 115: 14107008, 125: 14107009, 1001: 14112001}     # band start level -> its own spar
 # spar per attempt (TEnchantValue.EnchantConsume) by the level being reached, per slot kind
 COST = {"weapon": [2, 2, 2, 3, 3, 5, 5, 6, 6, 8, 9, 12, 14, 17, 21, 24, 30, 38, 45, 53],
         "headarmor": [1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 5, 6, 7, 8, 10, 12, 14, 18, 21, 25],
@@ -39,6 +39,18 @@ COST_BY_BAND = {
     115: {"headarmor": [2, 2, 3, 3, 3, 4, 5, 6, 7, 9, 10, 12, 15, 18, 22, 26, 32, 39, 47, 57],
           "coat": [3, 3, 4, 4, 4, 6, 7, 9, 10, 13, 15, 18, 22, 27, 33, 39, 48, 58, 70, 85],
           "beltboots": [3, 3, 4, 5, 5, 6, 8, 10, 11, 15, 17, 21, 26, 30, 38, 45, 54, 66, 81, 98]},
+    125: {"weapon": [3, 3, 5, 6, 8, 9, 11, 14, 15, 20, 24, 29, 36, 44, 54, 68, 83, 102, 125, 153],
+          "headarmor": [2, 2, 3, 3, 4, 5, 5, 7, 7, 10, 12, 14, 17, 21, 26, 32, 39, 48, 59, 72],
+          "coat": [3, 3, 4, 4, 6, 7, 7, 10, 10, 15, 18, 21, 25, 31, 39, 48, 58, 72, 88, 108],
+          "beltboots": [3, 3, 4, 5, 6, 8, 9, 11, 12, 16, 20, 23, 29, 35, 44, 55, 67, 82, 100, 123]},
+    1001: {"weapon": [4, 4, 7, 8, 11, 13, 15, 20, 21, 28, 34, 41, 50, 62, 76, 95, 116, 143, 175, 214,
+                      223, 289, 358, 430, 505, 583, 664, 748, 835, 925, 1018, 1114, 1213, 1315, 1420, 1528, 1639, 1753, 1870, 1990],
+           "headarmor": [3, 3, 4, 4, 6, 7, 7, 10, 10, 14, 17, 20, 24, 29, 36, 45, 55, 67, 83, 101,
+                         122, 144, 167, 191, 216, 242, 269, 297, 326, 356, 387, 419, 452, 486, 521, 557, 594, 632, 671, 711],
+           "coat": [4, 4, 6, 6, 8, 10, 10, 14, 14, 21, 25, 29, 35, 43, 55, 67, 81, 101, 123, 151,
+                    193, 237, 50, 98, 57, 109, 65, 121, 73, 133, 84, 148, 98, 166, 119, 191, 151, 227, 193, 273],
+           "beltboots": [4, 4, 6, 7, 8, 11, 13, 15, 17, 22, 28, 32, 41, 49, 62, 77, 94, 115, 140, 172,
+                         222, 274, 329, 386, 446, 508, 572, 639, 708, 780, 854, 930, 1009, 1090, 1174, 1260, 1348, 1439, 1532, 1628]},
 }
 KIND = {0: "weapon", 1: "headarmor", 2: "headarmor", 3: "coat", 4: "beltboots", 5: "beltboots"}
 SLOT = {"Headband": 1, "Armor": 2, "Coat": 3, "Boots": 4, "Belt": 5}
@@ -48,7 +60,7 @@ MILESTONES = [("Belt", 4), ("Armor", 1), ("Coat", 1), ("Belt", 8), ("Boots", 4),
               ("Belt", 15), ("Boots", 14), ("Armor", 6), ("Headband", 6), ("Coat", 4),
               ("Belt", 16), ("Boots", 15), ("Armor", 8), ("Headband", 8), ("Coat", 6),
               ("Belt", 17), ("Boots", 16)]
-SETS = ("Thunder Spirit", "Hunting Soul", "Purple Flame", "Demonic")     # long-term sets (11-04: Hunting Soul Belt + Boots)
+SETS = ("Thunder Spirit", "Hunting Soul", "Purple Flame", "Demonic", "Hermit", "RI Hermit", "S Forge RI Hermit")     # long-term sets (1RI Hermit included)
 SPARE_FROM = 10                               # past this level only with spar above RESERVE
 # for the Hunting Soul Belts + Boots still to come (about 132 a ninja): 600 held 4 ninjas' worth; since
 # Madara's and Pajeet's are made (11-08) only Naruto's and Neji's remain, and 600 had stalled every
