@@ -328,6 +328,9 @@ def run(bot):
                     lv100.fight(bot, NAME, ui.has_town_bar)
                     # Close LostShenQi window opened by TurnBackMiGong so Visible=false before next direct deal
                     time.sleep(1.0)
+                    if direct.available("__nwMazeClose"):
+                        direct.call("__nwMazeClose")
+                        time.sleep(0.5)
                     ui.to_town(bot)
                 else:
                     time.sleep(0.4)
@@ -368,7 +371,10 @@ def run(bot):
             info = statehook.latest("S2C_MAZE_Get_Info", since=tm) or _get_info()
     finally:
         if fought:
-            time.sleep(1.5)
+            time.sleep(1.0)
+            if direct.available("__nwMazeClose"):
+                direct.call("__nwMazeClose")
+                time.sleep(0.5)
             ui.to_town(bot)
 
     if st.get("maze_done"):

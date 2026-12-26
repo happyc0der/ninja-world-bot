@@ -441,6 +441,7 @@ ALLOWED = {
     "__nwMazeDeal": (lambda op: isinstance(op, int) and not isinstance(op, bool) and op in (2, 100),),
     "__nwMazeAnswer": (lambda ch: isinstance(ch, int) and not isinstance(ch, bool) and ch in (1, 2, 3),),
     "__nwMazeOver": (),
+    "__nwMazeClose": (),
     "__nwMazeForge": (_u32, _u32, _u32),
     "__nwMazeLevelUp": (_u32, _u32, _u32),
     "__nwChallengeInfo": (),

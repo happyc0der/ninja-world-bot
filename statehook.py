@@ -434,6 +434,7 @@ SENDERS = {   # processor class -> [(callback name, its method)]
                                  ("__nwMazeDeal", "nwMazeDeal"),
                                  ("__nwMazeAnswer", "nwMazeAnswer"),
                                  ("__nwMazeOver", "PACKETID_C2S_MAZE_Over_Game"),
+                                 ("__nwMazeClose", "CloseThisPane"),
                                  ("__nwMazeForge", "nwMazeForge"),
                                  ("__nwMazeLevelUp", "nwMazeLevelUp")],
     # Wave V.2: Ultimate Challenge (STRICT F2P: ONLY reqType=2 Fight & reqType=4 Daily Reward; NEVER 1=Buy!)

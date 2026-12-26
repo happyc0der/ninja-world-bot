@@ -33,7 +33,7 @@ def _state():
     except (OSError, ValueError):
         st = {}
     if st.get("day") != server_day():
-        st = {"day": server_day(), "done": False, "losses": 0, "next": 0}
+        st = {"day": server_day(), "done": False, "losses": 0, "lost_ranks": [], "next": 0}
     return st
 
 
@@ -42,8 +42,9 @@ def _save(st):
         json.dump(st, f, indent=1)
 
 
-def _pick_target(fighters, my_rank, losses):
+def _pick_target(fighters, my_rank, losses, lost_ranks=()):
     me = (statehook.char_name() or "").lower()
+    lost_set = set(lost_ranks or ())
     valid = [f for f in (fighters or [])
              if 1 <= (f.get("rank") or 0) <= 50
              and f["rank"] != my_rank
@@ -51,19 +52,20 @@ def _pick_target(fighters, my_rank, losses):
              and (f.get("hero") or 0) > 0]
     if not valid:
         return None
+    unbeaten = [f for f in valid if f["rank"] not in lost_set] or valid
     # Climb within 5 ranks above us first unless we already took 2 losses trying to climb
     if my_rank > 1 and losses < 2:
-        above = [f for f in valid if max(1, my_rank - 5) <= f["rank"] < my_rank]
+        above = [f for f in unbeaten if max(1, my_rank - 5) <= f["rank"] < my_rank]
         if above:
             above.sort(key=lambda f: (f.get("level") or 9999, -f["rank"]))
             return above[0]
-        higher = [f for f in valid if f["rank"] < my_rank]
+        higher = [f for f in unbeaten if f["rank"] < my_rank]
         if higher:
             higher.sort(key=lambda f: (f.get("level") or 9999, -f["rank"]))
             return higher[0]
-    # Otherwise take the lowest-level opponent to spend remaining free tries safely
-    valid.sort(key=lambda f: (f.get("level") or 9999, -f["rank"]))
-    return valid[0]
+    # Otherwise take the lowest-level opponent to spend remaining free tries for guaranteed win rewards
+    unbeaten.sort(key=lambda f: (f.get("level") or 9999, -f["rank"]))
+    return unbeaten[0]
 
 
 def ready(bot):
@@ -144,7 +146,7 @@ def run(bot):
     if fl.get("my_rank"):
         my_rank = int(fl["my_rank"])
 
-    target = _pick_target(fl["fighters"], my_rank, st.get("losses", 0))
+    target = _pick_target(fl["fighters"], my_rank, st.get("losses", 0), st.get("lost_ranks"))
     if not target:
         st["next"] = time.time() + 1800
         _save(st)
@@ -182,9 +184,22 @@ def run(bot):
         time.sleep(1.5)
         ui.to_town(bot)
 
-    won = bool(fr.get("win"))
+    # True win/loss comes from SC_SingleBattleResult (SC_DragonHall_FightRet's 2nd u32 is not a bool)
+    res_pkt = statehook.latest("SC_SingleBattleResult", since=tf)
+    if res_pkt and not res_pkt.get("error") and "win" in res_pkt:
+        won = bool(res_pkt["win"])
+    else:
+        t3 = time.time()
+        direct.call("__nwPalaceRecord")
+        rec2 = statehook.wait_for("SC_DragonHall_UserRecordRet", t3, timeout=4)
+        new_rk = int((rec2 or {}).get("rank") or my_rank)
+        won = new_rk < my_rank
     if not won:
         st["losses"] = st.get("losses", 0) + 1
+        lost = list(st.get("lost_ranks") or [])
+        if target["rank"] not in lost:
+            lost.append(target["rank"])
+        st["lost_ranks"] = lost
     if times <= 1:
         st["done"] = True
     else:
