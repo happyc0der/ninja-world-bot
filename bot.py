@@ -818,6 +818,8 @@ def main():
 
                 _IDLE.tick_direct = staticmethod(_tick_direct)
                 def _idle_work():
+                    if _code_changed(stamp):
+                        return "code_changed"
                     from modules import health
                     if health.needs_restart() and due(health, st):
                         return "health"
