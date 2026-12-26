@@ -712,5 +712,12 @@ def idle(bot, work=None, tick_direct=None):
         ok = health.reload_game(bot)
         log.append(f"reloaded ({'ok' if ok else 'failed'})")
     else:
+        after_win = dt.datetime.now(SERVER_TZ).time() >= dt.time.fromisoformat(WINDOW[1])
+        if (after_win and not st.get("doll_done") and st.get("doll_tries", 0) < 2
+                and next_window() > 600):
+            if finish(bot, st, log) and look(bot)[0] == "idle":
+                st["doll_tries"] = st.get("doll_tries", 0) + 1
+                save(st)
+                dolls(bot, st, log)
         leave(bot, st, log)
     return f"idle in Yggdrasil {(time.time() - t0) / 60:.0f} min ({'comprehended' if started else 'no start'})" +         ("; " + "; ".join(log) if log else "")
