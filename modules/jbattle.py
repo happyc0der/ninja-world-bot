@@ -369,12 +369,24 @@ def _occupy_direct(bot, st, d, log):
                 if "order" in why.lower() or "vitality" in why.lower():
                     st["next"] = time.time() + 1800
                     return
-            elif r.get("fight") and not _ours(t, page, best["slot"]):
-                log.append(f"page {page} slot {best['slot']}: occupy started a fight (direct)")
-                if not (getattr(state, "WORKER_DIRECT", False) or getattr(state, "DIRECT", None)
-                        or getattr(bot, "direct_only", False)):
-                    lv100.fight(bot, "jbattle", lambda im: lv100.title(im, TITLE, "jinchuriki"))
-                st["next"] = time.time() + 3600
+            elif r.get("fight"):
+                tf = time.time()
+                direct.call("__nwSummonField", page)
+                if not _ours(tf, page, best["slot"]):
+                    log.append(f"page {page} slot {best['slot']}: occupy started a fight (direct)")
+                    if not (getattr(state, "WORKER_DIRECT", False) or getattr(state, "DIRECT", None)
+                            or getattr(bot, "direct_only", False)):
+                        lv100.fight(bot, "jbattle", lambda im: lv100.title(im, TITLE, "jinchuriki"))
+                    st["next"] = time.time() + 3600
+                    return
+                state.clear_need(NAME, "vitality")
+                st["held"] = dict(page=page, slot=best["slot"], since=time.time(), hours=hours)
+                st["next"] = time.time() + hours * 3600 + 120
+                log.append(f"occupied page {page} slot {best['slot']} for {hours}h (direct); Vitality {vit0} -> {vit1}")
+                if vit0 is not None and vit1 is not None and vit0 - vit1 > VITALITY[hours]:
+                    with open(lv100.stop_path(NAME), "w", encoding="utf-8") as f:
+                        f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + f"Vitality {vit0} -> {vit1} for one occupy")
+                    log.append(f"STOP: Vitality fell more than {VITALITY[hours]}")
                 return
             else:
                 state.clear_need(NAME, "vitality")
