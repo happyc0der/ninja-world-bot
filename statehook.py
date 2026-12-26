@@ -1025,26 +1025,23 @@ def _add_nw_shops(abc):
     PvpMall row id, not the item: the sample's Indentifier, where the other malls pass TemplateID); 4 until that
     shop window has been shown in this load (its reply writes the badge label FTF_NinjaPoint);
     nwTopTeamPoints(): its read-only balance request (what opening the shop sends), same guard.
-    TProcessorSummonBattle.nwSummonBuy(template, qty): the Jinchuriki Battle Mall; 4 until the map's
-    resources are loaded (its reply re-requests the shown page). direct.py allows only the items the
-    modules buy; the modules check the balance covers price x qty first."""
+    TProcessorSummonBattle.nwSummonBuy(template, qty): the Jinchuriki Battle Mall; Wave L guards
+    PerformPacket_SC_SummonBattle_Info @52 on FIsResourcesLoadCompleted and FCurPageIndex defaults
+    to 1, so zero-UI buys work cleanly on a fresh load without opening the Jinchuriki Battle window.
+    direct.py allows only the items the modules buy; the modules check the balance covers price x qty first."""
     for cls_name in ("TProcessorTopTeam", "TProcessorSummonBattle"):
         cls = next(i for i, it in enumerate(abc.instances) if abc.mn(it["name"]).endswith("::" + cls_name))
         traits = {abc.short(t["name"]): t["name"] for t in abc.instances[cls]["traits"] if t["kb"] & 0x0F == 1}
         u = abc.qname("", "uint")
+        # Wave L null-guards both TProcessorTopTeam.UpdateNinjaPoint and
+        # TProcessorSummonBattle.PerformPacket_SC_SummonBattle_Info @52 so neither window need be open.
+        guard = [("getlocal_0",), ("pushscope",)]
         if cls_name == "TProcessorTopTeam":
-            # Wave L null-guards UpdateNinjaPoint so the shop window need not be open.
-            guard = [("getlocal_0",), ("pushscope",)]
             bodies = {"nwTopTeamBuy": ([u, u], [("getlocal_0",), ("pushnull",), ("getlocal_2",), ("getlocal_1",),
                                                 ("callpropvoid", traits["ProcessorOnMallBuy"], 3)]),
                       "nwTopTeamPoints": ([], [("getlocal_0",),
                                                ("callpropvoid", traits["PerformPacket_CS_LoadPointShopInfo_Req"], 0)])}
         else:
-            loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet", "getlex",
-                             "FIsResourcesLoadCompleted")
-            guard = [("getlocal_0",), ("pushscope",),
-                     ("getlex", loaded), ("iftrue", "@ok"), ("pushbyte", 4), ("returnvalue",),
-                     ("@ok",)]
             bodies = {"nwSummonBuy": ([u, u], [("getlocal_0",), ("pushnull",), ("getlocal_2",), ("getlocal_1",),
                                                ("callpropvoid", traits["ProcessorOnMallBuy"], 3)])}
         for name, (params, call) in bodies.items():
