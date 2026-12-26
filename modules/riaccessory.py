@@ -89,6 +89,7 @@ def run(bot):
             return "; ".join(log)
         if r and not r.get("error"):
             st["swept"] = True
+            cur = best
             log.append(f"swept Ryuchi Cave ({len(r.get('items') or [])} drops)")
         else:
             log.append(f"sweep Ryuchi Cave: {r}")

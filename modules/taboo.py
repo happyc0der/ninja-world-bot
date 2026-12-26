@@ -33,7 +33,7 @@ def _state():
     except (OSError, ValueError):
         st = {}
     if st.get("day") != server_day():
-        st = {"day": server_day(), "losses": 0, "award_blocked": {}}
+        st = {"day": server_day(), "losses": 0, "award_blocked": st.get("award_blocked", {})}
     st.setdefault("award_blocked", {})
     return st
 
@@ -110,8 +110,9 @@ def run(bot):
                     log.append(f"claimed Taboo award {sid}")
                     blocked.pop(str(sid), None)
                 elif r and r.get("error"):
-                    blocked[str(sid)] = time.time() + 24 * 3600
-                    log.append(f"taboo award {sid} skipped 24h ({r.get('error_text') or r.get('error')})")
+                    days = 30 if r.get("error") == 10 else 1
+                    blocked[str(sid)] = time.time() + days * 24 * 3600
+                    log.append(f"taboo award {sid} skipped {days}d ({r.get('error_text') or r.get('error')})")
 
     # 2. Auto-sweep cleared floor when surplus > 0 (zero-UI)
     if direct.available("__nwTabooAuto") and surplus > 0 and cur_stage > 0:

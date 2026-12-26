@@ -109,6 +109,7 @@ def run(bot):
                     return "; ".join(log)
                 if r and not r.get("error"):
                     st.setdefault("swept", []).append(cid)
+                    camps[cid] = {**c, "cur": best}
                     log.append(f"swept camp {cid} ({len(r.get('items') or [])} drops)")
                 else:
                     log.append(f"sweep camp {cid}: {r}")
