@@ -135,6 +135,7 @@ def _best_scrolls(beasts, open_slots):
 
 _DEPLOY_REFUSED = {}      # tuple(uid) -> expiry_ts (avoid retrying refused duplicate/pos deploys)
 _DEVOUR_RETRY_AT = [0.0]
+_RAISE_SILVER_FLOOR = [0]  # dynamic backoff after server error 13 (Not enough silver)
 
 
 def _devour_pair(beasts, open_slots):
@@ -476,9 +477,13 @@ def _raise_direct(bot, log):
         if rc == 0 and r and not r.get("error"):
             free_slots.pop(0)
             _note_raised(role)
+            _RAISE_SILVER_FLOOR[0] = 0
             raised += 1
             log.append(f"raised {role} slot {slot} (Epic 16h, direct)")
         else:
+            if r and r.get("error") == 13:
+                cur_s = (statehook.wallet() or {}).get("silver") or 0
+                _RAISE_SILVER_FLOOR[0] = max(_RAISE_SILVER_FLOOR[0], cur_s + 1)
             log.append(f"direct raise {role} slot {slot} refused ({rc}, {r})")
     if raised:
         _refresh_beasts()
@@ -559,7 +564,8 @@ def _raisable(b, info, role=None):
     if (b.get("level") or 0) >= (info.get("max_level") or 99) or b.get("raise_slot"):
         return False
     silver = (statehook.wallet() or {}).get("silver")
-    if silver is not None and silver < 320_000:
+    need = max(_RAISE_SILVER_FLOOR[0], 1_280_000 if int(info.get("rarity") or 0) >= 5 else 320_000)
+    if silver is not None and silver < need:
         return False
     return True
 
