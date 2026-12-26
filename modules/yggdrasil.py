@@ -91,10 +91,10 @@ def urgent():
 
 
 def ready(bot):
-    """Outside its hour: only when the server's world-tree info (DB-backed across reloads) shows a
-    comprehension still going, to settle and leave."""
+    """During its hour: only while not done today (avoid 60s spam wakeups). Outside its hour: only
+    when the server's world-tree info (DB-backed across reloads) shows a comprehension still going."""
     if in_window():
-        return True
+        return not load().get("done")
     import state
     w = state.latest("S2C_World_Tree_Get_Info")
     if w is None:
@@ -474,7 +474,7 @@ def run(bot):
             except Exception:
                 pass
 
-    log, last, since, gifted = [], None, time.time(), False
+    log, last, since, gifted, reloads = [], None, time.time(), False, 0
     try:
         while in_window():
             kind, g, img = look(bot)
@@ -483,6 +483,15 @@ def run(bot):
                 _trail(img, kind or "other")
                 last, since = kind, time.time()
             if kind == "disconnected":
+                _restore()
+                if reloads < 2:
+                    reloads += 1
+                    from modules import health
+                    rok = health.reload_game(bot)
+                    log.append(f"reconnected ({'ok' if rok else 'failed'})")
+                    if rok:
+                        last, since = None, time.time()
+                        continue
                 log.append("disconnected")
                 break
             elif kind == "town":
@@ -495,8 +504,9 @@ def run(bot):
                     gifts(bot, g, img, log)
                     gifted = True
                     continue
-                end = dt.datetime.combine(dt.date.today(), dt.time.fromisoformat(WINDOW[1]))
-                if (end - dt.datetime.now(SERVER_TZ).replace(tzinfo=None)).total_seconds() < 120:
+                now_srv = dt.datetime.now(SERVER_TZ)
+                end = dt.datetime.combine(now_srv.date(), dt.time.fromisoformat(WINDOW[1]), tzinfo=SERVER_TZ)
+                if (end - now_srv).total_seconds() < 120:
                     break                             # too little time left for another round
                 if _press(bot, g, img, "Start", BOTTOM):
                     st["starts"] += 1
@@ -536,10 +546,11 @@ def run(bot):
                 time.sleep(3)
     finally:
         _restore()
+    ran_dolls = False
     if finish(bot, st, log) and look(bot)[0] == "idle":
-        dolls(bot, st, log)                       # the free doll game (and any tickets), after the hour
+        ran_dolls = bool(dolls(bot, st, log))     # the free doll game (and any tickets), after the hour
     ok = leave(bot, st, log)
-    st["done"] = ok and st["starts"] > 0
+    st["done"] = bool(ok and st["starts"] > 0 and (not in_window() or st.get("doll_done") or ran_dolls))
     save(st)
     return f"{st['starts']} comprehension(s); " + "; ".join(log)
 
