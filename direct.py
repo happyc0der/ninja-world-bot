@@ -403,8 +403,13 @@ ALLOWED = {
     # nwUseItem(uid0, uid1, qty): the bag's Use on one Item-tab stack; useitems.py picks only silver /
     # coupon cards (USE_TEMPLATES there) from the server's bag
     "__nwUseItem": (_u32, _u32, lambda q: 1 <= q <= 999),
-    # Mall rows bought with coupons (modules/couponshop.py): only listed rows, a few at a time
-    "__nwMallBuy": (lambda r: r in (11101008, 11101011), lambda n: 1 <= n <= 10),   # Primary / Epic Recruit Proof
+    # Wave U.1: NewMall Tab 6 zero-UI info, free-only refresh (0 or 1), & curated currency=3 coupon snipes ONLY
+    # NEVER currency=2 Gold-only rows or overpriced Tab 1 proofs (180/ea)!
+    "__nwMallInfo": (),
+    "__nwMallFreeRefresh": (lambda n: isinstance(n, int) and not isinstance(n, bool) and n in (0, 1),),
+    "__nwMallBuy": (lambda r: isinstance(r, int) and not isinstance(r, bool) and r in (
+        11101198, 11101199, 11101148, 11101149, 11101063, 11101129, 11101164),
+        lambda n: isinstance(n, int) and not isinstance(n, bool) and n == 1),
     # NWW shop: Colorful Spar / Super Potency Pill (2 pts), or 1x Badge Box (Low Rank, 14111342, 60 pts)
     "__nwKingWarBuy": (lambda t: t in (14107010, 14107022, 14111342), lambda n: 1 <= n <= 500),
     # Proof Redeem, upward steps only: Primary -> Mid, Mid -> Advanced, Advanced -> Epic

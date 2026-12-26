@@ -394,7 +394,7 @@ YGG_DIRECT_HOOKS = {
     "loginpoints": ("__nwSignExchange",),
     "codes": ("__nwDiscordCDK",),
     "proofredeem": ("__nwProofChange",),
-    "couponshop": ("__nwMallBuy",),
+    "couponshop": ("__nwMallInfo", "__nwMallFreeRefresh", "__nwMallBuy"),
     "arenashop": ("__nwWorldMatchBuy",),
     "badgeshop": ("__nwTopTeamBuy", "__nwTopTeamPoints"),
     "nwwshop": ("__nwKingWarBuy",),

@@ -336,6 +336,9 @@ SENDERS = {   # processor class -> [(callback name, its method)]
     "TProcessorMicrologinLibao": [("__nwMicroOnlineInfo", "OnLine_Req"),
                                   ("__nwMicroOnlineClaim", "GetReward_Req")],
     "TProcessorWindowShop": [("__nwShopBuy", "PacketPerform_CS_NewShop_Buy")],
+    # Wave U.1: NewMall Tab 6 zero-UI info + free refresh (strictly rejects expected_refreshed >= 2)
+    "TPressorWindowNewMall": [("__nwMallInfo", "GetInitilization"),
+                              ("__nwMallFreeRefresh", "nwMallFreeRefresh")],
     # Weapon Guide's free daily draws (added below; the free box only), registered when its window mounts
     # Five Kages: free scrolls / kill boxes / Kage Shop only (added below), registered when its window mounts
     "TProcessorWanSheng2@Mount": [("__nwKage", "nwKage"), ("__nwKageInfo", "nwKageInfo")],
@@ -5822,6 +5825,57 @@ def _add_nw_wave_t3(abc):
     ], like="PerformPacket_CS_Elements_Active", max_stack=4)
 
 
+def _add_nw_wave_u1(abc):
+    """Wave U.1: Zero-UI NewMall Tab 6 info + free-only refresh (TPressorWindowNewMall).
+    Null-guards SC_NewMall_Get_Info & SC_NewMall_GoodsCount before FLogicData.vc6 / UI touch,
+    and hard-blocks paid refresh (expected_refreshed >= 2 -> returns 2)."""
+    loaded = _op_arg(abc, "TProcessorBigDipper", "PerformPacket_SC_BigDipperStartsInfoRet",
+                     "getlex", "FIsResourcesLoadCompleted")
+    u_t = abc.qname("", "uint")
+
+    def find_cls(cls):
+        return next(it for it in abc.instances if abc.mn(it["name"]).endswith("::" + cls))
+
+    def traits_of(cls, kind=1):
+        c = find_cls(cls)
+        return {abc.short(t["name"]): t["name"] for t in c["traits"] if (t["kb"] & 0x0F) == kind}
+
+    def find_body(cls, mname, kind=1):
+        c = find_cls(cls)
+        tr = next(t for t in c["traits"] if (t["kb"] & 0x0F) == kind and abc.short(t["name"]) == mname)
+        return abc.body_of[tr["data"][1]]
+
+    def guard_ret(cls, mname, at):
+        b = find_body(cls, mname)
+        g, _l = abcfile.assemble([("getlex", loaded), ("iftrue", "@ok"), ("returnvoid",), ("@ok",)])
+        abcfile.insert_code(b, at, g)
+        b["max_stack"] = max(b["max_stack"], 3)
+        errs = abcfile.check_body(abc, b)
+        if errs:
+            raise ValueError(f"{cls}.{mname}@{at} guard failed: {errs[:3]}")
+
+    # Guard SC_NewMall_Get_Info & SC_NewMall_GoodsCount at @2 before touching FLogicData.vc6 / UI
+    guard_ret("TPressorWindowNewMall", "PACKETID_SC_NewMall_Get_Info", 2)
+    guard_ret("TPressorWindowNewMall", "PACKETID_SC_NewMall_GoodsCount", 2)
+
+    nm_tr = traits_of("TPressorWindowNewMall")
+    code, _l = abcfile.assemble([
+        ("getlocal_0",), ("pushscope",),
+        # Hard guard: ONLY allow expected_refreshed in (0, 1) (2 free refreshes/day)
+        ("getlocal_1",), ("pushbyte", 2), ("iflt", "@ok"),
+        ("pushbyte", 2), ("returnvalue",),
+        ("@ok",),
+        ("getlocal_0",), ("pushnull",),
+        ("callpropvoid", nm_tr["WindowInformationOnOK"], 1),
+        ("pushbyte", 0), ("returnvalue",),
+    ])
+    mi = abc.add_method("TPressorWindowNewMall", "nwMallFreeRefresh", [u_t], code,
+                        max_stack=3, like="GetInitilization")
+    errs = abcfile.check_body(abc, abc.body_of[mi])
+    if errs:
+        raise ValueError(f"TPressorWindowNewMall.nwMallFreeRefresh fails: {errs[:3]}")
+
+
 NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add_nw_mail_receive, _add_nw_mail_read, _add_nw_orange, _add_nw_kage, _add_nw_res, _add_nw_mem, _add_nw_star, _add_nw_fortify, _add_nw_enter_stage, _add_nw_daily_finish, _add_nw_daily_accept, _add_nw_swpn_enhance, _add_nw_bag,
                _add_nw_smithy, _add_nw_use, _add_nw_ramen, _add_nw_worldmatch_buy, _add_nw_kingwar_buy, _add_nw_enchant,
                _add_nw_friend_add, _add_nw_friend_add_by_name, _add_nw_recruit, _add_nw_shops, _add_nw_awaken, _add_nw_enlist, _add_nw_vault_take, _add_nw_org_upgrade, _add_nw_org_tech, _add_nw_guild_fruit_pick, _add_nw_pet_train_soul, _add_nw_awaken_equip, _add_nw_jade,
@@ -5832,7 +5886,7 @@ NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add
                _add_nw_transform_m, _add_nw_ninjastars_m, _add_nw_bagclock_m, _add_nw_masterslave_m, _add_nw_ramen_m, _add_nw_discord_cdk_m,
                _add_nw_activity_b_m, _add_nw_lottery_m,
                _add_nw_rings_n, _add_nw_daily_n, _add_nw_pet_n, _add_nw_mystic_n, _add_nw_lab_n, _add_nw_treasure_n,
-               _add_nw_wave_p, _add_nw_capsule_reset_q, _add_nw_wave_t, _add_nw_wave_t3]
+               _add_nw_wave_p, _add_nw_capsule_reset_q, _add_nw_wave_t, _add_nw_wave_t3, _add_nw_wave_u1]
 # No generic sender, ever: 10-23 a forge (nwSend, any packet id and payload) was added by another
 # agent, probed the server with edited packets and spent 50 gold + 5 coupons. Removed 10-25.
 
@@ -8203,6 +8257,14 @@ DECODERS.update({
     "SC_TrainSoulResponse": lambda r: (lambda e: _error_or(e) if e else dict(soul=r.u32(), soul_exp=r.u32(), small_crit=r.u16(), big_crit=r.u16(), gain_exp=r.u32()))(r.u32()),
     "SC_Discord_CDKAwardRet": lambda r: _error_or(r.i32(), received=True),
     "SC_Heros_OneKeySwap": lambda r: _error_or(r.u32(), swapped=True),
+    # Wave U.1: NewMall Tab 6 info, refresh, and buy replies
+    "SC_NewMall_Get_Info": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0,
+        rows=[dict(id=r.u32(), bought=r.u32()) for _ in range(r.i16())],
+        has_refreshed=r.u32()))(r.u32()),
+    "SC_NewMallRefrese_Ret": lambda r: _error_or(r.u32(), ok=True),
+    "SC_NewMall_BuyGoods": lambda r: (lambda e: _error_or(e) if e else dict(
+        error=0, bought=r.u32()))(r.u32()),
     "SC_NarutoRoad_LoadTaskRet": _hokage_shown,
     "SC_NarutoRoad_TaskDataRet": _hokage_tasks,
     "S2C_Eight_Inner_Gates_Open_Gates": lambda r: _error_or(r.u32(), opened=True),

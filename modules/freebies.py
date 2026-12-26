@@ -755,6 +755,9 @@ def main_level(bot, log):
                     log.append(f"main level: direct claim {row['id']} -> {rc_c}, {r}")
             if claimed:
                 log.append(f"main level: {claimed} level chest(s) claimed (direct)")
+                tr = time.time()
+                if direct.ok(direct.call("__nwLeadGiftInfo")):
+                    statehook.wait_for("SC_LeadLevelGifts_Info", tr, timeout=4)
             else:
                 log.append("main level: no eligible chest claimed (direct)")
             return True
