@@ -907,15 +907,19 @@ def run(bot):
     srv = _server_state()
     if srv is not None:
         q = srv["quest"]
+        outs = []
         if (q and not (q["need"] and q["have"] >= q["need"]) and _ladder_waiting() is False
                 and can_do(q["name"], max(1, (q.get("need") or 1) - (q.get("have") or 0))) and not _stalled(q)):     # stuck: the full run gives it up
             log = []                      # work only: no window round trip
             _work(bot, q["name"], q["have"], q["need"], log)
-            return "; ".join(log + [f"ongoing: {q['name']} {q['have']}/{q['need']}"])
+            time.sleep(2)
+            srv = _server_state()
+            if srv is None or not _hand_in_due(srv):
+                return "; ".join(log + [f"ongoing: {q['name']} {q['have']}/{q['need']}"])
+            outs.append("; ".join(log))
         # One task per run left the one just done waiting EVERY (15 min) for its hand-in, so the
         # day's 10 ran from midnight to ~08:00 (12-05/06/10) with the Daily Task's Vitality reserve
         # held all that time: while the task just worked is finished, hand it in and take the next.
-        outs = []
         for _ in range(10):
             before = (_done_today(), (srv["quest"] or {}).get("id"), (srv["quest"] or {}).get("have"))
             outs.append(_run_server(bot, srv))
