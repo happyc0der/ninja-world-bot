@@ -593,15 +593,24 @@ NEIGHBOURS = {"Ninja Training": ("Endless Trial", -62, -4), "Road to Hokage": ("
 def panel_label(img, label):
     """Centre of a Functions-panel label. The panel (it sits at different x) is read in strips,
     top down: OCR of the whole box can drop entire rows (2026-10-21: no Top Kages; "Trials" then
-    matched "Endless Trial" and "Master Slave" the cross-server one at the bottom). Top down,
-    the first hit is the topmost."""
+    matched "Endless Trial" and "Master Slave" the cross-server one at the bottom). Returns
+    immediately on an exact standalone match (topmost wins on duplicates like Master&Slave),
+    otherwise scans all strips so an exact match lower down always beats a fuzzy/town false hit
+    (12-29: "Witch's Trial" at y=227 outside Functions hijacked "Trials" 45x)."""
     # down to the panel's fifth row (y ~475): Gacha moved there on 11-09 when Ninja Wings joined
     # the panel, and "Gacha not found in Functions" came back 17 times
+    best = None
     for y in range(100, 560, 25):
-        hit = find_label(img, (250, y, 1100, y + 45), label)
+        hit = _find_label_scored(img, (250, y, 1100, y + 45), label)
         if hit:
-            return hit
-    return find_label(img, (250, 60, 1100, 580), label)
+            if hit[0] == 3 and hit[1] >= 1.0:
+                return hit[2], hit[3]
+            if best is None or (hit[0], hit[1]) > (best[0], best[1]):
+                best = hit
+    if best:
+        return best[2], best[3]
+    hit = _find_label_scored(img, (250, 60, 1100, 580), label)
+    return (hit[2], hit[3]) if hit else None
 
 
 def open_function(bot, label, panel_icon="functions", panel_check="functions_panel"):
@@ -634,40 +643,88 @@ def open_function(bot, label, panel_icon="functions", panel_check="functions_pan
     return True
 
 
-def find_label(img, box, label, min_ratio=0.8):
-    """Centre of `label` among OCR'd text in `box`, tolerating a garbled letter ("Elite?atch")
-    and labels merged with a neighbour ("Clan Badge Global Arena")."""
+def _find_label_scored(img, box, label, min_ratio=0.8):
+    """Return (tier, ratio, cx, cy) for the best match of `label` in `box`, or None.
+    Tiers: 3 = exact standalone group, 2 = exact word/phrase inside merged line, 1 = fuzzy.
+    For single-word labels inside multi-word OCR lines (e.g. "Witch's Trial" or "Endless Trial"
+    when searching for "Trials"), require a whole-word match >= 0.95 so unrelated titles never
+    hijack a single-word button."""
     import difflib
     import ocr
     norm = lambda s: "".join(ch for ch in s.lower() if ch.isalnum())
     want = norm(label)
+    if not want:
+        return None
+    single_word = " " not in label.strip()
     best = None
-    for text, (x1, y1, x2, y2) in ocr.groups(img, box):
+    groups = ocr.groups(img, box)
+    for text, (x1, y1, x2, y2) in groups:
         t = norm(text)
         if not t:
+            continue
+        cy = (y1 + y2) / 2
+        if t == want:
+            cand = (3, 1.0, (x1 + x2) / 2, cy)
+            if best is None or (cand[0], cand[1]) > (best[0], best[1]):
+                best = cand
+            continue
+        words = [norm(w) for w in text.split() if norm(w)]
+        if single_word and len(words) >= 2:
+            # Check whole words (e.g. "Trials" in "Clan Badge Trials", "Kaguya" in "Kaguya Power")
+            # and consecutive word joins (e.g. "Genin'sTrial" split as "Genin's Trial")
+            tot = sum(len(w) for w in words) or 1
+            pos = 0
+            for wi, w in enumerate(words):
+                r = difflib.SequenceMatcher(None, want, w).ratio()
+                if r >= 0.95:
+                    tier = 2 if r == 1.0 else 1
+                    frac = (pos + len(w) / 2) / tot
+                    cand = (tier, r, x1 + (x2 - x1) * frac, cy)
+                    if best is None or (cand[0], cand[1]) > (best[0], best[1]):
+                        best = cand
+                if wi + 1 < len(words):
+                    joined = w + words[wi + 1]
+                    rj = difflib.SequenceMatcher(None, want, joined).ratio()
+                    if rj >= min_ratio and len(want) >= 8:
+                        tier = 2 if rj == 1.0 else 1
+                        frac = (pos + len(joined) / 2) / tot
+                        cand = (tier, rj, x1 + (x2 - x1) * frac, cy)
+                        if best is None or (cand[0], cand[1]) > (best[0], best[1]):
+                            best = cand
+                pos += len(w)
             continue
         for i in range(max(1, len(t) - len(want) + 2)):
             part = t[i:i + len(want)]
             r = difflib.SequenceMatcher(None, want, part).ratio()
-            if r >= min_ratio and (best is None or r > best[0]):
+            if r >= min_ratio:
+                tier = 2 if r == 1.0 else 1
                 frac = (i + len(part) / 2) / len(t)
-                best = (r, x1 + (x2 - x1) * frac, (y1 + y2) / 2)
+                cand = (tier, r, x1 + (x2 - x1) * frac, cy)
+                if best is None or (cand[0], cand[1]) > (best[0], best[1]):
+                    best = cand
     if best is None and " " in label.strip():
         # two-line labels ("Ultimate / Challenge", "Ninja / Training"): first word, then the
         # rest on the line just below it
         first, rest = label.strip().split(" ", 1)
-        groups = ocr.groups(img, box)
         for text, (x1, y1, x2, y2) in groups:
             if difflib.SequenceMatcher(None, norm(first), norm(text)).ratio() < min_ratio:
                 continue
             cx = (x1 + x2) / 2
             for t2, (a1, b1, a2, b2) in groups:
-                if 4 < b1 - y1 < 22 and abs((a1 + a2) / 2 - cx) < 40 and                         difflib.SequenceMatcher(None, norm(rest), norm(t2)).ratio() >= min_ratio:
-                    return cx, (y1 + y2) / 2
+                if 4 < b1 - y1 < 22 and abs((a1 + a2) / 2 - cx) < 40 and \
+                        difflib.SequenceMatcher(None, norm(rest), norm(t2)).ratio() >= min_ratio:
+                    return (1, min_ratio, cx, (y1 + y2) / 2)
         # OCR often misses the first line of a two-line label (white text over the icon art):
         # the last word alone, a line lower than a one-line label would be
         last = label.strip().split()[-1]
         for text, (x1, y1, x2, y2) in groups:
             if norm(text) == norm(last):
-                return (x1 + x2) / 2, (y1 + y2) / 2 - 10
-    return (best[1], best[2]) if best else None
+                return (1, min_ratio, (x1 + x2) / 2, (y1 + y2) / 2 - 10)
+    return best
+
+
+def find_label(img, box, label, min_ratio=0.8):
+    """Centre of `label` among OCR'd text in `box`, tolerating a garbled letter ("Elite?atch")
+    and labels merged with a neighbour ("Clan Badge Global Arena")."""
+    hit = _find_label_scored(img, box, label, min_ratio)
+    return (hit[2], hit[3]) if hit else None

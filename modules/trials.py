@@ -254,6 +254,9 @@ def ready(bot):
     unlocked = _unlocked()
     if unlocked and all(done.get(t) for t in unlocked):
         return False                          # the server (or our own record) says every trial is done
+    stars = _camp_stars()
+    if unlocked and not any(not done.get(t) and _modes(t, stars, []) for t in unlocked):
+        return False                          # remaining trial(s) paused for power growth (no hourly wake spam)
     return not _all_done_today()
 
 

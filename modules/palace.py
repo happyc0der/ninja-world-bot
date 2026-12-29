@@ -23,8 +23,9 @@ COOLDOWN_S = 300
 
 
 def _open_window():
+    # TConfigValue 60310003 = [12, 00] (opens noon ET), 60310004 = [21, 45] (closes 21:45 ET)
     now = dt.datetime.now(SERVER_TZ)
-    return (0, 5) <= (now.hour, now.minute) < (21, 40)
+    return (12, 0) <= (now.hour, now.minute) < (21, 40)
 
 
 def _state():
@@ -113,6 +114,15 @@ def run(bot):
         st["next"] = time.time() + 1800
         _save(st)
         return f"palace enter refused ({ent.get('error_text') or ent['error']})"
+    if ent and ent.get("status") == 0:
+        # TYPE_UnEnterPalace: closed or ineligible today (e.g. Elite Match season Day 1-2 or pre-noon)
+        now_hm = (dt.datetime.now(SERVER_TZ).hour, dt.datetime.now(SERVER_TZ).minute)
+        if now_hm >= (12, 5):
+            st["done"] = True
+        else:
+            st["next"] = time.time() + 300
+        _save(st)
+        return "palace closed/ineligible today (status=0)"
 
     t1 = time.time()
     direct.call("__nwPalaceRecord")
@@ -161,7 +171,14 @@ def run(bot):
         return "STOP: gold/coupons fell on palace fight"
     if not fr or fr.get("error"):
         err_s = (fr or {}).get("error_text") or (fr or {}).get("error") or rc
-        st["next"] = time.time() + 600
+        if fr and fr.get("error") == 322:
+            now_hm = (dt.datetime.now(SERVER_TZ).hour, dt.datetime.now(SERVER_TZ).minute)
+            if now_hm >= (12, 5):
+                st["done"] = True
+            else:
+                st["next"] = time.time() + 300
+        else:
+            st["next"] = time.time() + 600
         _save(st)
         return f"palace fight #{target['rank']} refused ({err_s})"
 

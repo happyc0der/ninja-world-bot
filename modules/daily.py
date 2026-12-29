@@ -38,6 +38,27 @@ def _save(st):
         json.dump(st, f, indent=1)
 
 
+def _next_cumulative_id(info):
+    """Next claimable TSignContinuous ID in the current 28-day round, or None.
+    Each round m has 28 IDs: 10000000 + (m-1)*28 + 1 .. 10000000 + m*28.
+    On calendar days 29-31 the server leaves claimable=1 even after day 28 (round_end) is
+    claimed, so sending round_end+1 fails with error 448 (Incorrect parameter)."""
+    if not info or info.get("claimable") != 1:
+        return None
+    month = int(info.get("month") or 0)
+    last_id = int(info.get("last_id") or 0)
+    total_days = int(info.get("total_days") or 0)
+    if month < 1 or total_days < 1:
+        return None
+    r_start = 10000000 + (month - 1) * 28 + 1
+    r_end = 10000000 + month * 28
+    nid = r_start if last_id < r_start else last_id + 1
+    day_in_round = nid - r_start + 1
+    if nid > r_end or day_in_round > min(28, total_days):
+        return None
+    return nid
+
+
 def _sign_due(st):
     import direct, lv100, statehook
     if lv100.stopped(NAME) or not direct.available("__nwSignNewGet"):
@@ -45,7 +66,7 @@ def _sign_due(st):
     if time.time() < st.get("sign_retry_at", 0):
         return False
     info = statehook.latest("SC_Reward_NewInfo")
-    return bool(info and info.get("claimable") == 1)
+    return _next_cumulative_id(info) is not None
 
 
 def _retrieve_due(st):
@@ -90,9 +111,10 @@ def _claim_cumulative_direct(log, st):
         return True
     claimed = 0
     for _ in range(30):
-        if info.get("claimable") != 1:
+        nid = _next_cumulative_id(info)
+        if nid is None:
+            st.pop("sign_retry_at", None)
             break
-        nid = (info.get("last_id") or 0) + 1
         if not (10000001 <= nid <= 10001000):
             log.append(f"cumulative check-in: unexpected id {nid}")
             st["sign_retry_at"] = time.time() + RETRY_BACKOFF
@@ -323,6 +345,8 @@ def run(bot):
                 st[key] = today
         if all(st.get(k) == today for k in ("checkin_day", "benefit_day", "mail_day")):
             st["base_day"] = today
+        elif st.get("benefit_day") == today and _retrieve_due(st):
+            _retrieve_free_direct(bot, log, st)
     else:
         if _sign_due(st):
             _claim_cumulative_direct(log, st)
