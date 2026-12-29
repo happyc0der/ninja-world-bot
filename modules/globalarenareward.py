@@ -116,6 +116,18 @@ def ready(bot):
     return not (st.get("period") == p and (st.get("done") or st.get("day") == server_day()))
 
 
+def _reward_err(d):
+    """Extract error code (0 = claimed) from decoded or raw SC_WorldMatch_Reward."""
+    if d is None:
+        return None
+    if d.get("claimed"):
+        return 0
+    if "error" in d and d["error"] is not None:
+        return d["error"]
+    raw = d.get("_raw") or b""
+    return statehook.Buf(raw).i32() if len(raw) >= 4 else None
+
+
 def claim(bot, log, used_ui=None):
     """Claim rank reward directly via __nwWorldMatchReward, falling back to UI."""
     import direct, lv100
@@ -129,9 +141,8 @@ def claim(bot, log, used_ui=None):
             if prob:
                 log.append("STOP: " + prob)
                 return None
-            if d is not None:
-                raw = d.get("_raw") or b""
-                err = statehook.Buf(raw).i32() if len(raw) >= 4 else d.get("error")
+            err = _reward_err(d)
+            if err is not None:
                 log.append("(direct)")
                 return err
     if used_ui is not None:
@@ -153,10 +164,11 @@ def claim(bot, log, used_ui=None):
     bot.g.click(*xy)
     d = statehook.wait_for("SC_WorldMatch_Reward", t, timeout=6)
     time.sleep(1.5)
-    if d is None or not d.get("_raw"):
+    err = _reward_err(d)
+    if err is None:
         log.append("no reply to the chest (tap down?)")
         return None
-    return statehook.Buf(d["_raw"]).i32()
+    return err
 
 
 def run(bot, force=False):

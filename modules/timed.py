@@ -239,6 +239,13 @@ def auto_enter(bot, img):
     return False
 
 
+def _disconnected_popup(img):
+    """True when the Flash 'Sorry, you disconnected... Please click Ok to refresh the page' modal is up."""
+    import ocr
+    txt = ocr.read(img, (430, 220, 830, 340)).lower()
+    return "disconnected" in txt or "refresh the page" in txt
+
+
 def record_scene(bot, name, minutes):
     """Stay in the event: speed fights up (SKIP while lit, if free; confirm results),
     keep Auto Battle on, never touch Auto Gold Revive. Frames every 30 s for mapping."""
@@ -272,6 +279,10 @@ def record_scene(bot, name, minutes):
                 last_frame = time.time()
             if time.time() - last_check > (5 if ticked else 2):   # the boxes only show between fights
                 last_check = time.time()
+                if _disconnected_popup(img):
+                    from modules import health
+                    health.reload_game(bot)
+                    return skips if saw_event else None
                 if not _loading_resources(img):
                     ab = auto_battle(bot, img)
                     if ab is True or (ab is None and auto_enter(bot, img)):
@@ -293,6 +304,10 @@ def record_scene(bot, name, minutes):
             except Exception as e:
                 if "Timeout" not in type(e).__name__:
                     raise
+                break
+            if _disconnected_popup(img):
+                from modules import health
+                health.reload_game(bot)
                 break
             if ui._event_over(bot, img):
                 break

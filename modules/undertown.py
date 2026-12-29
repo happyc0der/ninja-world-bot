@@ -16,7 +16,7 @@ import statehook
 import ui
 
 NAME = "undertown"
-EVERY = 2 * 3600
+EVERY = 300
 STATE = os.path.join(lv100.HERE, "data", "undertown_state.json")
 MAX_LOSSES = 2
 FREE_PLATFORMS_PER_DAY = 4
@@ -139,35 +139,81 @@ def run(bot):
             checked.add(stage_id)
         st["rank_checked"] = sorted(checked)
 
-    # 2. Daily clean sweep & drop claim (zero-UI)
-    if best_floor > 0 and last_floor < best_floor and direct.available("__nwDungeonClean"):
+    # 2. Daily Auto-FightBoss sweep & clean-end collect (zero-UI; 0 gold)
+    now = time.time()
+    sweep_end = float(st.get("sweep_end") or 0)
+    if sweep_end > 0 and now >= sweep_end and direct.available("__nwDungeonCleanEnd"):
         before = lv100.money()
-        t_clean = time.time()
-        rc_c = direct.call("__nwDungeonClean")
-        r_c = statehook.wait_for("S2C_Dungeons_Get_Clean", t_clean, timeout=5) if direct.ok(rc_c) else None
-        if r_c and not r_c.get("error"):
+        t_end = time.time()
+        rc_e = direct.call("__nwDungeonCleanEnd")
+        if direct.ok(rc_e):
+            # C2S_Dungeons_Clean_End replies with S2C_Dungeons_Auto_FightBoss (no S2C_Clean_End opcode)
+            statehook.wait_for("S2C_Dungeons_Auto_FightBoss", t_end, timeout=4)
             if direct.available("__nwDungeonDrop"):
                 t_drop = time.time()
                 if direct.ok(direct.call("__nwDungeonDrop")):
                     statehook.wait_for("S2C_Dungeons_Get_Drop", t_drop, timeout=4)
-            log.append(f"swept Undertown up to {best_floor}")
-            last_floor = best_floor
+            st["sweep_end"] = 0
+            log.append("collected Undertown sweep rewards")
+            d_ref, _ = _load()
+            if d_ref:
+                last_floor = d_ref.get("last_floor") or last_floor
+                best_floor = d_ref.get("best_floor") or best_floor
+        if lv100.guard(NAME, before, "dungeon clean end"):
+            log.append("STOP: gold/coupons fell on dungeon clean end")
+            _save(st)
+            return "; ".join(log)
+    if best_floor > 0 and last_floor < best_floor and st.get("sweep_end", 0) == 0 and direct.available("__nwDungeonAutoFight"):
+        before = lv100.money()
+        t_af = time.time()
+        rc_af = direct.call("__nwDungeonAutoFight")
+        r_af = statehook.wait_for("S2C_Dungeons_Auto_FightBoss", t_af, timeout=5) if direct.ok(rc_af) else None
+        if r_af and not r_af.get("error"):
+            end_ts = int(r_af.get("end_ts") or 0)
+            if end_ts > time.time() + 2:
+                st["sweep_end"] = end_ts + 2
+                log.append(f"started Undertown sweep to {best_floor} (ends in {int(end_ts - time.time())}s)")
+            else:
+                if direct.available("__nwDungeonCleanEnd"):
+                    direct.call("__nwDungeonCleanEnd")
+                    time.sleep(0.5)
+                if direct.available("__nwDungeonDrop"):
+                    direct.call("__nwDungeonDrop")
+                d_ref, _ = _load()
+                if d_ref:
+                    last_floor = d_ref.get("last_floor") or last_floor
+                    best_floor = d_ref.get("best_floor") or best_floor
+                if last_floor >= best_floor:
+                    log.append(f"swept Undertown up to {best_floor}")
         else:
-            log.append(f"dungeon clean: {rc_c}, {r_c}")
-        if lv100.guard(NAME, before, "dungeon clean"):
-            log.append("STOP: gold/coupons fell on dungeon clean")
+            log.append(f"dungeon auto-fight: {rc_af}, {r_af}")
+        if lv100.guard(NAME, before, "dungeon auto-fight"):
+            log.append("STOP: gold/coupons fell on dungeon auto-fight")
             _save(st)
             return "; ".join(log)
 
     # 3. Combat push + Practice Platform occupy (main loop ONLY — both trigger FOnInitBattle)
+    import progression
     fought = False
     _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
                    or getattr(bot, "direct_only", False))
+    sweeping = st.get("sweep_end", 0) > time.time()
+    max_fl = _max_floor(lv)
+    next_fl = 10100001 if last_floor == 0 else last_floor + 1
+    can_fight_wall = (not sweeping and (best_floor == 0 or last_floor >= best_floor)
+                      and direct.available("__nwDungeonFight")
+                      and last_floor < max_fl and st.get("losses", 0) < MAX_LOSSES
+                      and progression.can_try("undertown", next_fl, retry="growth")[0])
+    can_occupy = (direct.available("__nwDungeonOccupy") and cost_count < FREE_PLATFORMS_PER_DAY
+                  and time.time() >= st.get("occupy_until", 0) and best_floor >= 10100010)
     if not _direct_ctx:
         try:
-            max_fl = _max_floor(lv)
-            if direct.available("__nwDungeonFight") and st.get("losses", 0) < MAX_LOSSES:
+            if not sweeping and (best_floor == 0 or last_floor >= best_floor) and direct.available("__nwDungeonFight") and st.get("losses", 0) < MAX_LOSSES:
                 while last_floor < max_fl and st.get("losses", 0) < MAX_LOSSES and not lv100.stopped(NAME):
+                    nxt_fl = 10100001 if last_floor == 0 else last_floor + 1
+                    ok_try, _why_try = progression.can_try("undertown", nxt_fl, retry="growth")
+                    if not ok_try:
+                        break
                     before = lv100.money()
                     t = time.time()
                     rc = direct.call("__nwDungeonFight")
@@ -185,18 +231,21 @@ def run(bot):
                     res_pkt = statehook.latest("SC_SingleBattleResult", since=t)
                     if res_pkt and not res_pkt.get("error") and not res_pkt.get("win"):
                         st["losses"] = st.get("losses", 0) + 1
-                        log.append(f"lost Undertown floor {last_floor + 1} ({st['losses']}/{MAX_LOSSES})")
+                        progression.record("undertown", nxt_fl, "loss")
+                        log.append(f"lost Undertown floor {nxt_fl} ({st['losses']}/{MAX_LOSSES})")
                         break
                     d2, _p2 = _load()
                     new_last = (d2 or {}).get("last_floor") or last_floor
                     best_floor = max(best_floor, (d2 or {}).get("best_floor") or best_floor)
                     cost_count = (d2 or {}).get("cost_count") or cost_count
                     if new_last > last_floor:
+                        progression.record("undertown", nxt_fl, "win")
                         log.append(f"cleared Undertown floor {new_last}!")
                         last_floor = new_last
                     else:
                         st["losses"] = st.get("losses", 0) + 1
-                        log.append(f"lost Undertown floor {last_floor + 1} ({st['losses']}/{MAX_LOSSES})")
+                        progression.record("undertown", nxt_fl, "loss")
+                        log.append(f"lost Undertown floor {nxt_fl} ({st['losses']}/{MAX_LOSSES})")
                         break
 
             if (direct.available("__nwDungeonOccupy") and cost_count < FREE_PLATFORMS_PER_DAY
@@ -217,12 +266,20 @@ def run(bot):
                     st["occupy_until"] = time.time() + 24 * 3600
                     log.append(f"occupied Undertown Practice Platform {plat_id}!")
                 else:
+                    st["occupy_until"] = time.time() + 6 * 3600
                     log.append(f"occupy platform {plat_id}: {r}")
         finally:
             if fought:
                 time.sleep(1.5)
                 ui.to_town(bot)
 
-    st["next"] = time.time() + 2 * 3600
+    if st.get("sweep_end", 0) > time.time():
+        st["next"] = st["sweep_end"]
+    elif _direct_ctx and (can_fight_wall or can_occupy):
+        # Don't starve main-loop combat/occupy; defer to main loop via NeedsUI
+        _save(st)
+        raise ui.NeedsUI("Undertown combat/occupy needs main loop")
+    else:
+        st["next"] = time.time() + 6 * 3600
     _save(st)
     return "; ".join(log or [f"floor {last_floor}/{best_floor}, platforms used {cost_count}/{FREE_PLATFORMS_PER_DAY}"])

@@ -304,6 +304,6 @@ def run(bot):
                 if fed:
                     log.append(f"fed {fed} bloodline/magnetism item(s) into {eater['id']}!")
 
-    st["next"] = time.time() + (3600 if rolled else 2 * 3600)
+    st["next"] = time.time() + (3600 if rolled else 6 * 3600)
     _save(st)
     return "; ".join(log or ["nothing to do"])

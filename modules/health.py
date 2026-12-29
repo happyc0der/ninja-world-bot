@@ -182,8 +182,30 @@ def check_passive():
     s = ({"pid": snap["flash_pid"], "private_mb": snap["flash_private_mb"], "cpu_pct": snap["flash_cpu_pct"]}
          if snap and snap.get("flash_pid") else None)
     if not s:
-        _need_restart_why = "no flash process"
-        return None
+        # Don't spam-wake Yggdrasil every 10 min when perf.client_snapshot() misses flash_pid
+        # while the Flash tap is still live and responsive (12-28/29: 19 wasted wakeups over 6.5h).
+        import statehook as _sh
+        gpu_mb = (snap or {}).get("gpu_private_mb") or 0
+        tot_mb = (snap or {}).get("total_private_mb") or 0
+        _gpu_high_checks = _gpu_high_checks + 1 if (gpu_mb >= GPU_HIGH_MB or tot_mb >= TOTAL_HIGH_MB) else 0
+        why_nf = None
+        if gpu_mb >= GPU_OOM_MB and (gpu_mb >= 2200 or time.time() - _last_reload >= 180):
+            why_nf = f"OOM guard (gpu {gpu_mb} MB, no flash pid)"
+        elif _gpu_high_checks >= 2:
+            why_nf = f"sustained client bloat (gpu {gpu_mb} MB, total {tot_mb} MB, no flash pid)"
+        elif time.time() - _last_reload > MAX_AGE_H * 3600:
+            why_nf = f"{MAX_AGE_H} h since last reload (no flash pid)"
+        elif not (_sh.live() and _flash_responsive()):
+            silent = _tap_silent_s()
+            if not _sh.live() or silent is None or silent > 180:
+                why_nf = "no flash process"
+        if why_nf:
+            import logging
+            logging.getLogger("bot").info("   health passive flagged: %s", why_nf)
+            _need_restart_why = why_nf
+            return None
+        log([time.strftime("%Y-%m-%d %H:%M:%S"), "", "", "passive (no flash pid, tap live)", gpu_mb, tot_mb, ""])
+        return f"flash pid unseen (tap live), gpu {gpu_mb} MB, total {tot_mb} MB (passive)"
     gpu_mb = snap["gpu_private_mb"]
     tot_mb = snap["total_private_mb"]
     gdi = snap["flash_gdi"]
@@ -280,13 +302,34 @@ def run(bot):
     s = ({"pid": snap["flash_pid"], "private_mb": snap["flash_private_mb"], "cpu_pct": snap["flash_cpu_pct"]}
          if snap and snap.get("flash_pid") else None)
     if not s:
-        log([time.strftime("%Y-%m-%d %H:%M:%S"), "", "", "no flash process",
-             snap["gpu_private_mb"] if snap else "", snap["total_private_mb"] if snap else "", ""])
+        gpu_mb = (snap or {}).get("gpu_private_mb") or 0
+        tot_mb = (snap or {}).get("total_private_mb") or 0
+        _gpu_high_checks = _gpu_high_checks + 1 if (gpu_mb >= GPU_HIGH_MB or tot_mb >= TOTAL_HIGH_MB) else 0
         if blank(bot.shot()):
             ok = reload_game(bot)
             _pegged_checks, _gpu_high_checks, _dead_cpu_checks, _last_reload = 0, 0, 0, time.time()
             return f"Flash process gone, black page -> reloaded ({'ok' if ok else 'town not back'})"
-        return "Flash process not found"
+        import statehook as _sh
+        why_nf = None
+        if gpu_mb >= GPU_OOM_MB and (gpu_mb >= 2200 or time.time() - _last_reload >= 180):
+            why_nf = f"OOM guard (gpu {gpu_mb} MB, no flash pid)"
+        elif _gpu_high_checks >= 2:
+            why_nf = f"sustained client bloat (gpu {gpu_mb} MB, total {tot_mb} MB, no flash pid)"
+        elif time.time() - _last_reload > MAX_AGE_H * 3600:
+            why_nf = f"{MAX_AGE_H} h since last reload (no flash pid)"
+        elif not (_sh.live() and _flash_responsive()):
+            silent = _tap_silent_s()
+            if not _sh.live() or silent is None or silent > 180:
+                why_nf = "Flash unresponsive & process not found"
+        if why_nf:
+            ok, took = restart_full_client(bot, why_nf)
+            after = perf.client_snapshot(2) or {}
+            log([time.strftime("%Y-%m-%d %H:%M:%S"), after.get("flash_private_mb"), after.get("flash_cpu_pct"),
+                 f"client restarted: {why_nf}", after.get("gpu_private_mb"), after.get("total_private_mb"), after.get("flash_gdi")])
+            return (f"{why_nf} -> client restarted ({'ok' if ok else 'town not back'}, {took:.0f}s); now "
+                    f"flash {after.get('flash_private_mb')} MB, gpu {after.get('gpu_private_mb')} MB, total {after.get('total_private_mb')} MB")
+        log([time.strftime("%Y-%m-%d %H:%M:%S"), "", "", "no flash pid (tap live)", gpu_mb, tot_mb, ""])
+        return f"flash pid unseen (tap live), gpu {gpu_mb} MB, total {tot_mb} MB"
     gpu_mb = snap["gpu_private_mb"]
     tot_mb = snap["total_private_mb"]
     gdi = snap["flash_gdi"]

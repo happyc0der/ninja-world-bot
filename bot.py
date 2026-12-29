@@ -451,7 +451,7 @@ YGG_DIRECT_HOOKS = {
     "epicequip": ("__nwEpicInfo", "__nwEpicAutoFight", "__nwEpicExchange", "__nwEpicMake", "__nwEpicGodCast"),
     "riaccessory": ("__nwRIAccInfo", "__nwRIAccAutoFight", "__nwRIAccMake", "__nwRIAccLevelup", "__nwRIAccUpgrade"),
     "chakranature": ("__nwWuxingInfo", "__nwWuxingLevelup", "__nwWuxingActive"),
-    "undertown": ("__nwDungeonInfo", "__nwDungeonPracticeInfo", "__nwDungeonPracticeAward", "__nwDungeonClean", "__nwDungeonDrop"),
+    "undertown": ("__nwDungeonInfo", "__nwDungeonPracticeInfo", "__nwDungeonPracticeAward", "__nwDungeonAutoFight", "__nwDungeonCleanEnd", "__nwDungeonDrop"),
     "alien": ("__nwPlaneLoad", "__nwPlaneAllClean"),
     "taboo": ("__nwTabooTowerInfo", "__nwTabooBagInfo", "__nwTabooLearnInfo", "__nwTabooAward", "__nwTabooAuto", "__nwTabooSynth", "__nwTabooLearn"),
     # Wave V.2: zero-UI titles + non-combat sub-steps of lostartifacts/challenge
@@ -828,8 +828,10 @@ def main():
                          and due(m, st)
                          and not _ygg_direct_ok(m)
                          # a module whose last run did nothing ("not tournament time": its ready()
-                         # only counts matches) waits for the session's end (11-17 it woke one at 3 min)
-                         and ((st.get(m.NAME) or {}).get("day") != server_day()
+                         # only counts matches) waits for the session's end (11-17 it woke one at 3 min);
+                         # bypass NOOP if ygg-direct just deferred this module via NeedsUI!
+                         and (m.NAME in _ygg_needs_ui
+                              or (st.get(m.NAME) or {}).get("day") != server_day()
                               or not NOOP.match(str((st.get(m.NAME) or {}).get("result") or "x").strip()))
                          and _ready(m, bot)), None)
                 _IDLE.work = staticmethod(_idle_work)

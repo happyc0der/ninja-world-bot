@@ -33,7 +33,7 @@ import lv100
 import statehook
 
 NAME = "couponshop"
-EVERY = 3 * 3600
+EVERY = 1800
 STATE = os.path.join(lv100.HERE, "data", "couponshop_state.json")
 
 FEATHER_ITEM = 14107121
@@ -77,10 +77,12 @@ def _state():
         st = {
             "day": server_day(),
             "has_refreshed": 0,
+            "sent_refreshes": 0,
             "hermit_stone_bought": st.get("hermit_stone_bought", False),
             "bought_today": [],
         }
     st.setdefault("has_refreshed", 0)
+    st.setdefault("sent_refreshes", 0)
     st.setdefault("hermit_stone_bought", False)
     st.setdefault("bought_today", [])
     return st
@@ -302,13 +304,17 @@ def run(bot):
         _save(st)
         return f"NewMall info failed ({info})"
 
+    last_raw_ref = None
     for _pass in range(MAX_FREE_REFRESHES + 1):  # initial board + AT MOST 2 FREE daily refreshes
         raw_ref = info.get("has_refreshed")
         if not isinstance(raw_ref, int) or isinstance(raw_ref, bool) or raw_ref < 0:
             # Fail closed: never risk a paid refresh when server refresh count is missing/invalid
             has_ref = MAX_FREE_REFRESHES
         else:
-            has_ref = max(raw_ref, int(st.get("has_refreshed") or 0))
+            # Only latch refreshes WE actually sent today (sent_refreshes), NOT yesterday's
+            # pre-reset raw_ref==2 seen between 00:00 and Tab 6's ~02:00 ET reset!
+            last_raw_ref = raw_ref
+            has_ref = max(raw_ref, int(st.get("sent_refreshes") or 0))
         st["has_refreshed"] = has_ref
         _save(st)
 
@@ -350,7 +356,8 @@ def run(bot):
                 or min_c is None or g0 is None or c0 is None or c0 < min_c):
             break
 
-        # Persist incremented refresh count BEFORE sending packet so a crash/stale reply can never fire a 3rd refresh
+        # Persist incremented sent_refreshes BEFORE sending packet so a crash/stale reply can never fire a 3rd refresh
+        st["sent_refreshes"] = max(int(st.get("sent_refreshes") or 0), has_ref + 1)
         st["has_refreshed"] = max(int(st.get("has_refreshed") or 0), has_ref + 1)
         _save(st)
 
@@ -376,6 +383,7 @@ def run(bot):
         new_ref = info.get("has_refreshed")
         if not isinstance(new_ref, int) or isinstance(new_ref, bool) or new_ref <= has_ref:
             # Fail closed: server did not confirm refresh counter advanced — do NOT send another refresh
+            st["sent_refreshes"] = MAX_FREE_REFRESHES
             st["has_refreshed"] = MAX_FREE_REFRESHES
             _save(st)
             break
@@ -395,7 +403,17 @@ def run(bot):
                 bought_n += 1
                 st["hermit_stone_bought"] = True
 
-    st["next"] = time.time() + (3 * 3600)
+    # If Tab 6 hadn't reset yet (raw_ref>=2 before 03:00 ET with 0 refreshes sent today),
+    # re-check right after the ~02:00 ET server reset instead of waiting 3 hours.
+    import datetime as _dt
+    from bot import SERVER_TZ
+    _now_et = _dt.datetime.now(SERVER_TZ)
+    if (last_raw_ref is not None and last_raw_ref >= MAX_FREE_REFRESHES
+            and not st.get("sent_refreshes") and _now_et.hour < 3):
+        reset_at = _now_et.replace(hour=2, minute=5, second=0, microsecond=0).timestamp()
+        st["next"] = max(time.time() + 1800, reset_at) if time.time() < reset_at else time.time() + 1800
+    else:
+        st["next"] = time.time() + (3 * 3600)
     _save(st)
     c_left = (lv100.money() or (None, None))[1]
     f_rem, p_rem = _feather_shortfall(), _proof_shortfall()

@@ -293,6 +293,8 @@ ALLOWED = {
     # Wave T.2: Undertown / Dungeons (act=40, strict F2P: NEVER Reset/Buy)
     "__nwDungeonInfo": (),
     "__nwDungeonFight": (),
+    "__nwDungeonAutoFight": (),
+    "__nwDungeonCleanEnd": (),
     "__nwDungeonClean": (),
     "__nwDungeonDrop": (),
     "__nwDungeonPracticeInfo": (),

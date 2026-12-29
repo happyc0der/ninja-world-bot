@@ -311,6 +311,8 @@ SENDERS = {   # processor class -> [(callback name, its method)]
     # Wave T.2: Undertown / Dungeons (act=40, strict F2P: NEVER Reset 0x01816407 / Buy 0x01816418)
     "TProcessorUndertown": [("__nwDungeonInfo", "nwDungeonInfo"),
                             ("__nwDungeonFight", "nwDungeonFight"),
+                            ("__nwDungeonAutoFight", "nwDungeonAutoFight"),
+                            ("__nwDungeonCleanEnd", "nwDungeonCleanEnd"),
                             ("__nwDungeonClean", "nwDungeonClean"),
                             ("__nwDungeonDrop", "nwDungeonDrop"),
                             ("__nwDungeonPracticeInfo", "nwDungeonPracticeInfo"),
@@ -5621,8 +5623,11 @@ def _add_nw_wave_t(abc):
     guard_skip("TProcessorUndertown", "PACKETID_S2C_Dungeons_Occupation_Tower", 123, 133)
     guard_ret("TProcessorUndertownPractice", "GetRewardBack", 18, cond_ops=[("getlocal_0",), ("getproperty", ut_p2)])
     guard_ret("TProcessorUndertownFighting", "SaoDangLog", 2)
+    guard_ret("TProcessorUndertownFighting", "SaoDangBack", 2)
     empty_sender("TProcessorUndertown", "nwDungeonInfo", "PACKETID_C2S_Dungeons_Get_BaseInfo", "ResourcesPerform_UIRequest")
     empty_sender("TProcessorUndertown", "nwDungeonFight", "PACKETID_C2S_Dungeons_FightBoss", "ResourcesPerform_UIRequest")
+    empty_sender("TProcessorUndertown", "nwDungeonAutoFight", "PACKETID_C2S_Dungeons_Auto_FightBoss", "ResourcesPerform_UIRequest")
+    empty_sender("TProcessorUndertown", "nwDungeonCleanEnd", "PACKETID_C2S_Dungeons_Clean_End", "ResourcesPerform_UIRequest")
     empty_sender("TProcessorUndertown", "nwDungeonClean", "PACKETID_C2S_Dungeons_Get_Clean", "ResourcesPerform_UIRequest")
     empty_sender("TProcessorUndertown", "nwDungeonDrop", "PACKETID_C2S_Dungeons_Get_Drop", "ResourcesPerform_UIRequest")
     empty_sender("TProcessorUndertown", "nwDungeonPracticeInfo", "PACKETID_C2S_Dungeons_Get_Practise_Info", "ResourcesPerform_UIRequest")
@@ -8843,6 +8848,8 @@ DECODERS.update({
         titles=[dict(id=r.u32(), end=r.u32()) for _ in range(r.u16())]))(r.u32()),
     "SC_Title_EquipTitle_Ret": lambda r: (lambda e: _error_or(e) if e else dict(error=0, cur=r.u32()))(r.u32()),
     "SC_Title_AddTitle_Ret": lambda r: (lambda e: _error_or(e) if e else dict(error=0, id=r.u32(), end=r.u32()))(r.u32()),
+    "S2C_Dungeons_Auto_FightBoss": lambda r: dict(
+        end_ts=r.u32(), stages=[r.u32() for _ in range(max(0, r.i16()))]),
     "SC_Title_DelTitle_Ret": lambda r: dict(id=r.u32()),
     "SC_DragonHall_EnterRet": lambda r: (lambda e: _error_or(e) if e else dict(error=0, status=r.u32()))(r.u32()),
     "SC_DragonHall_UserRecordRet": lambda r: dict(

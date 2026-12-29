@@ -167,10 +167,18 @@ def _open(bot):
 
 def _realm(bot):
     """The Eternal Path page (the three Lv.100 tiles), or False."""
-    bot.g.click(*ETERNAL)
-    time.sleep(2.5)
-    img = bot.shot()
-    return "chances" in ocr.read(img, CHANCES).lower().replace(" ", "")
+    for _ in range(3):
+        img0 = bot.shot()
+        if lv100.button(img0, TILE_BUTTONS, "Challenge"):
+            return True
+        bot.g.click(*ETERNAL)
+        for _w in range(3):
+            time.sleep(1.2)
+            img = bot.shot()
+            txt = ocr.read(img, CHANCES, scale=3).lower().replace(" ", "")
+            if "chances" in txt or re.search(r"\d/1", txt) or lv100.button(img, TILE_BUTTONS, "Challenge"):
+                return True
+    return False
 
 
 def _chances(img):

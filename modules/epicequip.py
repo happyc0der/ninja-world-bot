@@ -247,6 +247,6 @@ def run(bot):
                 time.sleep(1.5)
                 ui.to_town(bot)
 
-    st["next"] = time.time() + 2 * 3600
+    st["next"] = time.time() + 6 * 3600
     _save(st)
     return "; ".join(log or ["no epic equip actions ready"])

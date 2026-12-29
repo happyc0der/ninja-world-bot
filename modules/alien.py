@@ -149,11 +149,15 @@ def run(bot):
             else:
                 log.append(f"exchange {ch_name} ({s5}): {r}")
 
-    # 3. Combat push across all 20 chapters (main loop ONLY; 100% FREE SKIP!)
+    # 3. Combat push across all 20 chapters (main loop ONLY; 100% FREE SKIP, BP-growth gated!)
+    import progression
     fought = 0
     _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
                    or getattr(bot, "direct_only", False))
-    if not _direct_ctx and direct.available("__nwPlaneFight"):
+    first_unbeaten = next((sid for sid in CHAPTERS[0][1] if sid not in beaten_ids), None)
+    ch1_walled = (not beaten_ids and first_unbeaten is not None
+                  and not progression.can_try("alien", first_unbeaten, retry="growth")[0])
+    if not _direct_ctx and direct.available("__nwPlaneFight") and not ch1_walled:
         try:
             for ch_idx, (ch_name, sids, _cost) in enumerate(CHAPTERS):
                 if fought >= MAX_FIGHTS_PER_RUN or lv100.stopped(NAME):
@@ -166,6 +170,8 @@ def run(bot):
                 for sid in sids:
                     if sid in beaten_ids:
                         continue
+                    if not progression.can_try("alien", sid, retry="growth")[0]:
+                        break
                     if fought >= MAX_FIGHTS_PER_RUN or st["losses"].get(ch_name, 0) >= MAX_LOSSES or lv100.stopped(NAME):
                         break
                     before = lv100.money()
@@ -188,9 +194,11 @@ def run(bot):
                         d2 = _load()
                         won = any(x["id"] == sid for x in ((d2 or {}).get("stages") or []))
                     if won:
+                        progression.record("alien", sid, "win")
                         beaten_ids.add(sid)
                         log.append(f"cleared Alien {ch_name} {sid}!")
                     else:
+                        progression.record("alien", sid, "loss")
                         st["losses"][ch_name] = st["losses"].get(ch_name, 0) + 1
                         log.append(f"lost Alien {ch_name} {sid} ({st['losses'][ch_name]}/{MAX_LOSSES})")
                         break
@@ -199,6 +207,6 @@ def run(bot):
                 time.sleep(1.5)
                 ui.to_town(bot)
 
-    st["next"] = time.time() + (600 if fought >= MAX_FIGHTS_PER_RUN else 2 * 3600)
+    st["next"] = time.time() + (600 if fought >= MAX_FIGHTS_PER_RUN else 6 * 3600)
     _save(st)
     return "; ".join(log or [f"{len(beaten_ids)}/100 Alien stages cleared"])

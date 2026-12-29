@@ -161,16 +161,22 @@ def run(bot):
             else:
                 break
 
-    # 3. Combat push (main loop ONLY — triggers FOnInitBattle)
+    # 3. Combat push (main loop ONLY — triggers FOnInitBattle, BP-growth gated)
+    import progression
     fought = False
     _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
                    or getattr(bot, "direct_only", False))
-    if (not _direct_ctx and direct.available("__nwRIAccChallenge")
-            and st.get("losses", 0) < MAX_LOSSES):
+    last_stage = START_STAGE + STAGE_COUNT - 1
+    nxt0 = START_STAGE if cur == 0 else cur + 1
+    can_push = (direct.available("__nwRIAccChallenge") and cur < last_stage
+                and st.get("losses", 0) < MAX_LOSSES
+                and progression.can_try("riaccessory", nxt0, retry="growth")[0])
+    if not _direct_ctx and can_push:
         try:
-            last_stage = START_STAGE + STAGE_COUNT - 1
             while cur < last_stage and st.get("losses", 0) < MAX_LOSSES and not lv100.stopped(NAME):
                 nxt = START_STAGE if cur == 0 else cur + 1
+                if not progression.can_try("riaccessory", nxt, retry="growth")[0]:
+                    break
                 before = lv100.money()
                 t = time.time()
                 rc = direct.call("__nwRIAccChallenge", nxt)
@@ -188,20 +194,24 @@ def run(bot):
                 res_pkt = statehook.latest("SC_SingleBattleResult", since=t)
                 if res_pkt and not res_pkt.get("error"):
                     if res_pkt.get("win"):
+                        progression.record("riaccessory", nxt, "win")
                         log.append(f"cleared Ryuchi Cave stage {nxt}!")
                         cur = nxt
                         continue
                     st["losses"] = st.get("losses", 0) + 1
+                    progression.record("riaccessory", nxt, "loss")
                     log.append(f"lost Ryuchi Cave stage {nxt} ({st['losses']}/{MAX_LOSSES})")
                     break
                 d2 = _load()
                 c2 = next((x for x in ((d2 or {}).get("camps") or []) if x["camp_id"] == CAMP_ID), {})
                 new_cur = c2.get("cur") or 0
                 if new_cur > cur:
+                    progression.record("riaccessory", nxt, "win")
                     log.append(f"cleared Ryuchi Cave stage {nxt}!")
                     cur = new_cur
                 else:
                     st["losses"] = st.get("losses", 0) + 1
+                    progression.record("riaccessory", nxt, "loss")
                     log.append(f"lost Ryuchi Cave stage {nxt} ({st['losses']}/{MAX_LOSSES})")
                     break
         finally:
@@ -209,6 +219,9 @@ def run(bot):
                 time.sleep(1.5)
                 ui.to_town(bot)
 
-    st["next"] = time.time() + 2 * 3600
+    if _direct_ctx and can_push:
+        _save(st)
+        raise ui.NeedsUI("Ryuchi Cave stage push needs main loop")
+    st["next"] = time.time() + 6 * 3600
     _save(st)
-    return "; ".join(log or ["no riaccessory actions ready"])
+    return "; ".join(log or [f"Ryuchi Cave stage {cur}/{best}"])

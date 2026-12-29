@@ -157,11 +157,48 @@ def _buildings_refused():
         return {}
 
 
+def _building_refused_blocks(refused, bt, blv, funds):
+    """True when building bt at blv was recently refused for insufficient guild assets and
+    funds haven't grown meaningfully (+max(250K, 15%)) since."""
+    entry = refused.get(f"{bt}:{blv}")
+    if entry is None:
+        return False
+    if isinstance(entry, dict):
+        rf = int(entry.get("funds") or 0)
+        ts = float(entry.get("ts") or 0)
+    else:
+        rf, ts = int(entry or 0), 0.0
+    need_jump = max(250_000, int(rf * 0.15))
+    if funds < rf + need_jump:
+        return True
+    if ts and time.time() - ts < 2 * 3600:
+        return True
+    return False
+
+
 def _note_building_refused(bt, blv, funds):
     d = _buildings_refused()
-    d[f"{bt}:{blv}"] = funds
+    d[f"{bt}:{blv}"] = {"funds": int(funds or 0), "ts": time.time()}
     with open(REFUSED, "w", encoding="utf-8") as f:
         json.dump(d, f)
+
+
+def _silver_reserve(g=None):
+    """Minimum Silver to keep before donating to Guild: 15M when all camp buffs are maxed at
+    guild level & formation gear isn't fortify-capped (so fortify/beastraise/dailytask/wings
+    never starve), else 5M (still above 1 fortify press)."""
+    import config
+    high = int(config.get("resources.guildcamp_silver_reserve", 15_000_000))
+    low = int(config.get("resources.guildcamp_silver_reserve_low", 5_000_000))
+    g = g if g is not None else _guild_info()
+    try:
+        from modules import fortify
+        need_fortify = fortify._all_capped() is not True
+    except Exception:
+        need_fortify = True
+    if need_fortify and not _can_learn_tech(g) and (g.get("exploit") or 0) >= 500_000:
+        return high
+    return low
 
 
 def _camp_levels():
@@ -208,13 +245,14 @@ def _guard_silver(s0, what):
 
 
 def ready(bot):
+    g = _guild_info()
     left = silver_left()
     avail = (statehook.wallet() or {}).get("silver") or 0
-    if left is None or (left >= 1000 and avail >= 2_001_000):
+    reserve = _silver_reserve(g)
+    if left is None or (left >= 1000 and avail >= reserve + 1000):
         return True
     if lv100.stopped(NAME):
         return False
-    g = _guild_info()
     if _can_upgrade_guild(g) or _can_learn_tech(g):
         return True
     camps = _camp_levels()
@@ -224,7 +262,7 @@ def ready(bot):
         refused = _buildings_refused()
         for bt in (2, 4):
             blv = camps.get(bt)
-            if blv and blv < glv and refused.get(f"{bt}:{blv}", 0) < funds:
+            if blv and blv < glv and not _building_refused_blocks(refused, bt, blv, funds):
                 return True
     return False
 
@@ -274,7 +312,7 @@ def _upgrade_and_learn(head):
             if not blv:
                 continue
             for _ in range(25):
-                if blv >= glv or refused.get(f"{bt}:{blv}", 0) >= funds:
+                if blv >= glv or _building_refused_blocks(refused, bt, blv, funds):
                     break
                 before = lv100.money()
                 s0 = (statehook.wallet() or {}).get("silver")
@@ -295,7 +333,7 @@ def _upgrade_and_learn(head):
                 if not r or r.get("error") or r.get("type") != bt:
                     if r and r.get("error"):
                         _note_building_refused(bt, blv, funds)
-                        refused[f"{bt}:{blv}"] = funds
+                        refused[f"{bt}:{blv}"] = {"funds": int(funds or 0), "ts": time.time()}
                     head.append(f"building {BUILDING_NAMES[bt]} refused ({(r or {}).get('error_text') or r or 'no reply'})")
                     break
                 blv = r["level"]
@@ -359,15 +397,16 @@ def _donate_silver_direct(log):
     if srv is not None and srv < 1000:
         log.append(f"silver donation done today (server: {srv:,} left)")
         return False
+    reserve = _silver_reserve()
     total = 0
     for _ in range(4):
         left = silver_left()
         if left is None or left < 1000:
             break
         avail = (statehook.wallet() or {}).get("silver") or 0
-        spare = avail - 2_000_000
+        spare = avail - reserve
         if spare < 1000:
-            log.append(f"silver donation skipped: holding 2M reserve (silver {avail:,}, {left:,} cap left)")
+            log.append(f"silver donation skipped: holding {reserve // 1_000_000}M reserve (silver {avail:,}, {left:,} cap left)")
             break
         k = min(left // 1000, spare // 1000, 50000)
         before = lv100.money()

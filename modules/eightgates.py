@@ -123,7 +123,7 @@ def _take(bot, img):
 
 def _guide_cap():
     """(max_cost_per_press, max_daily_presses) scaled to current silver reserve (1.8 BP/M ROI):
-    While below node 10000025 (Ninja Talent Slot 1 unlock), allow 10 presses <=500K down to 450M.
+    While below node 10000025 (Ninja Talent Slot 1 unlock), allow 10 presses <=500K down to 30M.
     Otherwise: >=850M: all 20 presses; 550M-850M: 10 presses up to 500K (3.3M/d); <550M: 0."""
     import state, statehook
     silver = (statehook.wallet() or {}).get("silver")

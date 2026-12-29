@@ -167,12 +167,15 @@ def run(bot):
                     log.append(f"learned Taboo skill {sid} on {main.get('name', hid)}!")
                     learned_set.add((hid, sid))
 
-    # 4. Combat push on free daily attempt (main loop ONLY — triggers FOnInitBattle)
+    # 4. Combat push on free daily attempt (main loop ONLY — triggers FOnInitBattle, BP-growth gated)
+    import progression
     _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
                    or getattr(bot, "direct_only", False))
-    if (not _direct_ctx and direct.available("__nwTabooFight")
-            and surplus > 0 and cur_stage < 10000100 and st.get("losses", 0) < MAX_LOSSES):
-        nxt = FIRST_STAGE if cur_stage == 0 else cur_stage + 1
+    nxt = FIRST_STAGE if cur_stage == 0 else cur_stage + 1
+    can_fight = (direct.available("__nwTabooFight") and surplus > 0 and cur_stage < 10000100
+                 and st.get("losses", 0) < MAX_LOSSES
+                 and progression.can_try("taboo", nxt, retry="growth")[0])
+    if not _direct_ctx and can_fight:
         before = lv100.money()
         t = time.time()
         rc = direct.call("__nwTabooFight", nxt)
@@ -192,11 +195,16 @@ def run(bot):
                 ui.to_town(bot)
             t2, _b2, _l2 = _load()
             if t2 and (t2.get("cur_stage") or 0) > cur_stage:
+                progression.record("taboo", nxt, "win")
                 log.append(f"cleared Taboo stage {t2['cur_stage']}!")
             else:
+                progression.record("taboo", nxt, "loss")
                 st["losses"] = st.get("losses", 0) + 1
                 log.append(f"lost Taboo stage {nxt} ({st['losses']}/{MAX_LOSSES})")
 
-    st["next"] = time.time() + 2 * 3600
+    if _direct_ctx and can_fight:
+        _save(st)
+        raise ui.NeedsUI("Taboo stage push needs main loop")
+    st["next"] = time.time() + 6 * 3600
     _save(st)
     return "; ".join(log or [f"stage {cur_stage}, surplus {surplus}"])

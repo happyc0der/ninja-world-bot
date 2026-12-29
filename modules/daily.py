@@ -345,7 +345,7 @@ def run(bot):
                 st[key] = today
         if all(st.get(k) == today for k in ("checkin_day", "benefit_day", "mail_day")):
             st["base_day"] = today
-        elif st.get("benefit_day") == today and _retrieve_due(st):
+        if st.get("benefit_day") == today and _retrieve_due(st):
             _retrieve_free_direct(bot, log, st)
     else:
         if _sign_due(st):

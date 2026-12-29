@@ -15,7 +15,7 @@ import ui
 from bot import server_day
 
 NAME = "challenge"
-EVERY = 2 * 3600
+EVERY = 600
 STATE = os.path.join(lv100.HERE, "data", "challenge_state.json")
 MAX_FIGHTS_PER_RUN = 5
 STATUS_CANGET = 1
@@ -71,13 +71,18 @@ def _claim_daily(info, log):
 
 
 def ready(bot):
+    import datetime as dt
     import direct
+    from bot import SERVER_TZ
     if lv100.stopped(NAME) or not statehook.live():
         return False
     if not direct.available("__nwChallengeInfo"):
         return False
     st = _state()
     if st.get("done") or time.time() < st.get("next", 0):
+        return False
+    # Ultimate Challenge window opens at 06:00 ET (avoid 3 wasted pre-window runs 00:00-04:00)
+    if dt.datetime.now(SERVER_TZ).hour < 6:
         return False
     return True
 
@@ -116,7 +121,10 @@ def run(bot):
         if in_window and cur_count > 0:
             raise ui.NeedsUI("Ultimate Challenge fights need main loop")
         if cur_count == 0 or not in_window:
-            st["next"] = now + 2 * 3600
+            if info.get("begin") and now < info["begin"]:
+                st["next"] = info["begin"] + 10
+            else:
+                st["next"] = now + 2 * 3600
             if cur_count == 0:
                 st["done"] = True
             _save(st)

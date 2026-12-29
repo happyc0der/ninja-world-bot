@@ -45,12 +45,20 @@ TRAIL = os.path.join(HERE, "logs", "chakra")
 
 def load():
     try:
-        st = json.load(open(STATE, encoding="utf-8"))
-    except FileNotFoundError:
+        with open(STATE, encoding="utf-8") as f:
+            st = json.load(f)
+    except (OSError, ValueError):
         st = {}
     if st.get("day") != server_day():
         st = {"day": server_day(), "practices": 0}
     return st
+
+
+def _save_state(st):
+    tmp = STATE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(st, f)
+    os.replace(tmp, STATE)
 
 
 def _row(img):
@@ -60,10 +68,14 @@ def _row(img):
 
 def plays_today():
     """Practices done today by the server's count: the newest SC_BigDipper_StartsInfoRet since the
-    daily reset plus the practices answered after it; None without it."""
+    daily reset plus the practices answered after it; falls back to persisted chakra_state.json
+    if today's target was already reached before a Flash reload."""
     import statehook
     d = statehook.latest("SC_BigDipper_StartsInfoRet", since=statehook.day_start())
     if not d:
+        st = load()
+        if st.get("day") == server_day() and (st.get("practices") or 0) >= _target():
+            return st["practices"]
         return None
     return d["plays"] + len(statehook.messages(d["_t"], {"SC_BigDipper_UpgradeStartsInfoRet"}) or [])
 
@@ -203,6 +215,13 @@ def _run_direct_locked(bot):
             log.append(f"a practice cost {cost:,} silver (more than {MAX_SILVER:,}): stopped")
             break
         time.sleep(0.4)
+    try:
+        st = load()
+        if plays > (st.get("practices") or 0):
+            st["practices"] = plays
+            _save_state(st)
+    except OSError:
+        pass
     return f"{free} free + {paid} paid practices (silver {spent:,}); {plays}/{target} today" + \
         ("; " + "; ".join(log) if log else "")
 
