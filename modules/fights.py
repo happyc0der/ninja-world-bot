@@ -709,6 +709,10 @@ def _enter_stage(bot, log):
     new_ok, why = progression.can_try("story", f"lv{level}", retry="daily")
     passed = all_passed(level)
     quest = quests.stage_wanted() if replays_allowed() else None
+    if quest and level:
+        unlocked_stages = _story_stages_up_to(level)
+        if unlocked_stages and int(quest["stage"]) not in set(unlocked_stages):
+            quest = None                        # accepted quest stage locked at current level (e.g. 1RI Lv.20)
     # 1. Uncleared story stage: settle prerequisite quests first (TBlockPoint.FTaskId), then enter via __nwEnterStage
     nxt_stage = _next_uncleared_stage(level, skip_refused=True) if (new_ok and passed is False) else None
     if nxt_stage:
