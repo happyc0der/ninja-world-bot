@@ -121,23 +121,30 @@ def _take(bot, img):
     return True
 
 
+def _silver_floor(last_opened):
+    """Silver floor below which Gentle Guides pause.
+    While below node 10000025 (Gate 1 Hero Talent +24% Force/+8% DMG/+6% Avoid-Inj + Ninja Talent
+    Slot 1 unlock; ~260-950 BP/M ROI), allow guides down to 2M silver. After 10000025, 550M."""
+    return 2_000_000 if (0 < int(last_opened or 0) < 10000025) else 550_000_000
+
+
 def _guide_cap():
-    """(max_cost_per_press, max_daily_presses) scaled to current silver reserve (1.8 BP/M ROI):
-    While below node 10000025 (Ninja Talent Slot 1 unlock), allow 10 presses <=500K down to 30M.
-    Otherwise: >=850M: all 20 presses; 550M-850M: 10 presses up to 500K (3.3M/d); <550M: 0."""
+    """(max_cost_per_press, max_daily_presses) scaled to current silver reserve:
+    While below node 10000025 (Gate 1 Ultimate + Gate 2-1 Ninja Talent Slot 1), run up to 9 presses
+    <=500K (2.9M/day) down to 2M silver. Otherwise: >=850M: all 20; 550M-850M: 9 <=500K; <550M: 0."""
     import state, statehook
     silver = (statehook.wallet() or {}).get("silver")
     if silver is None:
         return 0, 0
     m = state.latest("S2C_Eight_Inner_Gates_Mission") or {}
-    node = m.get("last_opened") or 0
-    if 0 < node < 10000025 and silver >= 30_000_000:
-        return 500_000, 10
+    node = int(m.get("last_opened") or 0)
+    if 0 < node < 10000025 and silver >= _silver_floor(node):
+        return 500_000, 9
     if silver < 550_000_000:
         return 0, 0
     if silver >= 850_000_000:
         return MAX_GUIDE_COST, GUIDES
-    return 500_000, 10
+    return 500_000, 9
 
 
 def guide(bot, used=None):
@@ -267,7 +274,7 @@ def ready(bot):
     max_cost, max_guides = _guide_cap()
     silver = (statehook.wallet() or {}).get("silver") or 0
     last_opened = int(m.get("last_opened") or 0)
-    floor = 30_000_000 if (0 < last_opened < 10000025) else 550_000_000
+    floor = _silver_floor(last_opened)
     can_guide = (used < max_guides and used < len(GENTLE_COST)
                  and GENTLE_COST[used] <= max_cost and silver - GENTLE_COST[used] >= floor)
     next_node = max(last_opened + 1, 10000001)
@@ -317,7 +324,7 @@ def _run_direct(bot):
             break
         silver = (statehook.wallet() or {}).get("silver") or 0
         cost = GENTLE_COST[used]
-        floor = 30_000_000 if (0 < last_opened < 10000025) else 550_000_000
+        floor = _silver_floor(last_opened)
         if silver - cost < floor:
             log.append(f"silver floor ({silver:,} - {cost:,} < {floor:,})")
             break

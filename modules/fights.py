@@ -186,6 +186,49 @@ def area_for_level(level):
 
 
 _SESSION_CLEARED = set()
+CLEARED_PATH = os.path.join(HERE, "data", "fights_cleared.json")
+STORY_STAGES_PATH = os.path.join(HERE, "data", "story_stages.json")
+_STORY_STAGES_CACHE = None
+_CLEARED_LOADED = False
+
+
+def _load_cleared():
+    global _CLEARED_LOADED
+    if not _CLEARED_LOADED:
+        _CLEARED_LOADED = True
+        try:
+            data = json.load(open(CLEARED_PATH, encoding="utf-8"))
+            _SESSION_CLEARED.update(int(x) for x in (data.get("cleared") or []))
+        except (OSError, ValueError, TypeError):
+            pass
+    return _SESSION_CLEARED
+
+
+def _record_cleared(stage_id):
+    if not stage_id:
+        return
+    cleared = _load_cleared()
+    sid = int(stage_id)
+    if sid in cleared:
+        return
+    cleared.add(sid)
+    tmp = CLEARED_PATH + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"cleared": sorted(cleared)}, f)
+        os.replace(tmp, CLEARED_PATH)
+    except OSError:
+        pass
+
+
+def _story_stages_db():
+    global _STORY_STAGES_CACHE
+    if _STORY_STAGES_CACHE is None:
+        try:
+            _STORY_STAGES_CACHE = json.load(open(STORY_STAGES_PATH, encoding="utf-8")).get("stages") or []
+        except (OSError, ValueError):
+            _STORY_STAGES_CACHE = []
+    return _STORY_STAGES_CACHE
 
 
 def _tap_level():
@@ -218,33 +261,72 @@ PICKER_LEFT = (270, 400)                       # the picker's page arrows
 PICKER_RIGHT = (990, 400)
 
 
-def all_passed(level):
-    """True when the server shows every story stage open at `level` cleared (stars > 0): the
-    stage stars in SC_Enter_WorldMap (sent as the world map opens) against the stages that
-    data/level_unlocks.json opens up to `level`. None without the tap. The picker's "Current
-    Stage" tag stays on the newest stage after it's cleared (10-22: every other run replayed
-    the 3-army 15110010 through it)."""
-    import json
-    import statehook
-    d = statehook.latest("SC_Enter_WorldMap")
-    if not d or "stage_stars" not in d or not level:
+def _worldmap_stars():
+    """Server stage stars from SC_Enter_WorldMap (live tap first, else persisted state.db)."""
+    import state, statehook
+    d = statehook.latest("SC_Enter_WorldMap") or state.latest("SC_Enter_WorldMap")
+    return d.get("stage_stars") if d and "stage_stars" in d else None
+
+
+def _story_stages_up_to(level):
+    """Ordered list of story stage IDs unlocked at `level`, using TBlockPoint's exact FTransLevel
+    (when level >= 1000) or FLevel (when level < 1000) from data/story_stages.json."""
+    if not level:
         return None
+    lv = int(level)
+    db = _story_stages_db()
+    if db:
+        if lv >= 1000:
+            return [int(r["id"]) for r in db if int(r.get("trans_lv") or 0) <= lv]
+        return [int(r["id"]) for r in db if int(r.get("lv") or 999) <= lv]
+    # Fallback to level_unlocks.json only if data/story_stages.json is absent
+    import statehook
     try:
         unlocks = json.load(open(os.path.join(HERE, "data", "level_unlocks.json"), encoding="utf-8"))
     except (OSError, ValueError):
         return None
-    story_lvs = [int(lv) for lv, es in unlocks.items() if lv.isdigit()
-                 and any(e.get("kind") == "story_stages" for e in es)]
-    logic_lv = statehook.logic_level(level)
-    if not story_lvs or min(logic_lv, 130) > max(story_lvs):
-        return False
-    cap_lv = min(logic_lv, 130)  # AREAS currently mapped through Lv.121-130 Duskland
-    need = [st for lv, es in unlocks.items() if lv.isdigit() and int(lv) <= cap_lv
-            for e in es if e.get("kind") == "story_stages" for st in e.get("stages", [])]
-    if not need:
-        return False
-    stars = d["stage_stars"]
-    return all((stars.get(st, 0) > 0 or st in _SESSION_CLEARED) for st in need)
+    story_lvs = sorted(int(k) for k, es in unlocks.items() if k.isdigit()
+                       and any(e.get("kind") == "story_stages" for e in es))
+    if not story_lvs:
+        return None
+    cap_lv = min(statehook.logic_level(lv), max(story_lvs))
+    out = []
+    for k in story_lvs:
+        if k > cap_lv:
+            break
+        for e in unlocks[str(k)]:
+            if e.get("kind") == "story_stages":
+                out.extend(int(st) for st in e.get("stages", []))
+    return out
+
+
+def _next_uncleared_stage(level, skip_refused=False):
+    """First unlocked story stage ID not yet cleared (stars <= 0 and not persisted cleared)."""
+    stars = _worldmap_stars()
+    need = _story_stages_up_to(level)
+    if stars is None or not need:
+        return None
+    cleared = _load_cleared()
+    now = time.time()
+    for st in need:
+        if stars.get(st, 0) > 0 or st in cleared:
+            continue
+        if skip_refused and now - _direct_refused.get(st, 0) < 6 * 3600:
+            continue
+        return st
+    return None
+
+
+def all_passed(level):
+    """True when the server shows every story stage open at `level` cleared (stars > 0): the
+    stage stars in SC_Enter_WorldMap (sent as the world map opens) plus persisted direct clears
+    against data/story_stages.json (exact FTransLevel for 1RI+, FLevel pre-RI). None without tap."""
+    stars = _worldmap_stars()
+    need = _story_stages_up_to(level)
+    if stars is None or not need:
+        return None
+    cleared = _load_cleared()
+    return all((stars.get(st, 0) > 0 or st in cleared) for st in need)
 
 
 PREFER_ONE_ARMY = False       # Keshav 11-04: Vitality is the limit, not time: 3-army stages drop about 3.5x the Spirit Jade
@@ -442,22 +524,14 @@ def _area_unlocked_by_server(area_name, level):
 
 
 def _highest_cleared_stage(level):
-    """Highest cleared unlocked story stage ID up to `level` from SC_Enter_WorldMap + level_unlocks.json."""
-    import json, statehook
-    d = statehook.latest("SC_Enter_WorldMap") or {}
-    stars = d.get("stage_stars") or {}
-    if not stars or not level:
+    """Highest cleared unlocked story stage ID at `level` from SC_Enter_WorldMap + persisted clears."""
+    stars = _worldmap_stars()
+    need = _story_stages_up_to(level)
+    if stars is None or not need:
         return None
-    try:
-        with open(os.path.join(HERE, "data", "level_unlocks.json"), encoding="utf-8") as f:
-            unlocks = json.load(f)
-    except (OSError, ValueError):
-        return None
-    logic_lv = statehook.logic_level(level)
-    cleared = [st for lv, es in unlocks.items() if lv.isdigit() and int(lv) <= min(logic_lv, 130)
-               for e in es if e.get("kind") == "story_stages" for st in e.get("stages", [])
-               if stars.get(st, 0) > 0 or st in _SESSION_CLEARED]
-    return max(cleared) if cleared else None
+    cleared = _load_cleared()
+    passed = [st for st in need if stars.get(st, 0) > 0 or st in cleared]
+    return max(passed) if passed else None
 
 
 def s_prev_ok(known):
@@ -544,6 +618,7 @@ def _learn_city(since):
     import statehook
     r = statehook.latest("SC_Enter_Hurdle", since=since)
     if r and not r.get("error") and r.get("city") and r.get("stage"):
+        _entry["stage"] = int(r["stage"])
         c = _cities()
         if c.get(str(r["stage"])) != r["city"]:
             c[str(r["stage"])] = r["city"]
@@ -565,10 +640,11 @@ def _enter_direct(bot, stage, log):
     cities = _cities()
     city = cities.get(str(stage))
     if not city:
-        # stage ids are 151AACCC (AA = area): every stage of an area has its city (10-24: all seven
-        # learned area-10 stages -> 15100010), so a learned sibling gives it. 10-24 the Lv98 1-army
-        # stage 15110015 had no learned city and 286 of 290 runs went via Maps (~96 s a run).
+        # stage ids are 151AACCC (AA = area): every stage of an area has city 15100000 + AA
+        # (verified in 01000000.bin through Area 15: 15113xxx->15100013, 15114xxx->15100014, 15115xxx->15100015).
         city = next((c for st, c in cities.items() if int(st) // 1000 == stage // 1000), None)
+        if not city and 15101001 <= int(stage) <= 15199999:
+            city = 15100000 + (int(stage) // 1000) % 100
     refused = _direct_refused.get(stage)
     # why it can't go in directly is logged (12-03 09:33/10:05: a quest stage silently went via Maps,
     # its card wasn't found and the latest stage was replayed instead, Vitality not on the quest)
@@ -628,21 +704,37 @@ def _enter_stage(bot, log):
     2 and 3 are replays: only while data/vitality_policy.json allows them."""
     from modules import quests, sellstale
     import progression
-    _entry.update(new=False, quest=None)
+    _entry.update(new=False, quest=None, stage=None)
     level = _tap_level()
     new_ok, why = progression.can_try("story", f"lv{level}", retry="daily")
     passed = all_passed(level)
     quest = quests.stage_wanted() if replays_allowed() else None
-    # a replay of a cleared stage goes straight in when its city is known (direct sends)
+    # 1. Uncleared story stage: settle prerequisite quests first (TBlockPoint.FTaskId), then enter via __nwEnterStage
+    nxt_stage = _next_uncleared_stage(level, skip_refused=True) if (new_ok and passed is False) else None
+    if nxt_stage:
+        if quests.todo():
+            _settle_quests(bot, log)
+        got = _enter_direct(bot, nxt_stage, log)
+        if got is not None:
+            if got:
+                _entry["new"] = True
+                _entry["stage"] = nxt_stage
+                log.append(f"new story stage {nxt_stage}")
+            return got
+    # 2. A replay of a cleared stage goes straight in when its city is known (direct sends)
     if passed is not None and replays_allowed():
-        import statehook
-        wm_stars = (statehook.latest("SC_Enter_WorldMap") or {}).get("stage_stars") or {}
-        quest_cleared = bool(quest and wm_stars.get(quest["stage"], 0) > 0)
-        target = quest["stage"] if quest and (passed or not new_ok or quest_cleared) else (
-            (one_army_stage(level) or _highest_cleared_stage(level)) if passed else None)
+        wm_stars = _worldmap_stars() or {}
+        cleared_set = _load_cleared()
+        quest_cleared = bool(quest and (wm_stars.get(quest["stage"], 0) > 0 or quest["stage"] in cleared_set))
+        nxt_unblocked = _next_uncleared_stage(level, skip_refused=True) if (new_ok and passed is False) else None
+        replay_ok = passed or not new_ok or nxt_unblocked is None
+        target = quest["stage"] if quest and (replay_ok or quest_cleared) else (
+            (one_army_stage(level) or _highest_cleared_stage(level)) if replay_ok else None)
         if target:
             got = _enter_direct(bot, target, log)
             if got is not None:
+                if got:
+                    _entry["stage"] = target
                 if got and quest and target == quest["stage"]:
                     _entry["quest"] = quest
                     log.append(f"quest stage {quest['stage']} for '{quest['name']}' ({quest['progress']}/{quest['need']})")
@@ -664,12 +756,30 @@ def _enter_stage(bot, log):
     tag = None
     if not new_ok:
         log.append(f"new stage: {why}")          # lost at this level today: replay meanwhile
-    if new_ok and not passed:                   # a new stage to clear: follow the game's tag
+    if new_ok and not passed:                   # a new stage to clear: follow the game's tag or page to nxt_stage
         for _ in range(10):
             tag = find(bot.shot(), "current_stage_tag", None, 0.8)
             if tag:
                 break
             time.sleep(POLL)
+        if not tag:
+            nxt_stage = _next_uncleared_stage(level)
+            if nxt_stage and area_of_stage(nxt_stage) in (None, area_for_level(level)):
+                card, _turns = goto_chapter(bot, nxt_stage % 1000)
+                if card:
+                    log.append(f"new story stage {nxt_stage} (paged)")
+                    bot.g.click(*card)
+                    _entry["new"] = True
+                    _entry["stage"] = nxt_stage
+                    s, _ = wait_state(bot, ("stage",), 30)
+                    return s == "stage"
+            else:
+                for _pg in range(3):
+                    bot.g.click(*PICKER_RIGHT)
+                    time.sleep(0.8)
+                    tag = find(bot.shot(), "current_stage_tag", None, 0.8)
+                    if tag:
+                        break
     if tag:
         bot.g.click(tag[0], tag[1] + 140)
         _entry["new"] = True
@@ -937,7 +1047,7 @@ def ready(bot):
         return False                            # the bot sits in the Conquest map: 3 'no-enemy' stops a night (11-06/07)
     if trials.blocks_fights(bot):
         return False                            # Keshav 10-27: trials first, for their resources
-    return replays_allowed() and (vit is None or vit >= 1)
+    return (replays_allowed() or all_passed(_tap_level()) is False) and (vit is None or vit >= 1)
 
 
 def replays_allowed():
@@ -1027,7 +1137,7 @@ def _run(bot, stages=1, budget_min=6):
         cleared += 1
         st_id = _entry.get("stage") or (quest or {}).get("stage")
         if st_id:
-            _SESSION_CLEARED.add(int(st_id))
+            _record_cleared(int(st_id))
         log.append(f"stage {cleared} cleared")
     out = f"{cleared} stages cleared, {fights} fights; " + "; ".join(log[-12:])
     if log and log[-1].startswith("no vitality left"):

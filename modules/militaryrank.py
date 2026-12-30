@@ -42,13 +42,18 @@ def need(rank):
     return _need[rank]
 
 
+def _live_credit(info):
+    live = (statehook.wallet() or {}).get("prestige") or 0
+    return max(int(info.get("credit") or 0), int(live))
+
+
 def ready(bot):
     import direct
     info = statehook.latest(INFO)
     if lv100.stopped(NAME) or not info or not direct.available("__nwRankUp"):
         return False
     n = need(info["rank"] + 1)
-    return bool(n) and info["credit"] >= n
+    return bool(n) and _live_credit(info) >= n
 
 
 def run(bot):
@@ -58,7 +63,7 @@ def run(bot):
     info = statehook.latest(INFO)
     if not info:
         return "no rank data from the server"
-    rank, credit = info["rank"], info["credit"]
+    rank, credit = info["rank"], _live_credit(info)
     n = need(rank + 1)
     if not n or credit < n:
         return f"next rank needs {n} prestige (have {credit})"

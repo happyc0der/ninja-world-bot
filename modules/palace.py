@@ -170,7 +170,8 @@ def run(bot):
         _save(st)
         return "STOP: gold/coupons fell on palace fight"
     if not fr or fr.get("error"):
-        err_s = (fr or {}).get("error_text") or (fr or {}).get("error") or rc
+        err_s = ((fr or {}).get("error_text") or (fr or {}).get("error")
+                 or ("timeout" if direct.ok(rc) else f"rc={rc}"))
         if fr and fr.get("error") == 322:
             now_hm = (dt.datetime.now(SERVER_TZ).hour, dt.datetime.now(SERVER_TZ).minute)
             if now_hm >= (12, 5):

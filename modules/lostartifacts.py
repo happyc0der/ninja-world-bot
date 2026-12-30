@@ -283,6 +283,7 @@ def run(bot):
             if info["state"] == 0:
                 if info["started"] >= 1:
                     st["maze_done"] = True
+                    log.append(f"maze completed ({steps} steps, pts {info.get('points', '?')})")
                 break
             cx, cy = int(info["x"]), int(info["y"])
             visited.add((cx, cy))

@@ -471,7 +471,8 @@ def _raise_direct(bot, log):
             return None
         r = statehook.wait_for("SC_TongLingPeiYang_Back", t, timeout=6) if rc == 0 else None
         time.sleep(0.4)
-        if lv100.guard(NAME, before, f"direct raise {role}", silver_max=400_000):
+        max_silver = 1_280_000 if int(info.get("rarity") or 0) >= 5 else 400_000
+        if lv100.guard(NAME, before, f"direct raise {role}", silver_max=max_silver):
             log.append("STOP: gold/coupons/silver exceeded guard on beast raise")
             break
         if rc == 0 and r and not r.get("error"):

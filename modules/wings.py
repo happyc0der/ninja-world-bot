@@ -32,6 +32,8 @@ SILVER_BTN = (749, 500)
 PRESSES = 20
 BUDGET = 12_000_000
 SILVER_FLOOR = int(config.get("resources.wings_silver_floor", 10_000_000))
+LOW_SILVER_FLOOR = int(config.get("resources.wings_low_silver_floor", 3_000_000))
+LOW_PRICE_CAP = 200_000                  # presses 1-4 (50K..200K = 500K/day; 70-220 BP/M ROI)
 PRICE_AT = 26
 PRESSES_AT = 30
 NORMAL_CAMP = 10001
@@ -51,11 +53,17 @@ def _save(st):
         json.dump(st, f)
 
 
+def _floor_for(need):
+    return LOW_SILVER_FLOOR if need <= LOW_PRICE_CAP else SILVER_FLOOR
+
+
 def _silver_ok(need):
-    """Keep Silver above SILVER_FLOOR so wings never starves fortify, beastraise, or dailytask,
-    and yield while Daily Task has an active unfinished Fortify Ninja Tool quest."""
+    """Keep Silver above tiered floor (3M for cheap 50K-200K presses, 10M for 250K-500K) so wings
+    never starves fortify, beastraise, eightgates, or dailytask, and yield while Daily Task has an
+    active unfinished Fortify Ninja Tool quest."""
     silver = (statehook.wallet() or {}).get("silver")
-    if silver is not None and silver - need < SILVER_FLOOR:
+    floor = _floor_for(need)
+    if silver is not None and silver - need < floor:
         return False
     try:
         from modules import dailytask
@@ -76,7 +84,10 @@ def ready(bot):
     if st.get("cave_day") != day:
         return True
     if st.get("done") != day:
-        need = st.get("price") or (500_000 if st.get("spent") else 50_000)
+        if st.get("day") != day:
+            need = 50_000
+        else:
+            need = st.get("price") or (500_000 if st.get("spent") else 50_000)
         if _silver_ok(need):
             return True
     info = statehook.latest("SC_Wing_LoadInfoRet") or {}
@@ -333,8 +344,9 @@ def run(bot):
                     cur_need = price or 50_000
                     if not _silver_ok(cur_need):
                         sil = (statehook.wallet() or {}).get("silver")
-                        why = (f"silver floor ({sil:,} - {cur_need:,} < {SILVER_FLOOR:,})"
-                               if sil is not None and sil - cur_need < SILVER_FLOOR
+                        fl = _floor_for(cur_need)
+                        why = (f"silver floor ({sil:,} - {cur_need:,} < {fl:,})"
+                               if sil is not None and sil - cur_need < fl
                                else "yielding silver to Daily Task (fortify)")
                         break
                     before = lv100.money()

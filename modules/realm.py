@@ -120,7 +120,9 @@ def wanted_pages():
 
 def _focus(wanted):
     """The wanted pages still holding a round not entered today (the server's SC_Enter_KillHeros /
-    midnight notify), in wanted order; all of them without that data."""
+    midnight notify), in wanted order; all of them without that data.
+    When a wanted page (e.g. Page 8 Aqua) lies beyond the highest page reported in SC_Enter_KillHeros
+    (e.g. Pages 1..6), prioritize `max_page + 1` (e.g. Page 7 Lotus) FIRST to clear & unlock it."""
     import state
     import statehook
     day = statehook.day_start()
@@ -130,12 +132,18 @@ def _focus(wanted):
     if kh is None:
         return list(wanted)
     max_page = max((r["round"] // 1000 % 100 for r in kh["rounds"]), default=0)
-    ordered = list(wanted)
+    frontier = (max_page + 1) if (max_page and any(pg > max_page for pg in wanted)) else None
+    ordered = ([frontier] if frontier is not None else []) + list(wanted)
     if max_page and any(pg > max_page for pg in wanted):
-        ordered.append(max_page)          # unlock frontier pages by clearing the highest visible realm
-    seen = set()
-    return [pg for pg in ordered if not (pg in seen or seen.add(pg))
-            and any(r["round"] // 1000 % 100 == pg and r["entered"] == 0 for r in kh["rounds"])]
+        ordered.append(max_page)
+    seen, out = set(), []
+    for pg in ordered:
+        if pg in seen:
+            continue
+        seen.add(pg)
+        if pg == frontier or any(r["round"] // 1000 % 100 == pg and r["entered"] == 0 for r in kh["rounds"]):
+            out.append(pg)
+    return out
 
 
 def ready(bot):
@@ -147,7 +155,7 @@ def ready(bot):
     st = load()
     lv = _server_level()
     wanted = wanted_pages()
-    scan_key = [server_day(), lv, sorted(wanted or [])]
+    scan_key = [server_day(), lv, sorted(wanted or []), "v2"]
     if lv is not None and st.get("scanned") == scan_key:
         return False                      # this level/wanted pass was scanned today: nothing more to fight
     if st.get("lost_day") == server_day():
@@ -196,7 +204,7 @@ def _mark_scanned(st, lv, wanted=None):
         return
     if wanted is None:
         wanted = wanted_pages()
-    json.dump({**st, "scanned": [server_day(), lv, sorted(wanted or [])]}, open(STATE, "w", encoding="utf-8"))
+    json.dump({**st, "scanned": [server_day(), lv, sorted(wanted or []), "v2"]}, open(STATE, "w", encoding="utf-8"))
 
 
 def page_name(img):
@@ -358,7 +366,7 @@ def run(bot):
         return "a story stage is on auto-play (it blocks realm fights): later"
     lv = _server_level() or level(img) or quiz._last_level()
     wanted_all = wanted_pages()
-    if lv is not None and st.get("scanned") == [server_day(), lv, sorted(wanted_all or [])]:
+    if lv is not None and st.get("scanned") == [server_day(), lv, sorted(wanted_all or []), "v2"]:
         return f"nothing to fight at Lv.{lv} today"
     if not _open(bot):
         ui.to_town(bot)
@@ -379,9 +387,16 @@ def run(bot):
         img = bot.shot()
         trail(img, f"page-{here.replace(' ', '-')}")
         was_ko = [ko(img, x) for x in TILES]
-        open_rounds = [i for i in range(len(TILES)) if replay_ko or not was_ko[i]]
-        if wanted is not None and len(pages) not in wanted:
+        pg_num = len(pages)
+        # Always clear un-KO'd rounds on prerequisite pages < max(wanted_all) (e.g. Page 7 Lotus
+        # to unlock Page 8 Aqua!), without skipping KO replays on the target page itself.
+        unlock_needed = bool(wanted_all and pg_num < max(wanted_all) and any(not k for k in was_ko))
+        if unlock_needed:
+            open_rounds = [i for i in range(len(TILES)) if not was_ko[i]]
+        elif wanted is not None and pg_num not in wanted:
             open_rounds = []                   # this realm's S.Wpns aren't needed
+        else:
+            open_rounds = [i for i in range(len(TILES)) if replay_ko or not was_ko[i]]
         for i in open_rounds:
             if cleared + replayed >= MAX_PER_RUN:
                 break
@@ -453,7 +468,7 @@ def run(bot):
         if not name or name in pages:
             break                                   # the last page
         pages.append(name)
-    if cleared + replayed < MAX_PER_RUN and (not wanted or max(wanted) <= len(pages)):
+    if cleared + replayed < MAX_PER_RUN and (not wanted_all or max(wanted_all) <= len(pages) or (cleared == 0 and replayed == 0)):
         _mark_scanned(st, lv, wanted_all)
         if cleared + replayed == 0:
             log.append(f"pages {', '.join(pages)}: nothing challengeable")

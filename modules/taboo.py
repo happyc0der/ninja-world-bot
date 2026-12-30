@@ -114,8 +114,58 @@ def run(bot):
                     blocked[str(sid)] = time.time() + days * 24 * 3600
                     log.append(f"taboo award {sid} skipped {days}d ({r.get('error_text') or r.get('error')})")
 
-    # 2. Auto-sweep cleared floor when surplus > 0 (zero-UI)
-    if direct.available("__nwTabooAuto") and surplus > 0 and cur_stage > 0:
+    # 2. Combat push on free daily attempt FIRST (main loop ONLY — triggers FOnInitBattle, BP-growth gated)
+    import progression
+    _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
+                   or getattr(bot, "direct_only", False))
+    pushed_won = False
+    for _step in range(5):
+        nxt = FIRST_STAGE if cur_stage == 0 else cur_stage + 1
+        can_fight = (direct.available("__nwTabooFight") and surplus > 0 and cur_stage < 10000100
+                     and st.get("losses", 0) < MAX_LOSSES
+                     and progression.can_try("taboo", nxt, retry="growth")[0])
+        if _direct_ctx and can_fight:
+            _save(st)
+            raise ui.NeedsUI("Taboo stage push needs main loop")
+        if _direct_ctx or not can_fight:
+            break
+        before = lv100.money()
+        t = time.time()
+        rc = direct.call("__nwTabooFight", nxt)
+        r = statehook.wait_for("S2C_Taboo_Tower_Tower_Fight", t, timeout=6) if rc == 0 else None
+        if lv100.guard(NAME, before, f"taboo fight {nxt}"):
+            log.append("STOP: gold/coupons fell on taboo fight")
+            _save(st)
+            return "; ".join(log)
+        if not r or r.get("error"):
+            log.append(f"taboo fight {nxt}: refused ({r})")
+            st["losses"] = MAX_LOSSES
+            break
+        try:
+            lv100.fight(bot, NAME, ui.has_town_bar)
+        finally:
+            time.sleep(1.5)
+            ui.to_town(bot)
+        t2, b2, l2 = _load()
+        if t2:
+            surplus = t2.get("surplus") or 0
+            if b2:
+                bag = b2
+            if l2:
+                learned = l2
+            if (t2.get("cur_stage") or 0) > cur_stage:
+                cur_stage = t2["cur_stage"]
+                pushed_won = True
+                progression.record("taboo", nxt, "win")
+                log.append(f"cleared Taboo stage {cur_stage}!")
+                continue
+        progression.record("taboo", nxt, "loss")
+        st["losses"] = st.get("losses", 0) + 1
+        log.append(f"lost Taboo stage {nxt} ({st['losses']}/{MAX_LOSSES})")
+        break
+
+    # 3. Auto-sweep cleared floor only when surplus remains after push is walled/finished (zero-UI)
+    if direct.available("__nwTabooAuto") and surplus > 0 and cur_stage > 0 and not pushed_won:
         before = lv100.money()
         t = time.time()
         rc = direct.call("__nwTabooAuto", cur_stage)
@@ -130,7 +180,7 @@ def run(bot):
         else:
             log.append(f"taboo auto {cur_stage}: {r}")
 
-    # 3. Synth verified Rank-1..2 Taboo recipes & learn unlearned skill books on main hero
+    # 4. Synth verified Rank-1..2 Taboo recipes & learn unlearned skill books on main hero
     bag_map = {it["id"]: it["count"] for it in ((bag or {}).get("items") or [])}
     if direct.available("__nwTabooSynth"):
         for cfg_id, mats, label in RECIPES:
@@ -167,44 +217,9 @@ def run(bot):
                     log.append(f"learned Taboo skill {sid} on {main.get('name', hid)}!")
                     learned_set.add((hid, sid))
 
-    # 4. Combat push on free daily attempt (main loop ONLY — triggers FOnInitBattle, BP-growth gated)
-    import progression
-    _direct_ctx = (getattr(_st_mod, "WORKER_DIRECT", False) or getattr(_st_mod, "DIRECT", None)
-                   or getattr(bot, "direct_only", False))
-    nxt = FIRST_STAGE if cur_stage == 0 else cur_stage + 1
-    can_fight = (direct.available("__nwTabooFight") and surplus > 0 and cur_stage < 10000100
-                 and st.get("losses", 0) < MAX_LOSSES
-                 and progression.can_try("taboo", nxt, retry="growth")[0])
-    if not _direct_ctx and can_fight:
-        before = lv100.money()
-        t = time.time()
-        rc = direct.call("__nwTabooFight", nxt)
-        r = statehook.wait_for("S2C_Taboo_Tower_Tower_Fight", t, timeout=6) if rc == 0 else None
-        if lv100.guard(NAME, before, f"taboo fight {nxt}"):
-            log.append("STOP: gold/coupons fell on taboo fight")
-            _save(st)
-            return "; ".join(log)
-        if not r or r.get("error"):
-            log.append(f"taboo fight {nxt}: refused ({r})")
-            st["losses"] = MAX_LOSSES
-        else:
-            try:
-                lv100.fight(bot, NAME, ui.has_town_bar)
-            finally:
-                time.sleep(1.5)
-                ui.to_town(bot)
-            t2, _b2, _l2 = _load()
-            if t2 and (t2.get("cur_stage") or 0) > cur_stage:
-                progression.record("taboo", nxt, "win")
-                log.append(f"cleared Taboo stage {t2['cur_stage']}!")
-            else:
-                progression.record("taboo", nxt, "loss")
-                st["losses"] = st.get("losses", 0) + 1
-                log.append(f"lost Taboo stage {nxt} ({st['losses']}/{MAX_LOSSES})")
-
-    if _direct_ctx and can_fight:
-        _save(st)
-        raise ui.NeedsUI("Taboo stage push needs main loop")
-    st["next"] = time.time() + 6 * 3600
+    if surplus <= 0:
+        st["next"] = max(time.time() + 6 * 3600, statehook.day_start() + 86400 + 60)
+    else:
+        st["next"] = time.time() + 6 * 3600
     _save(st)
     return "; ".join(log or [f"stage {cur_stage}, surplus {surplus}"])

@@ -45,6 +45,20 @@ def _main_status():
     return main, main.get("level") or 0, pot.get("potency") or 0
 
 
+def _needs_emblem_sync(st, lv):
+    import direct
+    if lv < 1001 or not (direct.available("__nwEmblemInfo") and direct.available("__nwEmblemUnlock")):
+        return False
+    now = time.time()
+    need_emblem = (not st.get("emblem_100100001") and now >= st.get("emblem_retry_after", 0))
+    need_halo = (not st.get("halo_300100001") and now >= st.get("emblem_retry_after", 0))
+    need_lv_check = (lv > int(st.get("emblem_checked_lv") or 0)
+                     and now >= st.get("emblem_retry_after", 0))
+    need_upgrade = (lv100.count(EMBLEM_UPG_MAT) > 0 and direct.available("__nwEmblemUpgrade")
+                    and now >= st.get("emblem_upgrade_retry_after", 0))
+    return need_emblem or need_halo or need_lv_check or need_upgrade
+
+
 def ready(bot):
     import direct
     if lv100.stopped(NAME) or not statehook.live():
@@ -60,14 +74,7 @@ def ready(bot):
         if any(it.get("kind") == "medal" for it in eq_items):
             return False
         return direct.available("__nwReincarnate") and direct.available("__nwUnloadAll")
-    if lv >= 1001 and direct.available("__nwEmblemInfo") and direct.available("__nwEmblemUnlock"):
-        need_emblem = (not st.get("emblem_100100001") and time.time() >= st.get("emblem_retry_after", 0))
-        need_halo = (not st.get("halo_300100001") and time.time() >= st.get("emblem_retry_after", 0))
-        need_upgrade = (lv100.count(14111404) > 0 and direct.available("__nwEmblemUpgrade")
-                        and time.time() >= st.get("emblem_upgrade_retry_after", 0))
-        if need_emblem or need_halo or need_upgrade:
-            return True
-    return False
+    return _needs_emblem_sync(st, lv)
 
 
 def _ensure_emblem(bot, fn, *args, used_ui=None):
@@ -103,6 +110,27 @@ def _sync_emblems(bot, st, log, used_ui=None):
         return
     info = statehook.wait_for("SC_Emblem_Info_Ret", t_info, timeout=6)
     emblems = {e["id"]: e for e in (info or {}).get("emblems") or []}
+    _m, cur_lv, _p = _main_status()
+    if info and cur_lv:
+        st["emblem_checked_lv"] = cur_lv
+        _save(st)
+    # Unlock any newly available free allowlisted Clan Badge (100100001..3) or Halo (300100001..10)
+    for eid, eobj in sorted(emblems.items()):
+        if eid in (AKIMICHI, HALO_STAGE1) or eobj.get("unlock") != EMBLEM_CAN_UNLOCK:
+            continue
+        if not (100100001 <= eid <= 100100003 or 300100001 <= eid <= 300100010):
+            continue
+        before_e = lv100.money()
+        te = time.time()
+        rc_e = _ensure_emblem(bot, "__nwEmblemUnlock", eid, used_ui=used_ui)
+        re_u = statehook.wait_for("SC_Emblem_Unlock_Ret", te, timeout=6) if rc_e == 0 else None
+        if lv100.guard(NAME, before_e, f"emblem unlock {eid}"):
+            log.append(f"STOP: gold/coupons fell on emblem unlock {eid}")
+            return
+        if re_u and not re_u.get("error"):
+            log.append(f"unlocked new emblem/halo {eid}")
+        else:
+            log.append(f"emblem {eid} unlock: {(re_u or {}).get('error_text') or re_u}")
     akimichi = emblems.get(AKIMICHI)
     # 1. Unlock & set Akimichi Clan Badge (+2% Dodge, free at 1RI1; unlock==2 is CAN_UNLOCK, unlock==1 is UNLOCKED!)
     if not st.get("emblem_100100001"):
@@ -264,8 +292,7 @@ def run(bot):
     log = []
     if st.get("pending_remount"):
         _remount_pending(bot, st, log)
-        if lv >= 1001 and (((not st.get("emblem_100100001") or not st.get("halo_300100001")) and time.time() >= st.get("emblem_retry_after", 0))
-                           or (lv100.count(EMBLEM_UPG_MAT) > 0 and time.time() >= st.get("emblem_upgrade_retry_after", 0))) and direct.available("__nwEmblemInfo"):
+        if _needs_emblem_sync(st, lv):
             used_ui = [False]
             try:
                 _sync_emblems(bot, st, log, used_ui=used_ui)
@@ -274,8 +301,7 @@ def run(bot):
                     ui.to_town(bot)
         return "; ".join(log)
     if lv >= 1001:
-        if (((not st.get("emblem_100100001") or not st.get("halo_300100001")) and time.time() >= st.get("emblem_retry_after", 0))
-            or (lv100.count(EMBLEM_UPG_MAT) > 0 and time.time() >= st.get("emblem_upgrade_retry_after", 0))) and direct.available("__nwEmblemInfo"):
+        if _needs_emblem_sync(st, lv):
             used_ui = [False]
             try:
                 _sync_emblems(bot, st, log, used_ui=used_ui)

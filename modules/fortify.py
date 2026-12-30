@@ -174,48 +174,139 @@ def _all_capped():
 
 _SILVER_WAIT = {"silver": None, "at": 0.0, "loaded": False}
 _SILVER_WAIT_MAX_S = 3600
+_SILVER_LOCK = threading.Lock()
+COSTS_PATH = os.path.join(HERE, "data", "fortify_costs.json")
+_COSTS_CACHE = None
+
+
+def _fortify_costs():
+    global _COSTS_CACHE
+    if _COSTS_CACHE is None:
+        try:
+            _COSTS_CACHE = json.load(open(COSTS_PATH, encoding="utf-8")).get("costs") or {}
+        except (OSError, ValueError):
+            _COSTS_CACHE = {}
+    return _COSTS_CACHE
+
+
+def _piece_cost(quality, level):
+    """Exact silver cost from 01000000.bin TBuildConsume[quality, level], or None if unmapped."""
+    if not quality or level is None:
+        return None
+    row = _fortify_costs().get(str(int(quality)))
+    return row.get(str(int(level))) if row else None
+
+
+def _fortify_quest_remaining():
+    """Remaining presses needed if Daily Task currently holds an active 'fortify ninja tool' quest."""
+    try:
+        from modules import dailytask
+        q = (dailytask._server_state() or {}).get("quest") or {}
+        if q.get("name") == "fortify ninja tool":
+            return max(0, int(q.get("need") or 0) - int(q.get("have") or 0))
+    except Exception:
+        pass
+    return 0
+
+
+def _base_silver_floor():
+    import config
+    return int(config.get("resources.fortify_silver_floor", 5_000_000))
+
+
+def _silver_floor(quest_rem=None):
+    """Keep a Silver reserve for higher-ROI sinks (Eight Gates, Wings, Beast Raise, Daily Task).
+    Bypassed (0) ONLY for the exact remaining presses of an active Fortify Ninja Tool Daily Task."""
+    rem = _fortify_quest_remaining() if quest_rem is None else int(quest_rem)
+    return 0 if rem > 0 else _base_silver_floor()
+
+
+def _min_uncapped_cost():
+    """Minimum exact silver cost among all uncapped formation pieces, or None if unknown/all capped."""
+    import statehook
+    team, gear, w = statehook.team(), statehook.equipment(), statehook.wallet() or {}
+    if not team or not gear or not w.get("level"):
+        return None
+    items_db = statehook.items()
+    caps = _load_caps()
+    logic_lv = statehook.logic_level(w["level"])
+    best = None
+    for h in team:
+        learned = caps.get(str(h["row"]), [None])[0]
+        cap = min(c for c in (logic_lv, 220, learned) if c)
+        for it in (gear.get(h["hero"]) or {}).get("items", []):
+            if it["kind"] != "equipment" or it["level"] >= cap:
+                continue
+            qual = (items_db.get(it["template"]) or {}).get("quality")
+            c = _piece_cost(qual, it["level"])
+            if c is None:
+                return None
+            if best is None or c < best:
+                best = c
+    return best
 
 
 def _load_silver_wait():
-    if _SILVER_WAIT["loaded"]:
-        return
-    _SILVER_WAIT["loaded"] = True
-    try:
-        sw = json.load(open(STATE, encoding="utf-8")).get("silver_wait") or {}
-        if sw.get("silver") is not None and time.time() - float(sw.get("at") or 0) < _SILVER_WAIT_MAX_S:
-            _SILVER_WAIT["silver"] = int(sw["silver"])
-            _SILVER_WAIT["at"] = float(sw["at"])
-    except (OSError, ValueError, TypeError):
-        pass
+    with _SILVER_LOCK:
+        if _SILVER_WAIT["loaded"]:
+            return
+        _SILVER_WAIT["loaded"] = True
+        try:
+            sw = json.load(open(STATE, encoding="utf-8")).get("silver_wait") or {}
+            if sw.get("silver") is not None and time.time() - float(sw.get("at") or 0) < _SILVER_WAIT_MAX_S:
+                _SILVER_WAIT["silver"] = int(sw["silver"])
+                _SILVER_WAIT["at"] = float(sw["at"])
+        except (OSError, ValueError, TypeError):
+            pass
 
 
 def _save_silver_wait():
-    try:
-        st = json.load(open(STATE, encoding="utf-8"))
-    except (OSError, ValueError):
-        st = {}
-    if _SILVER_WAIT["silver"] is None:
-        st.pop("silver_wait", None)
-    else:
-        st["silver_wait"] = {"silver": _SILVER_WAIT["silver"], "at": _SILVER_WAIT["at"]}
-    try:
-        json.dump(st, open(STATE, "w", encoding="utf-8"))
-    except OSError:
-        pass
+    with _SILVER_LOCK:
+        try:
+            st = json.load(open(STATE, encoding="utf-8"))
+        except (OSError, ValueError):
+            st = {}
+        if _SILVER_WAIT["silver"] is None:
+            st.pop("silver_wait", None)
+        else:
+            st["silver_wait"] = {"silver": _SILVER_WAIT["silver"], "at": _SILVER_WAIT["at"]}
+        tmp = STATE + ".tmp"
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(st, f)
+            os.replace(tmp, STATE)
+        except OSError:
+            pass
+
+
+def _clear_silver_wait():
+    changed = False
+    with _SILVER_LOCK:
+        if _SILVER_WAIT["silver"] is not None:
+            _SILVER_WAIT["silver"] = None
+            changed = True
+    if changed:
+        _save_silver_wait()
 
 
 def _silver_blocked():
     import statehook
+    cur = (statehook.wallet() or {}).get("silver")
+    min_c = _min_uncapped_cost()
+    if cur is not None and min_c is not None:
+        if cur - min_c < _silver_floor():
+            return True
+        _clear_silver_wait()
+        return False
     _load_silver_wait()
-    s0 = _SILVER_WAIT["silver"]
+    with _SILVER_LOCK:
+        s0, at = _SILVER_WAIT["silver"], _SILVER_WAIT["at"]
     if s0 is None:
         return False
-    if time.time() - _SILVER_WAIT["at"] >= _SILVER_WAIT_MAX_S:
+    if time.time() - at >= _SILVER_WAIT_MAX_S:
         return False
-    cur = (statehook.wallet() or {}).get("silver")
     if cur is not None and cur > s0 + 1_000_000:
-        _SILVER_WAIT["silver"] = None
-        _save_silver_wait()
+        _clear_silver_wait()
         return False
     return True
 
@@ -356,17 +447,30 @@ def _run_direct_locked(bot, learn=True):
     gold0, main = w.get("gold"), statehook.logic_level(w["level"])
     caps = _load_caps()
     log, done, per = [], 0, {}
-    # lowest piece first across the formation (10-25: a new Thunder Coat at +25 waited while every
-    # +98 piece went to 99 first; the cooldown allows ~30 presses an hour)
     items_db = statehook.items()
+    quest_rem = _fortify_quest_remaining()
+    base_floor = _base_silver_floor()
+    init_floor = 0 if quest_rem > 0 else base_floor
+    cur_silver = w.get("silver")
+    avail = max(0, cur_silver - init_floor) if cur_silver is not None else None
+
+    def _work_key(hp):
+        h, it = hp
+        meta = items_db.get(it["template"]) or {}
+        qual = meta.get("quality") or 9
+        minor = meta.get("minor") or 0
+        c = _piece_cost(qual, it["level"])
+        # Affordable pieces first; among them prioritize Boots/Belt (minor 5/6 = 4-5x higher BP/M),
+        # then cheapest cost so lower-quality pieces aren't starved behind unaffordable high-quality tiers.
+        unaff = 1 if (avail is not None and c is not None and c > avail) else 0
+        return (unaff, 0 if minor in (5, 6) else 1, c if c is not None else 10**12, it["level"], h["row"])
+
     work = sorted(((h, it) for h in team for it in (gear.get(h["hero"]) or {}).get("items", [])
-                   if it["kind"] == "equipment"),
-                  key=lambda hp: (hp[1]["level"], (items_db.get(hp[1]["template"]) or {}).get("quality") or 9, hp[0]["row"]))
+                   if it["kind"] == "equipment"), key=_work_key)
     silver_hit = None
-    silver_hits = 0
+    floor_skipped = False
+    failed_tiers = set()
     for h, piece in work:
-        if silver_hits >= 3:
-            break
         learned = caps.get(str(h["row"]), [None])[0]
         # the cap is the main character's level, not the ninja's: Lv92 Hinata and Neji wear +98
         # pieces, and Hinata's inherited Thunder Armor went 90 -> 98 on her (10-25). A server
@@ -374,7 +478,16 @@ def _run_direct_locked(bot, learn=True):
         # one's fortify, "continue to fortify till it reaches a cap".
         cap = min(c for c in (main, 220, learned) if c)
         level = piece["level"]
+        qual = (items_db.get(piece["template"]) or {}).get("quality") or 9
         while level < cap and done < MAX_CLICKS:
+            if (level, qual) in failed_tiers:
+                break
+            cur_silver = (statehook.wallet() or {}).get("silver")
+            need_c = _piece_cost(qual, level)
+            eff_floor = 0 if done < quest_rem else base_floor
+            if cur_silver is not None and need_c is not None and cur_silver - need_c < eff_floor:
+                floor_skipped = True
+                break
             cd = _cooldown()
             if cd is not None and cd > CD_LIMIT:
                 log.append(f"cooldown reached ({int(cd)} s)")
@@ -394,9 +507,9 @@ def _run_direct_locked(bot, learn=True):
                 log.append("no server reply: stopped (clicks next run)")
                 return _direct_result(done, per, log)
             if r.get("error"):
-                if r["error"] == 13:                     # not enough silver: try cheaper lower-quality piece (max 3)
+                if r["error"] == 13:                     # not enough silver: skip this (level, quality) tier only
                     silver_hit = r.get("error_text") or r["error"]
-                    silver_hits += 1
+                    failed_tiers.add((level, qual))
                     break
                 if r["error"] == 15:                     # cooldown
                     log.append(f"server: {r.get('error_text') or r['error']}")
@@ -409,9 +522,7 @@ def _run_direct_locked(bot, learn=True):
                 cap = level
                 log.append(f"{h['name']} capped at {level} ({r.get('error_text') or r['error']})")
                 break
-            if _SILVER_WAIT["silver"] is not None:
-                _SILVER_WAIT["silver"] = None
-                _save_silver_wait()
+            _clear_silver_wait()
             cur_gold = (statehook.wallet() or {}).get("gold")
             if cur_gold is not None and gold0 is not None and cur_gold < gold0:
                 log.append(f"STOP: gold dropped during fortify ({gold0} -> {cur_gold})")
@@ -430,13 +541,20 @@ def _run_direct_locked(bot, learn=True):
             per[(h["name"], piece["slot_name"])] = per.get((h["name"], piece["slot_name"]), 0) + 1
             time.sleep(PACE)
     if done == 0 and silver_hit is not None:
-        _SILVER_WAIT["silver"] = (statehook.wallet() or {}).get("silver") or 0
-        _SILVER_WAIT["at"] = time.time()
-        _SILVER_WAIT["loaded"] = True
+        with _SILVER_LOCK:
+            _SILVER_WAIT["silver"] = (statehook.wallet() or {}).get("silver") or 0
+            _SILVER_WAIT["at"] = time.time()
+            _SILVER_WAIT["loaded"] = True
         _save_silver_wait()
         log.append(f"server: {silver_hit}")
     elif silver_hit is not None:
         log.append(f"server: {silver_hit}")
+    elif floor_skipped:
+        cur_silver = (statehook.wallet() or {}).get("silver") or 0
+        min_c = _min_uncapped_cost()
+        eff_fl = 0 if done < quest_rem else base_floor
+        log.append(f"silver reserve ({cur_silver:,} vs min {min_c:,} + floor {eff_fl:,})"
+                   if min_c is not None else f"silver reserve (floor {eff_fl:,})")
     else:
         log.append("press limit reached" if done >= MAX_CLICKS else f"formation at its caps (Lv{main})")
     return _direct_result(done, per, log)

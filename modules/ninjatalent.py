@@ -40,7 +40,7 @@ _STAT_WEIGHTS = {
     17: 150,   # Defense %
 }
 _IMMUNE_BONUS = 40.0
-_CACHE = {"db": None, "retry_at": 0.0}
+_CACHE = {"db": None, "retry_at": 0.0, "unlock_check_at": 0.0}
 
 
 def _talents():
@@ -145,6 +145,11 @@ def ready(bot):
     slots = list(info.get("slots") or [])
     unlocked = _unlocked(slots)
     if not unlocked:
+        eg = state.latest("S2C_Eight_Inner_Gates_Mission") or {}
+        if (int(eg.get("last_opened") or 0) >= 10000025
+                and time.time() >= _CACHE["unlock_check_at"]
+                and direct.available("__nwTalentInfo")):
+            return True
         return False
     if _stones() >= 1 and any(is_known(slots[i]) for i in unlocked):
         return True
@@ -210,6 +215,7 @@ def run(bot):
                 _CACHE["retry_at"] = time.time() + 1800
         unlocked = _unlocked(slots)
         if not unlocked:
+            _CACHE["unlock_check_at"] = time.time() + 12 * 3600
             msg = (f"all {len(slots) or 6} talent slots locked (slot 1 unlocks at Collection Lv.2 + "
                    f"Gate of Healing 1-1); held {_stones()} Refine Stone(s), {_enchant_stones()} Enchant Stone(s)")
             log.append(msg)

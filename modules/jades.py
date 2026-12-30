@@ -552,7 +552,34 @@ def ready(bot):
         return True
     if not direct.available("__nwJadeCombine"):
         return False
-    return any(min(n, have.get(t, 0) // 2) >= 1 for t, n in jadeplan.combines(left))
+    return bool(_surplus_combines(heroes, pieces, have, target, left))
+
+
+def _surplus_combines(heroes, pieces, have, target, left):
+    """Combine pairs of loose jades in the bag: (1) planner leftovers (`left`), plus (2) when the
+    worn layout already ties/beats `target`, any loose pair in the bag whose type cannot fill an
+    empty socket on a fielded piece (prevents Lv.5 pairs sitting uncombined in the bag)."""
+    now = worn(pieces)
+    pairs = {}
+    for tpl, n in jadeplan.combines(left):
+        k = min(n, have.get(tpl, 0) // 2)
+        if k >= 1:
+            pairs[tpl] = max(pairs.get(tpl, 0), k)
+    if jadeplan.value(target, heroes) <= jadeplan.value(now, heroes) + 0.5:
+        open_types = set()
+        for p in pieces:
+            if len(p["gems"]) < p["sockets"]:
+                worn_types = {jadeplan.jade(g)[0] for g in p["gems"] if jadeplan.jade(g)}
+                open_types.update(t for t in jadeplan.TYPES if t not in worn_types)
+        loose = [t for t, n in have.items() for _ in range(n) if jadeplan.jade(t)]
+        for tpl, n in jadeplan.combines(loose):
+            j = jadeplan.jade(tpl)
+            if not j or j[0] in open_types:
+                continue
+            k = min(n, have.get(tpl, 0) // 2)
+            if k >= 1:
+                pairs[tpl] = max(pairs.get(tpl, 0), k)
+    return sorted(pairs.items())
 
 
 def open_boxes(bot, log):
@@ -572,6 +599,7 @@ def open_boxes(bot, log):
         from modules import useitems
         lv = (statehook.wallet() or {}).get("level")
         refused, state = bagmod._refused(), {}
+        opened_any = False
         for it in (statehook.bag() or {}).values():
             if it["template"] not in boxes or it.get("temporary") or str(it["template"]) in refused:
                 continue
@@ -585,7 +613,11 @@ def open_boxes(bot, log):
                 return
             if not r:
                 bagmod._refuse(it["template"], info)
+            else:
+                opened_any = True
             log.append(f"{it.get('name')} x{q}: {'opened' if r else info}")
+        if opened_any:
+            time.sleep(1.0)
         if state.get("opened"):
             ui.to_town(bot)
         return
@@ -771,7 +803,7 @@ def run(bot):
         # a reshuffle worth nothing is skipped (11-19/20: "Warm Hinata: 36 jades; jade value 479 ->
         # 479" 19 runs in a day, ~30 s each: equal jades swapped between her pieces every run)
         log.append("jades already where they belong" + ("" if not moves else " (a reshuffle would gain nothing)"))
-        if jadeplan.combines(left):
+        if _surplus_combines(heroes, pieces, have, target, left):
             import direct as _direct_mod
             need_win = not _direct_mod.available("__nwJadeCombine")
             if not need_win or open_window(bot):
@@ -910,11 +942,14 @@ def combine_left(bot, log, rounds=6):
         heroes, pieces = st
         have = bag_templates() or {}
         loose = [t for t, n in have.items() for _ in range(n) if jadeplan.jade(t)]
-        _target, left = jadeplan.plan(heroes, pieces, loose + [g for gems in worn(pieces).values() for g in gems])
-        pairs = jadeplan.combines(left)
+        target, left = jadeplan.plan(heroes, pieces, loose + [g for gems in worn(pieces).values() for g in gems])
+        pairs = _surplus_combines(heroes, pieces, have, target, left)
         if not pairs:
             break
         for tpl, n in pairs:
+            # Refresh bag counts before every combine so consecutive-level pairs (e.g. Lv.4 + Lv.5
+            # of the same type) never compare against stale a0 and false-stop jades.
+            have = bag_templates() or {}
             # the planner's leftovers can include a jade still inlaid (11-21 21:31: 4 Synths of
             # Lv.3 Chakra asked with 7 in the bag: result 21, nothing spent): the bag's count decides
             n = min(n, have.get(tpl, 0) // 2)
