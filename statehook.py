@@ -6244,6 +6244,127 @@ def _add_nw_wave_v2(abc):
     u32_sender("TProcessorTower", "nwTowerChallenge", "PACKETID_CS_Tower_Challenge_Req", 1, 9, "PacketPerform_CS_LoadInfo_Req")
 
 
+def _add_nw_wave_x_rings(abc):
+    """Wave X.2: fix three verified SWF client false-ring bugs (never hides real F2P rewards):
+    1. Dungeon (act=40): TUndertownLogicData.CheckLimitTimes() ignores Floor 10 (10100010) unlock
+       for Practice Platforms, keeping Dungeon + Functions lit forever while best_floor < 10.
+    2. Jinchuriki (act=36): TProcessorWindowManAwaken.PACKETID_S2C_Awaken_Search_Idolum_Info calls
+       ProcessorOnCheckIconStatus(2, 36, AwakenDate.CheckStatus()) BEFORE C2S_Awaken_Get_Idolum_Info
+       refreshes FNextTimesVec, and S2C_Awaken_Get_Idolum_Info never re-checks the ring. Re-check
+       right after Unstreamize in S2C_Awaken_Get_Idolum_Info (before the UI guard_ret).
+    3. Five Kages (ev=77): TProcessorActivityManager.PerformPacket_SC_ChangeStatusRet forces
+       ProcessorCheckEffect(77, true) unconditionally at login and TProcessorWanSheng2 never clears
+       it (TWanSheng2.CheckStatus() always returns false). For id==77, light ONLY when Energy Scrolls
+       (14126444) > 0 in bag (fivekages.py independently watches bag + LoadInfoRet)."""
+
+    def _slot(cls_n, sname):
+        c = next(it for it in abc.instances if abc.mn(it["name"]).endswith("::" + cls_n))
+        return next(t["name"] for t in c["traits"] if abc.short(t["name"]) == sname)
+
+    # 1. TUndertownLogicData.CheckLimitTimes: require FHistoricHighsCustomsData.Identifier >= 10100010
+    b_ut = abc.body_of[abc.find_method("TUndertownLogicData", "CheckLimitTimes")]
+    hist_mn = _slot("TUndertownLogicData", "FHistoricHighsCustomsData")
+    ident_mn = abc.qname("", "Identifier")
+    c_ut, _ = abcfile.assemble([
+        ("getlocal_0",), ("getproperty", hist_mn), ("dup",), ("iffalse", "@no_hist"),
+        ("getproperty", ident_mn), ("pushint", abc.int_const(10100010)), ("ifge", "@ok"),
+        ("pushfalse",), ("returnvalue",),
+        ("@no_hist",), ("pop",), ("pushfalse",), ("returnvalue",),
+        ("@ok",),
+    ])
+    abcfile.insert_code(b_ut, 2, c_ut)
+    b_ut["max_stack"] = max(b_ut["max_stack"], 2)
+    errs = abcfile.check_body(abc, b_ut)
+    if errs:
+        raise ValueError(f"TUndertownLogicData.CheckLimitTimes ring fix failed: {errs[:3]}")
+
+    # 2. TProcessorWindowManAwaken.PACKETID_S2C_Awaken_Get_Idolum_Info: refresh act=36 ring after Unstreamize
+    b_aw = abc.body_of[abc.find_method("TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Get_Idolum_Info")]
+    aw_ins = list(abcfile.decode(b_aw["code"]))
+    unstr_nxt = next(
+        nxt for _off, _op, name, args, nxt in aw_ins
+        if name == "callpropvoid" and abc.short(args[0]) == "Unstreamize"
+    )
+    chk_icon = _op_arg(abc, "TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Search_Idolum_Info",
+                       "findpropstrict", "ProcessorOnCheckIconStatus")
+    cs_mn = _op_arg(abc, "TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Search_Idolum_Info",
+                    "getlex", "CONST_SHORTCUTS")
+    pos_act = _op_arg(abc, "TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Search_Idolum_Info",
+                      "getproperty", "POSITION_Activity")
+    typ_aw = _op_arg(abc, "TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Search_Idolum_Info",
+                     "getproperty", "TYPE_Activity_Awaken")
+    slog_mn = _op_arg(abc, "TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Search_Idolum_Info",
+                      "getlex", "SLogicsCore")
+    awd_mn = _op_arg(abc, "TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Search_Idolum_Info",
+                     "getproperty", "AwakenDate")
+    chks_mn = _op_arg(abc, "TProcessorWindowManAwaken", "PACKETID_S2C_Awaken_Search_Idolum_Info",
+                      "callproperty", "CheckStatus")
+    c_aw, lab_aw = abcfile.assemble([
+        ("@try",),
+        ("findpropstrict", chk_icon),
+        ("getlex", cs_mn), ("getproperty", pos_act),
+        ("getlex", cs_mn), ("getproperty", typ_aw),
+        ("getlex", slog_mn), ("getproperty", awd_mn), ("callproperty", chks_mn, 0),
+        ("callpropvoid", chk_icon, 3),
+        ("@tryend",),
+        ("jump", "@end"),
+        ("@catch",), ("pop",), ("getlocal_0",), ("pushscope",),
+        ("@end",),
+    ])
+    abcfile.insert_code(b_aw, unstr_nxt, c_aw,
+                        exceptions=[[lab_aw["@try"], lab_aw["@tryend"], lab_aw["@catch"], 0, 0]])
+    b_aw["max_stack"] = max(b_aw["max_stack"], 5)
+    errs = abcfile.check_body(abc, b_aw)
+    if errs:
+        raise ValueError(f"TProcessorWindowManAwaken.Get_Idolum_Info ring fix failed: {errs[:3]}")
+
+    # 3. TProcessorActivityManager.PerformPacket_SC_ChangeStatusRet: gate id==77 (Five Kages) on Energy Scroll (14126444) > 0
+    b_am = abc.body_of[abc.find_method("TProcessorActivityManager", "PerformPacket_SC_ChangeStatusRet")]
+    am_ins = list(abcfile.decode(b_am["code"]))
+    pce_idx = next(
+        i for i, (_off, _op, name, args, _nxt) in enumerate(am_ins)
+        if name == "callpropvoid" and abc.short(args[0]) == "ProcessorCheckEffect"
+    )
+    if not (am_ins[pce_idx - 3][2] == "getlocal_0" and am_ins[pce_idx - 1][2] == "pushtrue"):
+        raise ValueError(f"unexpected PerformPacket_SC_ChangeStatusRet layout around {pce_idx}")
+    start_am = am_ins[pce_idx - 3][0]
+    end_am = am_ins[pce_idx][4]
+    pce_mn = am_ins[pce_idx][3][0]
+    slog2 = _op_arg(abc, "TProcessorSmithy", "CheckEquipOnFieldHero", "getlex", "SLogicsCore")
+    char_mn = _op_arg(abc, "TProcessorSmithy", "CheckEquipOnFieldHero", "getproperty", "Character")
+    appl_mn = _op_arg(abc, "TProcessorEmblem", "getInventoryById", "getproperty", "Appliances")
+    cnt_mn = _op_arg(abc, "TProcessorEmblem", "getInventoryById", "callproperty", "GetAllCountByTempletID")
+    body_77, lab_am = abcfile.assemble([
+        ("@try",),
+        ("getlocal_0",), ("getlocal", 4),
+        ("getlex", slog2), ("getproperty", char_mn), ("dup",), ("iffalse", "@no_ch"),
+        ("getproperty", appl_mn), ("dup",), ("iffalse", "@no_ch"),
+        ("pushint", abc.int_const(14126444)), ("callproperty", cnt_mn, 1),
+        ("pushbyte", 0), ("greaterthan",), ("jump", "@do_call"),
+        ("@no_ch",), ("pop",), ("pushfalse",),
+        ("@do_call",),
+        ("callpropvoid", pce_mn, 2),
+        ("@tryend",),
+        ("jump", "@skip_orig"),
+        ("@catch",), ("pop",), ("getlocal_0",), ("pushscope",),
+        ("@skip_orig",),
+    ])
+    skip_jmp = abcfile.encode(abcfile.OPCODE["jump"], [end_am - start_am])
+    chk_77 = (abcfile.encode(abcfile.OPCODE["getlocal"], [4])
+              + abcfile.encode(abcfile.OPCODE["pushbyte"], [77])
+              + abcfile.encode(abcfile.OPCODE["ifne"], [len(body_77) + len(skip_jmp)]))
+    c_am = chk_77 + body_77 + skip_jmp
+    off0 = len(chk_77)
+    abcfile.insert_code(
+        b_am, start_am, c_am,
+        exceptions=[[off0 + lab_am["@try"], off0 + lab_am["@tryend"], off0 + lab_am["@catch"], 0, 0]],
+    )
+    b_am["max_stack"] = max(b_am["max_stack"], 6)
+    errs = abcfile.check_body(abc, b_am)
+    if errs:
+        raise ValueError(f"TProcessorActivityManager.ChangeStatusRet ring fix failed: {errs[:3]}")
+
+
 NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add_nw_mail_receive, _add_nw_mail_read, _add_nw_orange, _add_nw_kage, _add_nw_res, _add_nw_mem, _add_nw_star, _add_nw_fortify, _add_nw_enter_stage, _add_nw_daily_finish, _add_nw_daily_accept, _add_nw_swpn_enhance, _add_nw_bag,
                _add_nw_smithy, _add_nw_use, _add_nw_ramen, _add_nw_worldmatch_buy, _add_nw_kingwar_buy, _add_nw_enchant,
                _add_nw_friend_add, _add_nw_friend_add_by_name, _add_nw_recruit, _add_nw_shops, _add_nw_awaken, _add_nw_enlist, _add_nw_vault_take, _add_nw_org_upgrade, _add_nw_org_tech, _add_nw_guild_fruit_pick, _add_nw_pet_train_soul, _add_nw_awaken_equip, _add_nw_jade,
@@ -6254,7 +6375,8 @@ NEW_METHODS = [_add_nw_disp, _add_nw_fps, _add_nw_hold, _add_nw_unload_all, _add
                _add_nw_transform_m, _add_nw_ninjastars_m, _add_nw_bagclock_m, _add_nw_masterslave_m, _add_nw_ramen_m, _add_nw_discord_cdk_m,
                _add_nw_activity_b_m, _add_nw_lottery_m,
                _add_nw_rings_n, _add_nw_daily_n, _add_nw_pet_n, _add_nw_mystic_n, _add_nw_lab_n, _add_nw_treasure_n,
-               _add_nw_wave_p, _add_nw_capsule_reset_q, _add_nw_wave_t, _add_nw_wave_t3, _add_nw_wave_u1, _add_nw_wave_v2]
+               _add_nw_wave_p, _add_nw_capsule_reset_q, _add_nw_wave_t, _add_nw_wave_t3, _add_nw_wave_u1, _add_nw_wave_v2,
+               _add_nw_wave_x_rings]
 # No generic sender, ever: 10-23 a forge (nwSend, any packet id and payload) was added by another
 # agent, probed the server with edited packets and spent 50 gold + 5 coupons. Removed 10-25.
 
